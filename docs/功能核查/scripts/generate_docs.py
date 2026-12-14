@@ -28,6 +28,117 @@ def evidence_cells(entry):
     return cells
 
 
+COMMERCIAL_TOKENS = ('商业版', 'price', 'enterprise')
+
+
+def has_commercial_marker(entry):
+    return any(tok in marker for marker in entry.get('markers') or [] for tok in COMMERCIAL_TOKENS)
+
+
+def write_summary(entries, out_dir):
+    underlined = [e for e in entries if e['underline'] in ('full', 'partial')]
+    not_underlined = [e for e in entries if e['underline'] == 'none']
+
+    gap_a = [e for e in entries
+             if e['verdict'] in ('missing', 'partial') and not has_commercial_marker(e)
+             and e['verdict'] != 'external']
+    gap_b = [e for e in entries if e['verdict'] == 'external' or has_commercial_marker(e)]
+
+    def pct(numer, denom):
+        return f'{numer / denom * 100:.1f}%' if denom else '-'
+
+    lines = ['# 缺口清单', '',
+             '> 静态核查，基于 cube-studio commit a00ac22。',
+             '> 分类规则：A = 无"商业版"/price/enterprise 标记的 🔴/🟡 条目（开源版内缺口，需自行补齐）；'
+             'B = 带上述标记或 🔗 仓库外对接 的条目（商业版/仓库外功能，列明标记与外部主体）。',
+             '',
+             f'## A 开源版内缺口（{len(gap_a)} 条）', '',
+             '| id | 模块 | 条目 | 结论 | 缺失/说明 |',
+             '| --- | --- | --- | --- | --- |']
+    for e in gap_a:
+        desc = '；'.join(e.get('missing') or [])
+        if not desc:
+            desc = e.get('notes') or e['li_text']
+        lines.append(f'| {e["id"]} | {e["group"]} | {esc(e["li_text"])} | {VERDICT_MAP[e["verdict"]]} | {esc(desc)} |')
+    lines += ['', f'## B 商业版或仓库外功能（{len(gap_b)} 条）', '',
+              '| id | 模块 | 条目 | 结论 | 标记/外部主体 |',
+              '| --- | --- | --- | --- | --- |']
+    for e in gap_b:
+        if e['verdict'] == 'external':
+            subject = '外部：' + esc(e.get('notes') or '外部项目/镜像')
+        else:
+            subject = esc('；'.join(e.get('markers') or []))
+        lines.append(f'| {e["id"]} | {e["group"]} | {esc(e["li_text"])} | {VERDICT_MAP[e["verdict"]]} | {subject} |')
+    with open(os.path.join(out_dir, '03-缺口清单.md'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+
+    verdict_order = ['implemented', 'partial', 'external', 'missing', 'unverifiable']
+    counts = {v: sum(1 for e in entries if e['verdict'] == v) for v in verdict_order}
+    classifiable = sum(counts[v] for v in ('implemented', 'partial', 'external', 'missing'))
+
+    def row(label, group):
+        cells = [str(sum(1 for e in group if e['verdict'] == v)) for v in ('implemented', 'partial', 'external', 'missing', 'unverifiable')]
+        return f'| {label} | ' + ' | '.join(cells) + f' | {len(group)} |'
+
+    miss_u = sum(1 for e in underlined if e['verdict'] == 'missing')
+    miss_n = sum(1 for e in not_underlined if e['verdict'] == 'missing')
+    cm_u = sum(1 for e in underlined if has_commercial_marker(e))
+    cm_n = sum(1 for e in not_underlined if has_commercial_marker(e))
+
+    rlines = ['# README 功能清单属实性报告', '',
+              '> 静态核查，基于 cube-studio commit a00ac22（2026-12-03 单 commit 快照）。纯代码证据，不构成运行时验证。',
+              '',
+              '## 统计口径', '',
+              f'- 条目总数：{len(entries)}',
+              f'- 可判定条目（✅/🟡/🔗/🔴）：{classifiable}；无法静态核实（⚪）：{counts["unverifiable"]}',
+              f'- 主分母 = 可判定条目 {classifiable} 条；另附全量 {len(entries)} 条分母的敏感性表',
+              f'- 下划线主变量（li 内含 `<u>`）：{len(underlined)} 条；无下划线：{len(not_underlined)} 条',
+              f'- 下划线辅变量（li 以 `<u>` 开头，full）：{sum(1 for e in entries if e["underline"] == "full")} 条；'
+              f'部分下划线（partial）：{sum(1 for e in entries if e["underline"] == "partial")} 条',
+              '',
+              '## 结论分布', '',
+              '| 结论 | 条目数 | 占比（可判定分母） |',
+              '| --- | --- | --- |']
+    for v in verdict_order:
+        rlines.append(f'| {VERDICT_MAP[v]} | {counts[v]} | {pct(counts[v], classifiable)} |')
+    rlines += ['',
+               '## 下划线与结论交叉表（主变量）', '',
+               '| 分组 | ✅ 已实现 | 🟡 部分实现 | 🔗 仓库外对接 | 🔴 未实现 | ⚪ 无法核实 | 合计 |',
+               '| --- | --- | --- | --- | --- | --- | --- |',
+               row('下划线（full+partial）', underlined),
+               row('无下划线（none）', not_underlined),
+               '',
+               '## 下划线三态与结论明细', '',
+               '| 状态 | ✅ | 🟡 | 🔗 | 🔴 | ⚪ | 合计 |',
+               '| --- | --- | --- | --- | --- | --- | --- |']
+    for state in ('full', 'partial', 'none'):
+        group = [e for e in entries if e['underline'] == state]
+        cells = [str(sum(1 for e in group if e['verdict'] == v)) for v in verdict_order]
+        rlines.append(f'| {state} | ' + ' | '.join(cells) + f' | {len(group)} |')
+    rlines += ['',
+               '## 下划线与"商业版"标记一致性对照', '',
+               '| 分组 | 含商业版/price/enterprise 标记 | 无标记 | 合计 |',
+               '| --- | --- | --- | --- |',
+               f'| 下划线 | {cm_u} | {len(underlined) - cm_u} | {len(underlined)} |',
+               f'| 无下划线 | {cm_n} | {len(not_underlined) - cm_n} | {len(not_underlined)} |',
+               '',
+               '## 敏感性表（全量分母）', '',
+               '| 口径 | 下划线 🔴 未实现占比 | 无下划线 🔴 未实现占比 |',
+               '| --- | --- | --- |',
+               f'| 可判定分母（🔴/{classifiable}） | {pct(miss_u, classifiable)} | {pct(miss_n, classifiable)} |',
+               f'| 全量分母（🔴/{len(entries)}） | {pct(miss_u, len(entries))} | {pct(miss_n, len(entries))} |',
+               '',
+               '## 头条结论', '',
+               f'- 下划线条目 {len(underlined)} 条中 🔴 未实现 {miss_u} 条（{pct(miss_u, len(underlined))}），'
+               f'无下划线条目 {len(not_underlined)} 条中 🔴 未实现 {miss_n} 条（{pct(miss_n, len(not_underlined))}）。',
+               f'- 下划线条目中 {cm_u} 条（{pct(cm_u, len(underlined))}）带"商业版"/price/enterprise 标记，'
+               f'无下划线条目中仅 {cm_n} 条（{pct(cm_n, len(not_underlined))}）——下划线与"商业版"标记高度共线。',
+               f'- 仓库外对接 🔗 共 {counts["external"]} 条；无法静态核实 ⚪ 共 {counts["unverifiable"]} 条。',
+               '- 以上为描述性统计（相关/一致性），不构成因果结论。']
+    with open(os.path.join(out_dir, '04-README属实性报告.md'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(rlines) + '\n')
+
+
 def main():
     args = sys.argv[1:]
     frag_dir = out_dir = None
@@ -108,6 +219,8 @@ def main():
         f.write('\n'.join(index_table) + '\n')
     with open(os.path.join(reverse_dir, '00-索引.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(index_reverse) + '\n')
+
+    write_summary(entries, out_dir)
     print(f'generated: {len(entries)} items, {len(groups)} groups')
 
 

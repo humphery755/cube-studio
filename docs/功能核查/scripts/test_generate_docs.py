@@ -90,6 +90,27 @@ class GenerateDocsTest(unittest.TestCase):
         self.assertIn('数量宣称', table)
         self.assertIn('🔗 仓库外对接', table)
 
+    def test_gap_list_sections(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        gap = self.read('03-缺口清单.md')
+        self.assertIn('A 开源版内缺口', gap)
+        self.assertIn('B 商业版或仓库外功能', gap)
+        a_section, b_section = gap.split('B 商业版或仓库外功能')
+        self.assertIn('L2-1', a_section)
+        self.assertIn('L5-1', a_section)
+        self.assertNotIn('L1-1', a_section)
+        self.assertIn('L3-1', b_section)
+        self.assertIn('L1-1', b_section)
+
+    def test_report_crosstab_denominators(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        report = self.read('04-README属实性报告.md')
+        self.assertIn('可判定', report)
+        self.assertIn('下划线', report)
+        self.assertIn('商业版', report)
+        self.assertIn('分母', report)
+        self.assertIn('敏感性', report)
+
 
 if __name__ == '__main__':
     unittest.main()
