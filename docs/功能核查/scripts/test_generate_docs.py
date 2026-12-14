@@ -111,6 +111,11 @@ class GenerateDocsTest(unittest.TestCase):
         self.assertIn('分母', report)
         self.assertIn('敏感性', report)
 
+    def test_unverifiable_row_excluded_from_ratio(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        report = self.read('04-README属实性报告.md')
+        self.assertIn('| ⚪ 无法静态核实 | 1 | — |', report)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -100,7 +100,8 @@ def write_summary(entries, out_dir):
               '| 结论 | 条目数 | 占比（可判定分母） |',
               '| --- | --- | --- |']
     for v in verdict_order:
-        rlines.append(f'| {VERDICT_MAP[v]} | {counts[v]} | {pct(counts[v], classifiable)} |')
+        ratio = '—' if v == 'unverifiable' else pct(counts[v], classifiable)
+        rlines.append(f'| {VERDICT_MAP[v]} | {counts[v]} | {ratio} |')
     rlines += ['',
                '## 下划线与结论交叉表（主变量）', '',
                '| 分组 | ✅ 已实现 | 🟡 部分实现 | 🔗 仓库外对接 | 🔴 未实现 | ⚪ 无法核实 | 合计 |',
