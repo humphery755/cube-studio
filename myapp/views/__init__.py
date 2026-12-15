@@ -1,5 +1,6 @@
 from . import base
 from . import home
+from . import wechat
 from . import route
 from . import view_k8s
 from . import view_team
@@ -21,7 +22,7 @@ from . import view_nni
 from . import view_train_model
 from . import view_serving
 from . import view_inferenceserving
-# from . import view_service_pipeline
+from . import view_service_pipeline
 from . import view_log
 from . import view_user_role
 
