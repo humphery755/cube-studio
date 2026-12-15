@@ -52,6 +52,7 @@ class Service_Pipeline(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
     alert_user = Column(String(300), default='')
     expand = Column(Text(65536),default='[]')
     parameter = Column(Text(65536), default='{}')
+    config = Column(Text(65536), default='{}', comment='服务流配置（visionPlus 前端 /config/ 端点读写）')
 
     def __repr__(self):
         return self.name

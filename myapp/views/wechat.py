@@ -28,8 +28,8 @@ ACCESS_TOKEN_TIME=datetime.datetime.now()
 JSAPI_TICKET=''
 JSAPI_TICKET_TIME=datetime.datetime.now()
 
-APPID='xx'
-APPSECRET='xx'
+APPID = os.getenv('WECHAT_APPID', '')
+APPSECRET = os.getenv('WECHAT_APPSECRET', '')
 
 class Wechat(BaseMyappView):
     route_base='/wechat'
@@ -69,6 +69,8 @@ class Wechat(BaseMyappView):
 
     @pysnooper.snoop()
     def refresh_access_token(self):
+        if not APPID or not APPSECRET:
+            raise RuntimeError('微信公众号凭证未配置：请设置环境变量 WECHAT_APPID / WECHAT_APPSECRET')
         global ACCESS_TOKEN,ACCESS_TOKEN_TIME
 
         url=f'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid={APPID}&secret={APPSECRET}'
