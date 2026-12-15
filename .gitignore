@@ -9,6 +9,8 @@ myapp/test
 /install/docker/data/mysql/
 /myapp/visionPlus/node_modules
 /myapp/frontend/node_modules
+/.env.local
+/.venv/
 /myapp/frontendSrc/node_modules
 /myapp/music/node_modules
 /sdk/dist/

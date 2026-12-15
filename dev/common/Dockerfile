@@ -1,7 +1,9 @@
 # 这是直接使用 官网前端镜像构建新镜像的方法
 # docker buildx build --platform linux/amd64 -t ccr.ccs.tencentyun.com/cube-studio/kubeflow-dashboard-frontend:common . --push
+# BASE_IMAGE 可用 --build-arg 覆盖：run.sh prod build 会传入本地构建的前端镜像，在其之上做品牌化。
 
-FROM ccr.ccs.tencentyun.com/cube-studio/kubeflow-dashboard-frontend:2026.09.01
+ARG BASE_IMAGE=ccr.ccs.tencentyun.com/cube-studio/kubeflow-dashboard-frontend:2026.09.01
+FROM ${BASE_IMAGE}
 # 拷入品牌素材
 COPY logo.png logo.svg /tmp/brand/
 
