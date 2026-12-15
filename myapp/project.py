@@ -164,6 +164,10 @@ class Myauthdbview(AuthDBView):
             if not os.path.exists(os.path.join(user_workspace,'pipeline')):
                 os.makedirs(os.path.join(user_workspace,'pipeline'),exist_ok=True)
                 shutil.copytree(f'myapp/example/pipeline',f'/data/k8s/kubeflow/pipeline/workspace/{username}/pipeline/example')
+            else:
+                # 增量下发样例：只补缺失文件，不覆盖用户已改动的样例、不删除用户文件
+                from myapp.utils.sync_example import sync_example_files
+                sync_example_files('myapp/example/pipeline', os.path.join(user_workspace, 'pipeline', 'example'))
 
             return redirect(comed_url if comed_url else self.appbuilder.get_url_for_index)
 
