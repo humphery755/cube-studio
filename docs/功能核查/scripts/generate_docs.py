@@ -15,8 +15,17 @@ VERDICT_MAP = {
 }
 
 
-def esc(value):
-    return str(value).replace('|', '\\|').replace('\n', ' ')
+def esc_html(value):
+    # 防止引文中的 HTML 片段被 GFM 当标签吞掉
+    return str(value).replace('<', '&lt;').replace('>', '&gt;')
+
+
+def esc_table(value):
+    return esc_html(value).replace('|', '\\|').replace('\n', ' ')
+
+
+def esc_text(value):
+    return esc_html(value).replace('\n', ' ')
 
 
 def evidence_cells(entry):
@@ -40,8 +49,7 @@ def write_summary(entries, out_dir):
     not_underlined = [e for e in entries if e['underline'] == 'none']
 
     gap_a = [e for e in entries
-             if e['verdict'] in ('missing', 'partial') and not has_commercial_marker(e)
-             and e['verdict'] != 'external']
+             if e['verdict'] in ('missing', 'partial') and not has_commercial_marker(e)]
     gap_b = [e for e in entries if e['verdict'] == 'external' or has_commercial_marker(e)]
 
     def pct(numer, denom):
@@ -59,16 +67,16 @@ def write_summary(entries, out_dir):
         desc = '；'.join(e.get('missing') or [])
         if not desc:
             desc = e.get('notes') or e['li_text']
-        lines.append(f'| {e["id"]} | {e["group"]} | {esc(e["li_text"])} | {VERDICT_MAP[e["verdict"]]} | {esc(desc)} |')
+        lines.append(f'| {e["id"]} | {e["group"]} | {esc_table(e["li_text"])} | {VERDICT_MAP[e["verdict"]]} | {esc_table(desc)} |')
     lines += ['', f'## B 商业版或仓库外功能（{len(gap_b)} 条）', '',
               '| id | 模块 | 条目 | 结论 | 标记/外部主体 |',
               '| --- | --- | --- | --- | --- |']
     for e in gap_b:
         if e['verdict'] == 'external':
-            subject = '外部：' + esc(e.get('notes') or '外部项目/镜像')
+            subject = '外部：' + esc_table(e.get('notes') or '外部项目/镜像')
         else:
-            subject = esc('；'.join(e.get('markers') or []))
-        lines.append(f'| {e["id"]} | {e["group"]} | {esc(e["li_text"])} | {VERDICT_MAP[e["verdict"]]} | {subject} |')
+            subject = esc_table('；'.join(e.get('markers') or []))
+        lines.append(f'| {e["id"]} | {e["group"]} | {esc_table(e["li_text"])} | {VERDICT_MAP[e["verdict"]]} | {subject} |')
     with open(os.path.join(out_dir, '03-缺口清单.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
 
@@ -181,10 +189,10 @@ def main():
                  '| id | 结论 | 条目 | 理解口径 | 证据/检索记录 | 标记 |',
                  '| --- | --- | --- | --- | --- | --- |']
         for e in group_items:
-            cells = '<br>'.join(esc(cell) for cell in evidence_cells(e))
+            cells = '<br>'.join(esc_table(cell) for cell in evidence_cells(e))
             lines.append(
-                f'| {e["id"]} | {VERDICT_MAP[e["verdict"]]} | {esc(e["li_text"])} | '
-                f'{esc(e["understanding"])} | {cells} | {esc("；".join(e.get("markers") or []))} |')
+                f'| {e["id"]} | {VERDICT_MAP[e["verdict"]]} | {esc_table(e["li_text"])} | '
+                f'{esc_table(e["understanding"])} | {cells} | {esc_table("；".join(e.get("markers") or []))} |')
         with open(os.path.join(table_dir, fname), 'w', encoding='utf-8') as f:
             f.write('\n'.join(lines) + '\n')
         index_table.append(f'- [{fname}]({fname})（{len(group_items)} 条）')
@@ -197,20 +205,20 @@ def main():
         for e in reverse_items:
             rlines.append(f'### {e["id"]} {VERDICT_MAP[e["verdict"]]}')
             rlines.append('')
-            rlines.append(f'- **条目**：{esc(e["li_text"])}')
-            behavior = esc(e['understanding'])
+            rlines.append(f'- **条目**：{esc_text(e["li_text"])}')
+            behavior = esc_text(e['understanding'])
             if e.get('notes'):
-                behavior += f'；{esc(e["notes"])}'
+                behavior += f'；{esc_text(e["notes"])}'
             rlines.append(f'- **行为**：{behavior}')
             rlines.append('- **实现链路**：')
             for ev in e.get('evidence') or []:
-                rlines.append(f'  - `{ev["file"]}:{ev["line"]}` — {esc(ev["quote"])}')
+                rlines.append(f'  - `{ev["file"]}:{ev["line"]}` — {esc_text(ev["quote"])}')
             if e['verdict'] == 'partial' and e.get('missing'):
                 rlines.append('- **缺失子项**：')
                 for m in e['missing']:
-                    rlines.append(f'  - {esc(m)}')
+                    rlines.append(f'  - {esc_text(m)}')
             if e.get('markers'):
-                rlines.append(f'- **标记**：{esc("；".join(e["markers"]))}')
+                rlines.append(f'- **标记**：{esc_text("；".join(e["markers"]))}')
             rlines.append('')
         with open(os.path.join(reverse_dir, fname), 'w', encoding='utf-8') as f:
             f.write('\n'.join(rlines) + '\n')

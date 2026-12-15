@@ -62,7 +62,7 @@ class ParseFeatureListTest(unittest.TestCase):
         counts = {'full': 0, 'partial': 0, 'none': 0}
         for item in items:
             counts[item['underline']] += 1
-        self.assertEqual(counts['full'] + counts['partial'] + counts['none'], 173)
+        self.assertEqual(counts, {'full': 123, 'partial': 21, 'none': 29})
 
 
 if __name__ == '__main__':

@@ -25,7 +25,7 @@
 - **实现链路**：
   - `myapp/models/model_aihub.py:36` — job_template = Column(Text
   - `myapp/models/model_aihub.py:37` — pipeline = Column(Text
-  - `myapp/models/model_aihub.py:57` — href="javascript:void(0)">训练</a>
+  - `myapp/models/model_aihub.py:57` — href="javascript:void(0)"&gt;训练&lt;/a&gt;
   - `myapp/cli.py:650` — aihub.job_template = json.dumps(
   - `myapp/example/pipeline/yolov8/aihub/app.py:37` — # 和train函数的输入参数对应，并且会对接显示到pipeline的模板参数中
   - `myapp/example/pipeline/yolov8/aihub/app.py:38` — train_inputs = [
@@ -43,7 +43,7 @@
   - AIHub 应用一键转 pipeline：卡片“训练”为 javascript:void(0)（model_aihub.py:57）；Aihub.pipeline 字段无任何读写代码，Aihub.job_template 仅 cli.py:650 写入、无消费方
   - init-aihub.json 502 条中仅 12 条有 train 配置（多为 resource_gpu），0 条有 pipeline 配置，无法据此生成含“示例数据下载→微调→模型注册→模型部署”的链路
   - 示例 pipeline（init-pipeline.json:566 electric-bicycle、:2 yolov8）为种子注册且 electric-bicycle 链路无模型注册节点，并非由 AIHub 应用一键生成
-- **标记**：init-aihub.json 502 条中 474 条 price=1（商业版占位）；model_aihub.py:60-62 对 price>0 渲染“商业版”；view_aihub.py:83 提示仅商业版可用
+- **标记**：init-aihub.json 502 条中 474 条 price=1（商业版占位）；model_aihub.py:60-62 对 price&gt;0 渲染“商业版”；view_aihub.py:83 提示仅商业版可用
 
 ### L73-1 🟡 部分实现
 
@@ -61,10 +61,10 @@
   - `myapp/init/init-pipeline.json:57` — "job_templete": "deploy-service",
   - `myapp/init/init-pipeline.json:60` — "label": "部署模型web服务",
   - `myapp/example/pipeline/sdk/inference.ipynb:101` — /mnt/admin/cube-studio/aihub/deep-learning/cv-tinynas-object-detection-damoyolo
-  - `myapp/models/model_aihub.py:58` — href='javascript:void(0)'>部署web</a>
+  - `myapp/models/model_aihub.py:58` — href='javascript:void(0)'&gt;部署web&lt;/a&gt;
 - **缺失子项**：
   - AIHub 卡片“部署web”按钮为 javascript:void(0)（model_aihub.py:58），无 AIHub→部署服务创建/跳转逻辑；Aihub.inference/service 字段仅写入无消费
   - 手机端/PC 端双端 web 界面与 demo 示例弹窗演示无仓库内实现/证据（仅外部 AIHub 应用 web 运行时；gradio 示例为静态 Examples，非弹窗）
   - AIHub 应用 web 前端的部署入口/网关配置未在仓库中出现（无 /gradio/aihub 路由生成代码；仅 SDK notebook 记录过一次手工 host）
-- **标记**：init-aihub.json 502 条中 474 条 price=1（商业版占位）；model_aihub.py:60-62 对 price>0 渲染“商业版”；view_aihub.py:83 提示仅商业版可用
+- **标记**：init-aihub.json 502 条中 474 条 price=1（商业版占位）；model_aihub.py:60-62 对 price&gt;0 渲染“商业版”；view_aihub.py:83 提示仅商业版可用
 

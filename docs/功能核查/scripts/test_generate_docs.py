@@ -31,7 +31,7 @@ class GenerateDocsTest(unittest.TestCase):
         os.makedirs(self.frag_dir)
         frag_a = [
             fragment('L1-1', '用户权限', 'implemented', evidence=[
-                {'file': 'myapp/views/view_user_role.py', 'line': 42, 'quote': '实现引文'}],
+                {'file': 'myapp/views/view_user_role.py', 'line': 42, 'quote': '实现引文<x>|管道'}],
                 markers=['商业版种子注册']),
             fragment('L2-1', '用户权限', 'missing', search_log=[
                 'views 无结果', 'models 无结果', 'init 无结果', 'install 无结果']),
@@ -67,6 +67,16 @@ class GenerateDocsTest(unittest.TestCase):
         self.assertIn('实现引文', table)
         self.assertIn('views 无结果', table)
         self.assertIn('商业版种子注册', table)
+
+    def test_quote_escaping_by_context(self):
+        self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
+        table = self.read('01-核对总表', '01-用户权限.md')
+        doc = self.read('02-逆向需求文档', '01-用户权限.md')
+        # 表格上下文：HTML 转义 + 管道转义
+        self.assertIn('实现引文&lt;x&gt;\\|管道', table)
+        # bullet 上下文：HTML 转义、不转义管道
+        self.assertIn('实现引文&lt;x&gt;|管道', doc)
+        self.assertNotIn('实现引文&lt;x&gt;\\|', doc)
 
     def test_reverse_doc_only_implemented_and_partial(self):
         self.assertEqual(self.proc.returncode, 0, self.proc.stderr)
