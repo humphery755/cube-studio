@@ -17,8 +17,7 @@
           "item_type": "str",
           "label": "镜像",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
           "placeholder": "",
@@ -30,8 +29,7 @@
           "item_type": "str",
           "label": "启动目录",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/",
           "placeholder": "",
@@ -43,8 +41,7 @@
           "item_type": "str",
           "label": "启动命令",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "echo 'test'",
           "placeholder": "",
@@ -97,8 +94,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "drop-missing": {
     "project_name": "特征处理",
@@ -116,8 +112,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "drop-stablize": {
     "project_name": "特征处理",
@@ -135,8 +130,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "fill-missing": {
     "project_name": "特征处理",
@@ -154,8 +148,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "one-hot": {
     "project_name": "特征处理",
@@ -174,8 +167,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "calculate-metric": {
     "project_name": "特征处理",
@@ -193,8 +185,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "outlier-detection": {
     "project_name": "特征处理",
@@ -212,8 +203,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "pca": {
     "project_name": "特征处理",
@@ -232,8 +222,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "calculate-correlation": {
     "project_name": "特征处理",
@@ -251,8 +240,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "feature-combine": {
     "project_name": "特征处理",
@@ -270,8 +258,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-combine"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "feature-importance": {
     "project_name": "特征处理",
@@ -289,8 +276,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-importance"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "hadamard-multiply": {
     "project_name": "特征处理",
@@ -308,8 +294,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/hadamard-multiply"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "union-join-data": {
     "project_name": "特征处理",
@@ -327,8 +312,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/union-join-data"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "run-sql": {
     "project_name": "特征处理",
@@ -346,8 +330,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "sort": {
     "project_name": "特征处理",
@@ -365,8 +348,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "index-process": {
     "project_name": "特征处理",
@@ -384,8 +366,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "objective-process": {
     "project_name": "特征处理",
@@ -403,8 +384,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "data-tranform": {
     "project_name": "特征处理",
@@ -422,8 +402,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "data-split": {
     "project_name": "特征处理",
@@ -441,8 +420,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "dimension-reduction": {
     "project_name": "特征处理",
@@ -460,8 +438,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "sample": {
     "project_name": "特征处理",
@@ -479,8 +456,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "standardize-normalize": {
     "project_name": "特征处理",
@@ -498,8 +474,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "discretization": {
     "project_name": "特征处理",
@@ -517,8 +492,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/feature-process-all"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "datax": {
     "project_name": "数据导入导出",
@@ -543,8 +517,7 @@
           "item_type": "str",
           "label": "job.json文件地址，<a target='_blank' href='https://github.com/alibaba/DataX?tab=readme-ov-file#support-data-channels'>书写格式参考</a>",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/ml/mysql-csv.json",
           "placeholder": "",
@@ -571,8 +544,7 @@
       "help_url": "/job-template/job/datax",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "label-studio": {
     "project_name": "数据导入导出",
@@ -591,8 +563,7 @@
       "help_url": "/job-template/job/label-studio-import",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "dataset": {
     "project_name": "数据导入导出",
@@ -836,8 +807,7 @@
           "item_type": "str",
           "label": "镜像",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
           "placeholder": "",
@@ -849,8 +819,7 @@
           "item_type": "str",
           "label": "启动目录",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/volcano/",
           "placeholder": "",
@@ -862,8 +831,7 @@
           "item_type": "str",
           "label": "启动命令",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "python demo.py",
           "placeholder": "",
@@ -875,8 +843,7 @@
           "item_type": "str",
           "label": "机器个数",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "3",
           "placeholder": "",
@@ -985,8 +952,7 @@
       "help_url": "/job-template/job/sklearn",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "ray-sklearn": {
     "project_name": "机器学习框架",
@@ -1011,8 +977,7 @@
           "item_type": "str",
           "label": "训练集地址",
           "require": 0,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
           "placeholder": "",
@@ -1036,8 +1001,7 @@
           "item_type": "str",
           "label": "label列",
           "require": 0,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "y",
           "placeholder": "",
@@ -1074,8 +1038,7 @@
           "item_type": "str",
           "label": "模型参数",
           "require": 0,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": {
             "max_depth": 5,
@@ -1092,8 +1055,7 @@
           "item_type": "str",
           "label": "模型地址",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/sklearn/model.joblib",
           "placeholder": "",
@@ -1107,8 +1069,7 @@
           "item_type": "str",
           "label": "预测数据集地址",
           "require": 0,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-nolabel.csv",
           "placeholder": "",
@@ -1120,8 +1081,7 @@
           "item_type": "str",
           "label": "保存地址",
           "require": 0,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/sklearn/result.csv",
           "placeholder": "",
@@ -1135,8 +1095,7 @@
           "item_type": "str",
           "label": "worker数量",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "2",
           "placeholder": "",
@@ -1149,8 +1108,7 @@
           "item_type": "str",
           "label": "初始化脚本",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "3",
           "default": "/mnt/{{creator}}/pipeline/example/sklearn/init.sh",
           "placeholder": "",
@@ -1176,8 +1134,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/adaboost"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "xgb": {
     "project_name": "机器学习算法",
@@ -1195,8 +1152,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/xgb"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "bayesian": {
     "project_name": "机器学习算法",
@@ -1214,8 +1170,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/bayesian"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "decision-tree": {
     "project_name": "机器学习算法",
@@ -1233,8 +1188,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/decision-tree"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "gbdt": {
     "project_name": "机器学习算法",
@@ -1252,8 +1206,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/gbdt"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "hyperparameter-search-ray": {
     "project_name": "机器学习算法",
@@ -1271,8 +1224,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/hyperparameter-search-ray"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "hyperparameter-search-nni": {
     "project_name": "机器学习算法",
@@ -1292,8 +1244,7 @@
       "help_url": "/job-template/job/hyperparameter-search-nni",
       "HostNetwork": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "kmeans": {
     "project_name": "机器学习算法",
@@ -1311,8 +1262,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/sklearn"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "knn": {
     "project_name": "机器学习算法",
@@ -1330,8 +1280,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/knn"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "lightgbm": {
     "project_name": "机器学习算法",
@@ -1349,8 +1298,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/lightgbm"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "lr": {
     "project_name": "机器学习算法",
@@ -1368,8 +1316,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/lr"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "random-forest": {
     "project_name": "机器学习算法",
@@ -1387,8 +1334,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/random-forest"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "random-forest-regression": {
     "project_name": "机器学习算法",
@@ -1406,8 +1352,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/rf-regression"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "arima": {
     "project_name": "机器学习算法",
@@ -1425,8 +1370,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/arima"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "ar": {
     "project_name": "机器学习算法",
@@ -1444,8 +1388,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/ar"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "tfjob": {
     "project_name": "深度学习",
@@ -1540,8 +1483,7 @@
           "item_type": "str",
           "label": "镜像",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
           "placeholder": "",
@@ -1553,8 +1495,7 @@
           "item_type": "str",
           "label": "启动目录",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/pytorch",
           "placeholder": "",
@@ -1566,8 +1507,7 @@
           "item_type": "str",
           "label": "启动命令",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "bash start.sh",
           "placeholder": "启动命令，例如 python3 xxx.py",
@@ -1579,8 +1519,7 @@
           "item_type": "str",
           "label": "worker数量",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "3",
           "placeholder": "分布式训练worker的数目",
@@ -1607,8 +1546,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/paddle"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "mindspore": {
     "project_name": "深度学习",
@@ -1625,8 +1563,7 @@
       "index": 5,
       "help_url": "/job-template/job/mindspore"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "mindformers": {
     "project_name": "深度学习",
@@ -1645,8 +1582,7 @@
       "help_url": "/job-template/job/deep-learning-framework/README-mindformers.md",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "mxnet": {
     "project_name": "深度学习",
@@ -1664,8 +1600,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/mxnet"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "horovod": {
     "project_name": "分布式加速",
@@ -1683,8 +1618,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/horovod"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "megatron": {
     "project_name": "分布式加速",
@@ -1702,8 +1636,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/megatron"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "deepspeed": {
     "project_name": "分布式加速",
@@ -1721,8 +1654,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/deepspeed"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "colossalai": {
     "project_name": "分布式加速",
@@ -1740,8 +1672,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/colossalai"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "mpi": {
     "project_name": "分布式加速",
@@ -1759,8 +1690,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/mpi"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "model-evaluation": {
     "project_name": "模型处理",
@@ -1778,8 +1708,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/model_evaluation"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "model-convert": {
     "project_name": "模型处理",
@@ -1797,8 +1726,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/model_convert"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "model-register": {
     "project_name": "模型服务化",
@@ -1953,8 +1881,7 @@
           "item_type": "str",
           "label": "镜像",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
           "placeholder": "",
@@ -1966,8 +1893,7 @@
           "item_type": "str",
           "label": "启动目录",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/offline-inference/",
           "placeholder": "",
@@ -1979,8 +1905,7 @@
           "item_type": "str",
           "label": "启动命令",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "bash start.sh",
           "placeholder": "",
@@ -1992,8 +1917,7 @@
           "item_type": "str",
           "label": "worker数量",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "3",
           "placeholder": "",
@@ -2291,8 +2215,7 @@
       "help_url": "/job-template/job/aihub",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "aihub-inference": {
     "project_name": "模型服务化",
@@ -2311,8 +2234,7 @@
       "help_url": "/job-template/job/aihub",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "media-download": {
     "project_name": "视频处理",
@@ -2336,8 +2258,7 @@
           "item_type": "str",
           "label": "worker数量",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "3",
           "placeholder": "分布式任务的worker数目",
@@ -2364,8 +2285,7 @@
           "item_type": "str",
           "label": "配置文件地址",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/media/video_url.txt",
           "placeholder": "",
@@ -2397,8 +2317,7 @@
           "item_type": "str",
           "label": "worker数量",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "3",
           "placeholder": "",
@@ -2411,8 +2330,7 @@
           "item_type": "str",
           "label": "配置文件地址",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/media/video_image.txt",
           "placeholder": "配置文件地址，每行格式：<br>$local_video_path $des_img_dir $frame_rate",
@@ -2444,8 +2362,7 @@
           "item_type": "str",
           "label": "worker数量",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "3",
           "placeholder": "",
@@ -2458,8 +2375,7 @@
           "item_type": "str",
           "label": "配置文件地址",
           "require": 1,
-          "choice": [
-          ],
+          "choice": [],
           "range": "",
           "default": "/mnt/{{creator}}/pipeline/example/media/video_audio.txt",
           "placeholder": "",
@@ -2595,8 +2511,7 @@
       "help_url": "/job-template/job/yolo26",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "paddleocr": {
     "project_name": "机器视觉",
@@ -2617,8 +2532,7 @@
       "rec_job_template": "自定义镜像",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vit": {
     "project_name": "机器视觉",
@@ -2639,8 +2553,7 @@
       "rec_job_template": "自定义镜像",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "swinb": {
     "project_name": "机器视觉",
@@ -2661,8 +2574,7 @@
       "rec_job_template": "自定义镜像",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "paddleocr-vl": {
     "project_name": "文本处理",
@@ -2683,8 +2595,7 @@
       "help_url": "/job-template/job/paddleocr-vl",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "nlp-clean-data": {
     "project_name": "文本处理",
@@ -2704,8 +2615,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "nlp-filter-data": {
     "project_name": "文本处理",
@@ -2725,8 +2635,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "nlp-replace-private-data": {
     "project_name": "文本处理",
@@ -2746,8 +2655,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "nlp-analyze-data": {
     "project_name": "文本处理",
@@ -2768,8 +2676,7 @@
       "help_url": "/job-template/job/nlp-process",
       "enterprise": true
     },
-    "job_template_args":{
-    }
+    "job_template_args": {}
   },
   "structbert": {
     "project_name": "自然语言",
@@ -2790,8 +2697,7 @@
       "rec_job_template": "自定义镜像",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "question-generation": {
     "project_name": "文本处理",
@@ -2811,8 +2717,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "question-answer-generation": {
     "project_name": "文本处理",
@@ -2832,8 +2737,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "question-answer-extension": {
     "project_name": "文本处理",
@@ -2853,8 +2757,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "markdown-to-qa": {
     "project_name": "文本处理",
@@ -2875,8 +2778,7 @@
       "help_url": "/job-template/job/nlp-process",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "expand-qa": {
     "project_name": "文本处理",
@@ -2897,8 +2799,7 @@
       "help_url": "/job-template/job/nlp-process",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-quality-assessment": {
     "project_name": "图像处理",
@@ -2918,8 +2819,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-blur": {
     "project_name": "图像处理",
@@ -2939,8 +2839,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-resize": {
     "project_name": "图像处理",
@@ -2960,8 +2859,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-normalize": {
     "project_name": "图像处理",
@@ -2981,8 +2879,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-cropping": {
     "project_name": "图像处理",
@@ -3002,8 +2899,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-equalize": {
     "project_name": "图像处理",
@@ -3023,8 +2919,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-cvtcolor": {
     "project_name": "图像处理",
@@ -3044,8 +2939,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "vision-image-augmentation": {
     "project_name": "图像处理",
@@ -3065,8 +2959,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "audio-augment": {
     "project_name": "音频处理",
@@ -3084,8 +2977,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/voice-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "audio-clean": {
     "project_name": "音频处理",
@@ -3103,8 +2995,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/voice-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "audio-quality-assessment": {
     "project_name": "音频处理",
@@ -3122,8 +3013,7 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/voice-process"
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "paddlespeech": {
     "project_name": "听觉",
@@ -3144,8 +3034,7 @@
       "rec_job_template": "自定义镜像",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "deepseek": {
     "project_name": "大模型",
@@ -3169,8 +3058,7 @@
       "help_url": "/job-template/job/llama-factory",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llama-factory-sft": {
     "project_name": "大模型",
@@ -3197,8 +3085,7 @@
       "help_url": "/job-template/job/llama-factory",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llama-factory-reward": {
     "project_name": "大模型",
@@ -3222,8 +3109,7 @@
       "help_url": "/job-template/job/llama-factory",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llama-factory-ppo": {
     "project_name": "大模型",
@@ -3247,8 +3133,7 @@
       "help_url": "/job-template/job/llama-factory",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llama-factory-eval": {
     "project_name": "大模型",
@@ -3272,8 +3157,7 @@
       "help_url": "/job-template/job/llama-factory",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "opencompass": {
     "project_name": "大模型",
@@ -3297,8 +3181,7 @@
       "help_url": "/job-template/job/opencompass",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llm-evaluation": {
     "project_name": "大模型",
@@ -3319,8 +3202,7 @@
       "help_url": "/job-template/job/llm-evaluation",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llm-safety-eval": {
     "project_name": "大模型",
@@ -3344,8 +3226,7 @@
       "help_url": "/job-template/job/opencompass",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llm-benchmark": {
     "project_name": "大模型",
@@ -3369,8 +3250,7 @@
       "help_url": "/job-template/job/llm-benchmark",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llm-quantization": {
     "project_name": "大模型",
@@ -3394,8 +3274,7 @@
       "help_url": "/job-template/job/llm-quantization",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llm-prune": {
     "project_name": "大模型",
@@ -3419,8 +3298,7 @@
       "help_url": "/job-template/job/llm-prune",
       "enterprise": true
     },
-    "job_template_args": {
-    }
+    "job_template_args": {}
   },
   "llm-distillation": {
     "project_name": "大模型",
@@ -3441,7 +3319,1797 @@
       "help_url": "/job-template/job/llm-distillation",
       "enterprise": true
     },
+    "job_template_args": {}
+  },
+  "hyperparam-search-ray": {
+    "project_name": "机器学习算法",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/hyperparameter-search-ray",
+    "image_describe": "超参搜索算法",
+    "job_template_name": "hyperparam-search",
+    "job_template_describe": "超参搜索算法(todo)",
+    "job_template_command": "python launcher.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/hyperparameter-search-ray"
+    },
+    "job_template_args": {}
+  },
+  "hyperparam-search-nni": {
+    "project_name": "机器学习算法",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/hyperparameter-search-nni",
+    "image_describe": "nni超参搜索算法",
+    "job_template_name": "hyperparam-search-nni",
+    "job_template_describe": "超参搜索算法(todo)",
+    "job_template_workdir": "/app",
+    "job_template_command": "python launcher.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/hyperparameter-search-nni",
+      "HostNetwork": true
+    },
+    "job_template_args": {}
+  },
+  "kmean": {
+    "project_name": "机器学习算法",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/kmean",
+    "image_describe": "kmean算法",
+    "job_template_name": "kmean",
+    "job_template_describe": "kmean算法(todo)",
+    "job_template_command": "python3 launcher.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/kmean"
+    },
+    "job_template_args": {}
+  },
+  "model-quantization": {
+    "project_name": "模型处理",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/model-quantization",
+    "image_describe": "大模型量化",
+    "job_template_name": "model-quantization",
+    "job_template_describe": "大模型量化(todo)",
+    "job_template_command": "python3 launcher.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 4,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/model-quantization"
+    },
+    "job_template_args": {}
+  },
+  "model-distillation": {
+    "project_name": "模型处理",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/model-distillation",
+    "image_describe": "大模型蒸馏",
+    "job_template_name": "model-distillation",
+    "job_template_describe": "大模型蒸馏(todo)",
+    "job_template_command": "python3 launcher.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 5,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/model-distillation"
+    },
+    "job_template_args": {}
+  },
+  "yolov7": {
+    "project_name": "机器视觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/yolov7:2024.01",
+    "gitpath": "/job-template/job/yolov7",
+    "image_describe": "yolo目标识别",
+    "job_template_name": "yolov7",
+    "job_template_describe": "yolo目标识别",
+    "job_template_workdir": "/yolov7",
+    "job_template_command": "bash launcher.sh",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 4,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/yolov7"
+    },
     "job_template_args": {
+      "训练参数": {
+        "--train": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据集",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/train.txt",
+          "placeholder": "",
+          "describe": "训练数据集，txt配置地址",
+          "editable": 1
+        },
+        "--val": {
+          "type": "str",
+          "item_type": "str",
+          "label": "验证数据集",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/valid.txt",
+          "placeholder": "",
+          "describe": "验证数据集，txt配置地址",
+          "editable": 1
+        },
+        "--classes": {
+          "type": "text",
+          "item_type": "str",
+          "label": "目标分类",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,trafficlight,firehydrant,stopsign,parkingmeter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,frisbee,skis,snowboard,sportsball,kite,baseballbat,baseballglove,skateboard,surfboard,tennisracket,bottle,wineglass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hotdog,pizza,donut,cake,chair,couch,pottedplant,bed,diningtable,toilet,tv,laptop,mouse,remote,keyboard,cellphone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddybear,hairdrier,toothbrush",
+          "placeholder": "",
+          "describe": "目标分类,逗号分割",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "str",
+          "item_type": "str",
+          "label": "batch-size",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "1",
+          "placeholder": "",
+          "describe": "batch-size",
+          "editable": 1
+        },
+        "--epoch": {
+          "type": "str",
+          "item_type": "str",
+          "label": "epoch",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "1",
+          "placeholder": "",
+          "describe": "epoch",
+          "editable": 1
+        },
+        "--weights": {
+          "type": "str",
+          "item_type": "str",
+          "label": "权重文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/yolov7/weights/yolov7_training.pt",
+          "placeholder": "",
+          "describe": "权重文件",
+          "editable": 1
+        },
+        "--save_model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型保存地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/yolov7_best.pt",
+          "placeholder": "",
+          "describe": "模型保存地址",
+          "editable": 1
+        }
+      }
     }
+  },
+  "chatglm4": {
+    "project_name": "大模型",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/llama_factory",
+    "image_describe": "chatglm4",
+    "job_template_name": "chatglm4",
+    "job_template_describe": "chatglm4 lora微调(todo)",
+    "job_template_version": "Release",
+    "job_template_workdir": "/root/llama_factory",
+    "job_template_command": "python start.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "HF_ENDPOINT=https://hf-mirror.com",
+    "job_template_expand": {
+      "index": 3,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/llama_factory"
+    },
+    "job_template_args": {}
+  },
+  "llama3": {
+    "project_name": "大模型",
+    "image_name": "python:3.9",
+    "gitpath": "https://github.com/data-infra/cube-studio/tree/main/job-template/job/llama3",
+    "image_describe": "llama3",
+    "job_template_name": "llama3",
+    "job_template_describe": "llama3 lora微调(todo)",
+    "job_template_version": "Release",
+    "job_template_workdir": "",
+    "job_template_command": "xxxx ",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 5
+    },
+    "job_template_args": {}
+  },
+  "baichuan2": {
+    "project_name": "大模型",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/baichuan2",
+    "image_describe": "baichuan2",
+    "job_template_name": "baichuan2",
+    "job_template_describe": "baichuan2 微调(todo)",
+    "job_template_version": "Release",
+    "job_template_workdir": "/root/baichuan2/fine-tune/",
+    "job_template_command": "deepspeed --hostfile='' fine-tune.py --report_to 'none'  --save_strategy epoch --lr_scheduler_type constant ",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 5,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/baichuan2"
+    },
+    "job_template_args": {}
+  },
+  "qwen2": {
+    "project_name": "大模型",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/llama-factory:20240410",
+    "gitpath": "/job-template/job/llama_factory",
+    "image_describe": "qwen2",
+    "job_template_name": "qwen2",
+    "job_template_describe": "qwen2 lora微调(todo)",
+    "job_template_version": "Release",
+    "job_template_workdir": "/root/llama_factory",
+    "job_template_command": "python start.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "HF_ENDPOINT=https://hf-mirror.com",
+    "job_template_expand": {
+      "index": 6,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/llama_factory"
+    },
+    "job_template_args": {}
+  },
+  "llama-factory": {
+    "project_name": "大模型",
+    "image_name": "python:3.9",
+    "gitpath": "/job-template/job/llama_factory",
+    "image_describe": "llama-factory",
+    "job_template_name": "llama-factory",
+    "job_template_describe": "llama-factory 100+llm大模型微调(todo)",
+    "job_template_version": "Release",
+    "job_template_workdir": "/root/llama_factory",
+    "job_template_command": "python start.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "HF_ENDPOINT=https://hf-mirror.com",
+    "job_template_expand": {
+      "index": 7,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/llama_factory"
+    },
+    "job_template_args": {}
+  },
+  "feature": {
+    "project_name": "数据导入导出",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/feature:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/feature",
+    "image_describe": "特征导入",
+    "job_template_name": "feature",
+    "job_template_describe": "特征导入(todo)",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/feature"
+    },
+    "job_template_args": {
+      "参数": {
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "导入特征",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "导入特征，逗号分割要导入的特征",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "sparkjob": {
+    "project_name": "数据处理",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/spark:20221010",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/spark",
+    "image_describe": "spark serverless分布式任务",
+    "job_template_name": "sparkjob",
+    "job_template_describe": "spark serverless分布式任务",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/spark"
+    },
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=2\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_args": {
+      "参数": {
+        "--image": {
+          "type": "str",
+          "item_type": "str",
+          "label": "执行镜像",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/spark-operator:spark-v3.1.1",
+          "placeholder": "",
+          "describe": "执行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "executor 数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "3",
+          "placeholder": "",
+          "describe": "executor 数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--code_type": {
+          "type": "str",
+          "item_type": "str",
+          "label": "语言类型",
+          "require": 1,
+          "choice": [
+            "Java",
+            "Python",
+            "Scala",
+            "R"
+          ],
+          "range": "",
+          "default": "Python",
+          "placeholder": "",
+          "describe": "语言类型",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--code_class": {
+          "type": "str",
+          "item_type": "str",
+          "label": "Java/Scala类名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "Java/Scala类名，其他语言下不填",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--code_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "代码文件地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "local:///opt/spark/examples/src/main/python/pi.py",
+          "placeholder": "",
+          "describe": "代码文件地址，支持local://,http://,hdfs://,s3a://,gcs://",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--code_arguments": {
+          "type": "str",
+          "item_type": "str",
+          "label": "代码参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "代码参数",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--sparkConf": {
+          "type": "text",
+          "item_type": "str",
+          "label": "spark配置",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "spark配置，每行一个配置，xx=yy",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--hadoopConf": {
+          "type": "text",
+          "item_type": "str",
+          "label": "hadoop配置，每行一个配置，xx=yy",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "hadoop配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "crf": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/crf:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/crf",
+    "image_describe": "crf算法",
+    "job_template_name": "crf",
+    "job_template_describe": "crf算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/crf"
+    },
+    "job_template_args": {}
+  },
+  "catboost": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/catboost:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/catboost",
+    "image_describe": "catboost算法",
+    "job_template_name": "catboost",
+    "job_template_describe": "catboost算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/catboost"
+    },
+    "job_template_args": {}
+  },
+  "fm": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/fm:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/fm",
+    "image_describe": "fm算法",
+    "job_template_name": "fm",
+    "job_template_describe": "fm算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/fm"
+    },
+    "job_template_args": {}
+  },
+  "hmm": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/hmm:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/hmm",
+    "image_describe": "hmm算法",
+    "job_template_name": "hmm",
+    "job_template_describe": "hmm算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/hmm"
+    },
+    "job_template_args": {}
+  },
+  "lda": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/lda:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/lda",
+    "image_describe": "lda算法",
+    "job_template_name": "lda",
+    "job_template_describe": "lda算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/lda"
+    },
+    "job_template_args": {}
+  },
+  "mcmc": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/mcmc:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mcmc",
+    "image_describe": "mcmc算法",
+    "job_template_name": "mcmc",
+    "job_template_describe": "mcmc算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mcmc"
+    },
+    "job_template_args": {}
+  },
+  "mem": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/mem:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mem",
+    "image_describe": "mem算法",
+    "job_template_name": "mem",
+    "job_template_describe": "mem算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mem"
+    },
+    "job_template_args": {}
+  },
+  "svd": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/svd:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/svd",
+    "image_describe": "svd算法",
+    "job_template_name": "svd",
+    "job_template_describe": "svd算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/svd"
+    },
+    "job_template_args": {}
+  },
+  "svm": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/svm:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/svm",
+    "image_describe": "svm算法",
+    "job_template_name": "svm",
+    "job_template_describe": "svm算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/svm"
+    },
+    "job_template_args": {}
+  },
+  "apriori": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/apriori:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/apriori",
+    "image_describe": "apriori算法",
+    "job_template_name": "apriori",
+    "job_template_describe": "apriori算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/apriori"
+    },
+    "job_template_args": {}
+  },
+  "mst": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/mst:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mst",
+    "image_describe": "mst算法",
+    "job_template_name": "mst",
+    "job_template_describe": "mst算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mst"
+    },
+    "job_template_args": {}
+  },
+  "clustering": {
+    "project_name": "机器学习算法",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/clustering:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/clustering",
+    "image_describe": "clustering算法",
+    "job_template_name": "clustering",
+    "job_template_describe": "clustering算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/clustering"
+    },
+    "job_template_args": {}
+  },
+  "kaldi": {
+    "project_name": "深度学习",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/kaldi_distributed_on_volcano:v2",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/kaldi_distributed_on_volcanojob",
+    "image_describe": "kaldi音频分布式",
+    "job_template_name": "kaldi",
+    "job_template_old_names": [
+      "kaldi-distributed-on-volcanojob"
+    ],
+    "job_template_describe": "kaldi音频分布式训练",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=4\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_expand": {
+      "index": 6,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/kaldi_distributed_on_volcanojob"
+    },
+    "job_template_args": {
+      "参数": {
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xx",
+          "placeholder": "启动目录",
+          "describe": "启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--user_cmd": {
+          "type": "str",
+          "item_type": "str",
+          "label": "",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "./run.sh",
+          "placeholder": "启动命令",
+          "describe": "启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "2",
+          "placeholder": "worker数量",
+          "describe": "worker数量",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--image": {
+          "type": "str",
+          "item_type": "str",
+          "label": "",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/kaldi_distributed_worker:v1",
+          "placeholder": "",
+          "describe": "worker镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "megatron-lm": {
+    "project_name": "分布式框架",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/megatron-lm:20210401",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/megatron-lm",
+    "image_describe": "megatron-lm 分布式训练",
+    "job_template_name": "megatron-lm",
+    "job_template_describe": "megatron-lm 分布式训练（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/megatron-lm"
+    },
+    "job_template_args": {
+      "参数": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker的运行镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/megatron-lm:20210401",
+          "placeholder": "",
+          "describe": "worker的运行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "命令的启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xxx/megatron-lm/",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python /mnt/admin/demo.py",
+          "placeholder": "",
+          "describe": "训练启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分布式worker的数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "分布式worker的数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "fairscale": {
+    "project_name": "分布式框架",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/fairscale:20210401",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/fairscale",
+    "image_describe": "fairscale 分布式训练",
+    "job_template_name": "fairscale",
+    "job_template_describe": "fairscale 分布式训练（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/fairscale"
+    },
+    "job_template_args": {
+      "参数": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker的运行镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/fairscale:20210401",
+          "placeholder": "",
+          "describe": "worker的运行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "命令的启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xxx/fairscale/",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python /mnt/admin/demo.py",
+          "placeholder": "",
+          "describe": "训练启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分布式worker的数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "分布式worker的数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "parallel-formers": {
+    "project_name": "分布式框架",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/parallel-formers:20210401",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/parallel-formers",
+    "image_describe": "parallel-formers 分布式训练",
+    "job_template_name": "parallel-formers",
+    "job_template_describe": "parallel-formers 分布式训练（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/parallel-formers"
+    },
+    "job_template_args": {
+      "参数": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker的运行镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/parallel-formers:20210401",
+          "placeholder": "",
+          "describe": "worker的运行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "命令的启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xxx/parallel-formers/",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python /mnt/admin/demo.py",
+          "placeholder": "",
+          "describe": "训练启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分布式worker的数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "分布式worker的数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "alpa": {
+    "project_name": "分布式框架",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/alpa:20210401",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/alpa",
+    "image_describe": "alpa 分布式训练",
+    "job_template_name": "alpa",
+    "job_template_describe": "alpa 分布式训练（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/alpa"
+    },
+    "job_template_args": {
+      "参数": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker的运行镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/alpa:20210401",
+          "placeholder": "",
+          "describe": "worker的运行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "命令的启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xxx/alpa/",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python /mnt/admin/demo.py",
+          "placeholder": "",
+          "describe": "训练启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分布式worker的数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "分布式worker的数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "hivemind": {
+    "project_name": "分布式框架",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/hivemind:20210401",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/hivemind",
+    "image_describe": "hivemind 分布式训练",
+    "job_template_name": "hivemind",
+    "job_template_describe": "hivemind 分布式训练（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/hivemind"
+    },
+    "job_template_args": {
+      "参数": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker的运行镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/hivemind:20210401",
+          "placeholder": "",
+          "describe": "worker的运行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "命令的启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xxx/hivemind/",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python /mnt/admin/demo.py",
+          "placeholder": "",
+          "describe": "训练启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分布式worker的数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "分布式worker的数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "oneflow": {
+    "project_name": "分布式框架",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/oneflow:20210401",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/oneflow",
+    "image_describe": "oneflow 分布式训练",
+    "job_template_name": "oneflow",
+    "job_template_describe": "oneflow 分布式训练（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/oneflow"
+    },
+    "job_template_args": {
+      "参数": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker的运行镜像，直接运行你代码的环境镜像 <a target='_blank' href='https://github.com/tencentmusic/cube-studio/tree/master/images'>基础镜像</a>",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/oneflow:20210401",
+          "placeholder": "",
+          "describe": "worker的运行镜像",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "命令的启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/xxx/oneflow/",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python /mnt/admin/demo.py",
+          "placeholder": "",
+          "describe": "训练启动命令",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分布式worker的数目",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "分布式worker的数目",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "din": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/din:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/din",
+    "image_describe": "din算法",
+    "job_template_name": "din",
+    "job_template_describe": "din算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/din"
+    },
+    "job_template_args": {}
+  },
+  "comirec": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/comirec:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/comirec",
+    "image_describe": "comirec算法",
+    "job_template_name": "comirec",
+    "job_template_describe": "comirec算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/comirec"
+    },
+    "job_template_args": {}
+  },
+  "mind": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/mind:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mind",
+    "image_describe": "mind 算法",
+    "job_template_name": "mind",
+    "job_template_describe": "mind 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mind"
+    },
+    "job_template_args": {}
+  },
+  "mmoe": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/mmoe:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mmoe",
+    "image_describe": "mmoe 算法",
+    "job_template_name": "mmoe",
+    "job_template_describe": "mmoe 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/mmoe"
+    },
+    "job_template_args": {}
+  },
+  "ple": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ple:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/ple",
+    "image_describe": "ple 算法",
+    "job_template_name": "ple",
+    "job_template_describe": "ple 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/ple"
+    },
+    "job_template_args": {}
+  },
+  "esmm": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/esmm:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/esmm",
+    "image_describe": "esmm 算法",
+    "job_template_name": "esmm",
+    "job_template_describe": "esmm 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/esmm"
+    },
+    "job_template_args": {}
+  },
+  "dtower": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/dtower:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/dtower",
+    "image_describe": "dtower 算法",
+    "job_template_name": "dtower",
+    "job_template_describe": "dtower 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/dtower"
+    },
+    "job_template_args": {}
+  },
+  "deepfm": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/deepfm:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/deepfm",
+    "image_describe": "deepfm 算法",
+    "job_template_name": "deepfm",
+    "job_template_describe": "deepfm 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/deepfm"
+    },
+    "job_template_args": {}
+  },
+  "youtube": {
+    "project_name": "推荐类模板",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/youtube:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/youtube",
+    "image_describe": "youtube 算法",
+    "job_template_name": "youtube",
+    "job_template_describe": "youtube 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/youtube"
+    },
+    "job_template_args": {}
+  },
+  "tfjob-runner": {
+    "project_name": "tf分布式",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf2.3_keras_train:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_keras_train",
+    "image_describe": "tf分布式-runner方式",
+    "job_template_name": "tfjob-runner",
+    "job_template_describe": "tf分布式-runner方式",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=4\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_keras_train"
+    },
+    "job_template_args": {
+      "参数": {
+        "--job": {
+          "type": "json",
+          "item_type": "str",
+          "label": "模型训练，json配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型训练，json配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--upstream-output-file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "上游输出文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "上游输出文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "tfjob-plain": {
+    "project_name": "tf分布式",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf2.3_plain_train:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_plain_train",
+    "image_describe": "tf分布式-plain方式",
+    "job_template_name": "tfjob-plain",
+    "job_template_describe": "tf分布式-plain方式",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=4\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_expand": {
+      "index": 3,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_plain_train"
+    },
+    "job_template_args": {
+      "参数": {
+        "--job": {
+          "type": "json",
+          "item_type": "str",
+          "label": "模型训练，json配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型训练，json配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--upstream-output-file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "上游输出文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "上游输出文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "tfjob-train": {
+    "project_name": "tf分布式",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf_distributed_train:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_distributed_train",
+    "image_describe": "tf分布式训练",
+    "job_template_name": "tfjob-train",
+    "job_template_describe": "tf分布式训练，内部支持plain和runner两种方式",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=4\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_expand": {
+      "index": 4,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_distributed_train"
+    },
+    "job_template_args": {
+      "参数": {
+        "--job": {
+          "type": "json",
+          "item_type": "str",
+          "label": "模型训练，json配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型训练，json配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--upstream-output-file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "上游输出文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "上游输出文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "tf-model-evaluation": {
+    "project_name": "tf分布式",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf2.3_model_evaluation:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_model_evaluation",
+    "image_describe": "tensorflow2.3模型评估",
+    "job_template_name": "tf-model-evaluation",
+    "job_template_describe": "tensorflow2.3模型评估",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=4\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_expand": {
+      "index": 5,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_model_evaluation"
+    },
+    "job_template_args": {
+      "参数": {
+        "--job": {
+          "type": "json",
+          "item_type": "str",
+          "label": "模型对比评估，json配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型对比评估，json配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--upstream-output-file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "上游输出文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "上游输出文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "tf-distribute-model-evaluation": {
+    "project_name": "tf分布式",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf_distributed_eval:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_distributed_evaluation",
+    "image_describe": "tensorflow2.3分布式模型评估",
+    "job_template_name": "tf-distribute-model-evaluation",
+    "job_template_describe": "tensorflow2.3分布式模型评估",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "kubeflow-pipeline",
+    "job_template_env": "NO_RESOURCE_CHECK=true\nTASK_RESOURCE_CPU=4\nTASK_RESOURCE_MEMORY=4G\nTASK_RESOURCE_GPU=0",
+    "job_template_expand": {
+      "index": 6,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_distributed_evaluation"
+    },
+    "job_template_args": {
+      "参数": {
+        "--job": {
+          "type": "json",
+          "item_type": "str",
+          "label": "模型评估，json配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型评估，json配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--upstream-output-file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "上游输出文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "上游输出文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "tf-model-offline-predict": {
+    "project_name": "tf分布式",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf_model_offline_predict:latest",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_model_offline_predict",
+    "image_describe": "tf模型离线推理",
+    "job_template_name": "tf-model-offline-predict",
+    "job_template_describe": "tf模型离线推理",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 7,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_model_offline_predict"
+    },
+    "job_template_args": {
+      "参数": {
+        "--job": {
+          "type": "json",
+          "item_type": "str",
+          "label": "json配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "json配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--upstream-output-file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "上游输出文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "上游输出文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "model-compression": {
+    "project_name": "模型处理",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/model-compression:20221001",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/model_compression",
+    "image_describe": "模型压缩",
+    "job_template_name": "model-compression",
+    "job_template_describe": "模型压缩（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/model_compression"
+    },
+    "job_template_args": {
+      "参数": {
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型地址",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--save_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标模型存储地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "目标模型存储地址",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "object-detection-on-darknet": {
+    "project_name": "机器视觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/object_detection_on_darknet:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/object_detection_on_darknet",
+    "image_describe": "yolo目标识别",
+    "job_template_name": "object-detection-on-darknet",
+    "job_template_describe": "yolo目标识别",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 4,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/object_detection_on_darknet"
+    },
+    "job_template_args": {
+      "参数": {
+        "--train_cfg": {
+          "type": "text",
+          "item_type": "str",
+          "label": "模型参数配置、训练配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "[net]\n# Testing\n# batch=1\n# subdivisions=1\n# Training\nbatch=64\nsubdivisions=16\nwidth=608\nheight=608\nchannels=3\nmomentum=0.9\ndecay=0.0005\nangle=0\nsaturation = 1.5\nexposure = 1.5\nhue=.1\n\nlearning_rate=0.001\nburn_in=1000\nmax_batches = 50150\npolicy=steps\nsteps=400000,450000\nscales=.1,.1\n\n[convolutional]\nbatch_normalize=1\nfilters=32\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n# Downsample\n\n[convolutional]\nbatch_normalize=1\nfilters=64\nsize=3\nstride=2\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=32\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=64\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n# Downsample\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=3\nstride=2\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=64\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=64\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n# Downsample\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=2\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n# Downsample\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=2\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n# Downsample\n\n[convolutional]\nbatch_normalize=1\nfilters=1024\nsize=3\nstride=2\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=1024\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=1024\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=1024\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=1024\nsize=3\nstride=1\npad=1\nactivation=leaky\n\n[shortcut]\nfrom=-3\nactivation=linear\n\n######################\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=1024\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=1024\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=512\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=1024\nactivation=leaky\n\n[convolutional]\nsize=1\nstride=1\npad=1\nfilters=255\nactivation=linear\n\n\n[yolo]\nmask = 6,7,8\nanchors = 10,13, 16,30, 33,23, 30,61, 62,45, 59,119, 116,90, 156,198, 373,326\nclasses=80\nnum=9\njitter=.3\nignore_thresh = .7\ntruth_thresh = 1\nrandom=1\n\n\n[route]\nlayers = -4\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[upsample]\nstride=2\n\n[route]\nlayers = -1, 61\n\n\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=512\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=512\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=256\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=512\nactivation=leaky\n\n[convolutional]\nsize=1\nstride=1\npad=1\nfilters=255\nactivation=linear\n\n\n[yolo]\nmask = 3,4,5\nanchors = 10,13, 16,30, 33,23, 30,61, 62,45, 59,119, 116,90, 156,198, 373,326\nclasses=80\nnum=9\njitter=.3\nignore_thresh = .7\ntruth_thresh = 1\nrandom=1\n\n\n\n[route]\nlayers = -4\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[upsample]\nstride=2\n\n[route]\nlayers = -1, 36\n\n\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=256\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=256\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nfilters=128\nsize=1\nstride=1\npad=1\nactivation=leaky\n\n[convolutional]\nbatch_normalize=1\nsize=3\nstride=1\npad=1\nfilters=256\nactivation=leaky\n\n[convolutional]\nsize=1\nstride=1\npad=1\nfilters=255\nactivation=linear\n\n\n[yolo]\nmask = 0,1,2\nanchors = 10,13, 16,30, 33,23, 30,61, 62,45, 59,119, 116,90, 156,198, 373,326\nclasses=80\nnum=9\njitter=.3\nignore_thresh = .7\ntruth_thresh = 1\nrandom=1\n\n",
+          "placeholder": "",
+          "describe": "模型参数配置、训练配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--data_cfg": {
+          "type": "text",
+          "item_type": "str",
+          "label": "训练数据配置",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "classes= 80\ntrain = /root/darknet/coco_data/coco/trainvalno5k.txt\n#valid = coco_testdev\nvalid = /root/darknet/coco_data/coco/5k.txt\nnames = /root/darknet/data/coco.names\nbackup = /root/darknet/backup\neval=coco\n\n",
+          "placeholder": "",
+          "describe": "训练数据配置",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        },
+        "--weights": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预训练模型权重文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "预训练模型权重文件",
+          "editable": 1,
+          "condition": "",
+          "sub_args": {}
+        }
+      }
+    }
+  },
+  "aigc": {
+    "project_name": "大模型",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/aigc:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/aigc",
+    "image_describe": "aigc 算法",
+    "job_template_name": "aigc",
+    "job_template_describe": "aigc 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/aigc"
+    },
+    "job_template_args": {}
+  },
+  "chatgpt": {
+    "project_name": "大模型",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/chatgpt:v1",
+    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/chatgpt",
+    "image_describe": "chatgpt 算法",
+    "job_template_name": "chatgpt",
+    "job_template_describe": "chatgpt 算法（企业版）",
+    "job_template_command": "",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 2,
+      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/chatgpt"
+    },
+    "job_template_args": {}
   }
 }

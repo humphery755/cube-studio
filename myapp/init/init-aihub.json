@@ -105,8 +105,7 @@
       "jupyter": [],
       "appendix": []
     },
-    "train": {
-    },
+    "train": {},
     "inference": {
       "resource_gpu": "0"
     },
@@ -788,8 +787,7 @@
         }
       }
     },
-    "inference": {
-    },
+    "inference": {},
     "images": "xx"
   },
   {
@@ -8112,5 +8110,387 @@
       "resource_gpu": "1"
     },
     "images": "xx"
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/deoldify",
+    "field": "机器视觉",
+    "scenes": "图像合成",
+    "type": "dateset,notebook,train,inference",
+    "name": "deoldify",
+    "status": "online",
+    "version": "v20221001",
+    "uuid": "deoldify-v20221001",
+    "label": "图片上色",
+    "describe": "图片上色",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {}
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/stable-diffusion-zh-en",
+    "field": "机器视觉",
+    "scenes": "图像创作",
+    "type": "dateset,notebook,train,inference",
+    "name": "stable-diffusion-zh-en",
+    "status": "online",
+    "version": "v20221122",
+    "uuid": "stable-diffusion-zh-en-v20221122",
+    "label": "文字转图像-中英文混合9种语言",
+    "describe": "输入一串文字描述，可生成相应的图片，暂已支持语言：英语(En)、中文(Zh)、西班牙语(Es)、法语(Fr)、俄语(Ru)、日语(Ja)、韩语(Ko)、阿拉伯语(Ar)和意大利语(It)",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {
+      "resource_gpu": "1"
+    }
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/gfpgan",
+    "field": "机器视觉",
+    "scenes": "图像合成",
+    "type": "dateset,notebook,train,inference",
+    "name": "gfpgan",
+    "status": "online",
+    "version": "v20221001",
+    "uuid": "gfpgan-v20221001",
+    "label": "图片修复",
+    "describe": "低分辨率照片修复，清晰度增强",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {}
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/stable-diffusion",
+    "field": "机器视觉",
+    "scenes": "图像创作",
+    "type": "dateset,notebook,train,inference",
+    "name": "stable-diffusion",
+    "status": "online",
+    "version": "v20221022",
+    "uuid": "stable-diffusion-v20221022",
+    "label": "文字转图像",
+    "describe": "输入一串文字描述，可生成相应的图片",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {
+      "resource_gpu": "1"
+    }
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/yolov3",
+    "field": "机器视觉",
+    "scenes": "目标识别",
+    "type": "dateset,notebook,train,inference",
+    "name": "yolov3",
+    "status": "online",
+    "version": "v20221001",
+    "uuid": "yolov3-v20221001",
+    "label": "目标识别yolov3",
+    "describe": "darknet yolov3 目标识别",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {}
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/cartoon-sd",
+    "field": "机器视觉",
+    "scenes": "图像创作",
+    "type": "dateset,notebook,train,inference",
+    "name": "cartoon-sd",
+    "status": "online",
+    "version": "v20221125",
+    "uuid": "cartoon-sd-v20221125",
+    "label": "文字转图像-动漫版",
+    "describe": "输入一串文字描述，可生成相应的动漫图片，描述越详细越好哦~",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {
+      "resource_gpu": "1"
+    }
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/panoptic",
+    "field": "机器视觉",
+    "scenes": "目标识别",
+    "type": "dateset,notebook,train,inference",
+    "name": "panoptic",
+    "status": "online",
+    "version": "v20221001",
+    "uuid": "panoptic-v20221001",
+    "label": "图片识别",
+    "describe": "resnet50 图像识别",
+    "pic": "example.jpg",
+    "hot": "1",
+    "price": "1",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {},
+    "inference": {}
+  },
+  {
+    "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/yolov5",
+    "field": "机器视觉",
+    "scenes": "目标识别",
+    "type": "dateset,notebook,train,inference",
+    "name": "yolov5",
+    "status": "online",
+    "version": "v20221118",
+    "uuid": "yolov5-v20221118",
+    "label": "目标识别yolov5",
+    "describe": "yolov5 目标识别",
+    "pic": "example.jpg",
+    "hot": "1000000",
+    "price": "0",
+    "dataset": {},
+    "notebook": {
+      "jupyter": [],
+      "appendix": []
+    },
+    "train": {
+      "job_template_args": {
+        "参数": {
+          "--data": {
+            "type": "str",
+            "item_type": "str",
+            "label": "数据地址",
+            "require": 1,
+            "choice": [],
+            "range": "",
+            "default": "yolov5/data/voc_ball.yaml",
+            "placeholder": "",
+            "describe": "数据地址",
+            "editable": 1,
+            "condition": ""
+          },
+          "--weights": {
+            "type": "str",
+            "item_type": "str",
+            "label": "模型存储地址",
+            "require": 1,
+            "choice": [],
+            "range": "",
+            "default": "yolov5/yolov5s.pt",
+            "placeholder": "",
+            "describe": "权重存储地址",
+            "editable": 1,
+            "condition": ""
+          },
+          "--cfg": {
+            "type": "str",
+            "item_type": "str",
+            "label": "配置文件地址",
+            "require": 1,
+            "choice": [],
+            "range": "",
+            "default": "yolov5/models/yolov5s_ball.yaml",
+            "placeholder": "",
+            "describe": "配置文件地址",
+            "editable": 1,
+            "condition": ""
+          },
+          "--epochs": {
+            "type": "str",
+            "item_type": "str",
+            "label": "共进行的循环次数",
+            "require": 1,
+            "choice": [],
+            "range": "",
+            "default": "50",
+            "placeholder": "",
+            "describe": "循环次数",
+            "editable": 1,
+            "condition": ""
+          },
+          "--workers": {
+            "type": "str",
+            "item_type": "str",
+            "label": "加载数据工作数量",
+            "require": 1,
+            "choice": [],
+            "range": "",
+            "default": "4",
+            "placeholder": "",
+            "describe": "加载数据工作数量",
+            "editable": 1,
+            "condition": ""
+          }
+        }
+      }
+    },
+    "inference": {}
+  },
+  {
+    "price": "1",
+    "name": "cv-unet-person-image-cartoon-3d-compound-models",
+    "label": "DCT-Net人像卡通化-3D",
+    "describe": "该模型采用全新的DCT-Net（Domain-Calibrated Translation） 域校准图像翻译模型，利用小样本的风格数据，即可得到高保真、强鲁棒、易拓展的人像3D风格转换模型。",
+    "hot": 70318,
+    "pic": "example.jpg",
+    "uuid": "cv-unet-person-image-cartoon-3d-compound-models",
+    "field": "机器视觉"
+  },
+  {
+    "price": "1",
+    "name": "cv-tinynas-object-detection-damoyolo",
+    "label": "DAMOYOLO-高性能通用检测模型-S",
+    "describe": "DAMOYOLO是一款面向工业落地的高性能检测框架，精度和速度超越当前的一众典型YOLO框架（YOLOE、YOLOv6、YOLOv7）。基于TinyNAS技术，DAMOYOLO能够针对不同的硬件算力，进行低成本的模型定制化搜索。这里仅提供DAMOYOLO-S模型，更多模型请参考README。",
+    "hot": 63355,
+    "pic": "example.jpg",
+    "uuid": "cv-tinynas-object-detection-damoyolo",
+    "field": "机器视觉"
+  },
+  {
+    "price": "1",
+    "name": "cv-vit-b32-retrieval-vop",
+    "label": "VoP: 通用跨模态视频检索模型",
+    "describe": "VoP是基于CLIP的快速跨模态检索微调框架，可以适用于任何需要做视频文本跨模态检索的“视频-文本对”数据当中。",
+    "hot": 6249,
+    "pic": "example.jpg",
+    "uuid": "cv-vit-b32-retrieval-vop",
+    "field": "机器视觉"
+  },
+  {
+    "price": "1",
+    "name": "speech-uniasr-asr-2pass-cn-en-moe-16k-vocab8358-tensorflow1-offline",
+    "label": "UniASR语音识别-中文英文混-通用-16k-离线",
+    "describe": "UniASR是离线流式一体化语音识别系统。UniASR同时具有高精度和低延时的特点，不仅能够实时输出语音识别结果，而且能够在说话句尾用高精度的解码结果修正输出，与此同时，UniASR采用动态延时训练的方式，替代了之前维护多套延时流式系统的做法。",
+    "hot": 5493,
+    "pic": "example.jpg",
+    "uuid": "speech-uniasr-asr-2pass-cn-en-moe-16k-vocab8358-tensorflow1-offline",
+    "field": "听觉"
+  },
+  {
+    "price": "1",
+    "name": "speech-uniasr-asr-2pass-cn-en-moe-16k-vocab8358-tensorflow1-online",
+    "label": "UniASR语音识别-中文英文混-通用-16k-实时",
+    "describe": "UniASR是离线流式一体化语音识别系统。UniASR同时具有高精度和低延时的特点，不仅能够实时输出语音识别结果，而且能够在说话句尾用高精度的解码结果修正输出，与此同时，UniASR采用动态延时训练的方式，替代了之前维护多套延时流式系统的做法。",
+    "hot": 3725,
+    "pic": "example.jpg",
+    "uuid": "speech-uniasr-asr-2pass-cn-en-moe-16k-vocab8358-tensorflow1-online",
+    "field": "听觉"
+  },
+  {
+    "price": "1",
+    "name": "cv-diffusion-text-to-image-synthesis-tiny",
+    "label": "文本到图像生成扩散模型-中英文-通用领域-tiny",
+    "describe": "文本到图像生成扩散模型-中英文-通用领域-tiny",
+    "hot": 2297,
+    "pic": "example.jpg",
+    "uuid": "cv-diffusion-text-to-image-synthesis-tiny",
+    "field": "机器视觉"
+  },
+  {
+    "price": "1",
+    "name": "cv-video-inpainting",
+    "label": "视频编辑-通用领域",
+    "describe": "视频inpainting模型，输入视频和mask，可实现对指定帧范围内的video inpainting",
+    "hot": 409,
+    "pic": "example.jpg",
+    "uuid": "cv-video-inpainting",
+    "field": "机器视觉"
+  },
+  {
+    "price": "1",
+    "name": "nlp-xlmr-named-entity-recognition-eng-ecommerce-title",
+    "label": "XLM-R命名实体识别-英语-电商领域(商品标题)-base",
+    "describe": "XLM-R命名实体识别-英语-电商领域(商品标题)-base是基于20K电商领域商品标题数据训练得到的英语命名实体识别模型，可根据用户输入的英语商品标题文本产出命名实体识别结果。",
+    "hot": 270,
+    "pic": "example.png",
+    "uuid": "nlp-xlmr-named-entity-recognition-eng-ecommerce-title",
+    "field": "自然语言"
+  },
+  {
+    "price": "1",
+    "name": "cv-bilibili-image-super-resolution",
+    "label": "RealCUGAN图像超分辨率",
+    "describe": "todo",
+    "hot": 242,
+    "pic": "example.jpg",
+    "uuid": "cv-bilibili-image-super-resolution",
+    "field": "未知"
+  },
+  {
+    "price": "1",
+    "name": "nlp-unite-mup-translation-evaluation-multilingual-large",
+    "label": "统一的翻译质量评价模型-多语言-新闻领域-large",
+    "describe": "Kendall's Tau on WMT'19 Metrics Shared Task dataset",
+    "hot": 217,
+    "pic": "example.jpg",
+    "uuid": "nlp-unite-mup-translation-evaluation-multilingual-large",
+    "field": "自然语言"
+  },
+  {
+    "price": "1",
+    "name": "nlp-unite-up-translation-evaluation-english-large",
+    "label": "统一的翻译质量评价模型-英语-新闻领域-large",
+    "describe": "翻译质量评价，即对翻译文本进行质量评估，在给定源端输入、目标端参考答案、或两者均有提供的情况下，算法用于评估所生成文本的质量。本单一模型可同时支持提供源端输入（src-only）、目标端参考译文（ref-only）、或者两者均有（src-ref-combined）三种评价场景。 模型由一个预训练语言模型（Pretrained Language Model）和一个前馈神经网络（Feedforward Network）组成。模型首先在伪语料上进行继续预训练，而后在WMT'17-18 Metrics Shared Task数据集上进行微调。 此模型为目标语为英语的large版本。",
+    "hot": 170,
+    "pic": "example.jpg",
+    "uuid": "nlp-unite-up-translation-evaluation-english-large",
+    "field": "自然语言"
+  },
+  {
+    "price": "1",
+    "name": "multi-modal-gridvlp-classification-chinese-base-ecom-cate",
+    "label": "GridVLP多模态类目预测-中文-电商领域-base",
+    "describe": "",
+    "hot": 131,
+    "pic": "example.jpeg",
+    "uuid": "multi-modal-gridvlp-classification-chinese-base-ecom-cate",
+    "field": "多模态"
+  },
+  {
+    "price": "1",
+    "name": "nlp-medical-structbert-backbone-base",
+    "label": "StructBERT预训练模型-中文-医疗领域-base",
+    "describe": "医疗StructBERT预训练模型",
+    "hot": 104,
+    "pic": "example.jpg",
+    "uuid": "nlp-medical-structbert-backbone-base",
+    "field": "自然语言"
   }
 ]
