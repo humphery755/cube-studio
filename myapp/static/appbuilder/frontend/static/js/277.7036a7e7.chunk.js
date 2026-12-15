@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkkubeflow_frontend=globalThis.webpackChunkkubeflow_frontend||[]).push([[277],{6277(e,n,t){t.r(n),t.d(n,{default:()=>a});var s=t(76998),u=t(23446);function a(){const[e,n]=(0,s.useState)("");return(0,s.useEffect)(()=>{},[]),(0,u.jsx)("div",{className:"fade-in",dangerouslySetInnerHTML:{__html:e}})}}}]);
