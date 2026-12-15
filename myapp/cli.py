@@ -241,6 +241,20 @@ def init():
     except Exception as e:
         print(e)
 
+    # 初始化项目组与模板分组（种子类型 org / job-template，对应 view_team 的两个 Project 视图）
+    init_file = os.path.join(init_dir, 'init-project.json')
+    if os.path.exists(init_file):
+        from myapp.utils.init_project import normalize_project_entries
+        project_entries = normalize_project_entries(json.load(open(init_file, mode='r')))
+        added = 0
+        for item in project_entries:
+            exists = db.session.query(Project).filter(Project.name == item['name'], Project.type == item['type']).first()
+            if not exists:
+                db.session.add(Project(name=item['name'], describe=item['describe'], type=item['type'], expand=json.dumps(item['expand'])))
+                added += 1
+        db.session.commit()
+        print(f'init project: {len(project_entries)} entries, {added} added')
+
     # 创建demo pipeline
     import pysnooper
     # @pysnooper.snoop()
