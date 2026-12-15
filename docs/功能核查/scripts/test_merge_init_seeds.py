@@ -35,6 +35,24 @@ class MergeInitSeedsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.merge_list_by_uuid([{'uuid': 'u1'}], [{'name': 'no-uuid'}])
 
+    def test_merge_list_current_missing_uuid_raises(self):
+        mod = load_module()
+        with self.assertRaises(ValueError):
+            mod.merge_list_by_uuid([{'name': 'no-uuid'}], [{'uuid': 'u1'}])
+
+    def test_dump_writes_trailing_newline(self):
+        import tempfile
+        mod = load_module()
+        with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
+            path = f.name
+        try:
+            mod.dump(path, {'a': 1})
+            with open(path, 'rb') as f:
+                content = f.read()
+            self.assertTrue(content.endswith(b'\n'))
+        finally:
+            os.unlink(path)
+
     def test_cli_merges_three_files_unchanged_current(self):
         src = {
             'init-job-template.json': {'cur': {'a': 1}, 'hist_only': {'b': 2}},

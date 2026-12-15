@@ -16,10 +16,13 @@ def merge_dict(current, history):
 
 
 def merge_list_by_uuid(current, history):
-    current_uuids = [entry['uuid'] for entry in current]
+    for entry in current:
+        if 'uuid' not in entry:
+            raise ValueError(f'current 条目缺 uuid: {entry}')
     for entry in history:
         if 'uuid' not in entry:
             raise ValueError(f'history 条目缺 uuid: {entry}')
+    current_uuids = [entry['uuid'] for entry in current]
     merged = list(current)
     for entry in history:
         if entry['uuid'] not in current_uuids:
@@ -35,6 +38,7 @@ def load(path):
 def dump(path, data):
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write('\n')
 
 
 def main():
