@@ -36,6 +36,7 @@ engine_impls = {
     "impala": Base_Impl(),
     "hive": Base_Impl()
 }
+# 引擎清单只增不减：无驱动的引擎补驱动做成真执行（impala 走 impyla 方言），而不是从 UI 摘除
 db_uri_demo = {
     'mysql': ['mysql+pymysql://$username:$password@$host:3306/$database'],
     'postgres': ['postgresql+psycopg2://$username:$password@$host:5432/$database'],
@@ -43,7 +44,7 @@ db_uri_demo = {
     'clickhouse': ['clickhouse+native://$username:$password@$host:9000/$database'],
     # "hive":['hive://username:passwd@host:10000/default?auth=LDAP'],
     "hive":['hive://$host:10000/default?auth=NOSASL'],
-    "impala": ['impala://host:port/database'],
+    "impala": ['impala://$host:21050/$database'],
 }
 
 # @pysnooper.snoop()
@@ -104,7 +105,9 @@ class Sqllab_Query_View(BaseMyappView):
         try:
             success_uris = db.session.query(Sqllab_Query.engine_arg1,Sqllab_Query.engine_arg2).filter(Sqllab_Query.username==g.user.username).filter(Sqllab_Query.status=='success').filter(Sqllab_Query.submit_time>(datetime.datetime.now()-datetime.timedelta(days=30)).strftime("%Y-%m-%d")).group_by(Sqllab_Query.engine_arg1,Sqllab_Query.engine_arg2).all()
             for success_uri in success_uris:
-                all_uri[success_uri[0]].append(success_uri[1])
+                # 引擎清单收敛后，历史记录里已移除的引擎（如 impala）不再回填下拉，防止 KeyError 被吞
+                if success_uri[0] in all_uri:
+                    all_uri[success_uri[0]].append(success_uri[1])
             # cache_uri = cache.get('sqllab_uri')
             # if cache_uri:
             #     cache_uri = json.loads()

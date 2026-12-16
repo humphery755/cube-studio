@@ -162,5 +162,21 @@
     "resource_memory": "5G",
     "env": "",
     "ports": "8080"
+  },
+  "tensorboard": {
+    "project_name": "public",
+    "service_name": "tensorboard",
+    "service_describe": "TensorBoard 训练指标可视化",
+    "image_name": "tensorflow/tensorflow:2.15.0",
+    "command": "tensorboard --logdir /mnt/{{creator}}/pipeline --bind_all",
+    "env": "",
+    "ports": "6006",
+    "resource_gpu": "0",
+    "resource_cpu": "4",
+    "resource_memory": "8G",
+    "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+    "expand": {
+      "help_url": "https://github.com/tensorflow/tensorboard"
+    }
   }
 }

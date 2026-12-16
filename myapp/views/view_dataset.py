@@ -31,7 +31,31 @@ from flask_appbuilder import expose
 from myapp.views.view_team import Project_Join_Filter, filter_join_org_project
 from myapp.models.model_dataset import Dataset
 from myapp.utils import core
+from myapp.utils import dataset_files
 conf = app.config
+
+
+def find_readable_table(path_text):
+    """定位数据集路径里的可读表格文件
+
+    返回 (虚拟路径, 本地路径)；找不到返回 None；超过探索上限抛 ValueError（含给用户的中文说明）。
+    """
+    static_root = os.path.join(app.root_path, 'static')
+    found = dataset_files.find_table_file(path_text, static_root)
+    if not found:
+        return None
+    virtual_path, local_path = found
+    max_bytes = int(conf.get('DATASET_EXPLORE_MAX_MB', 200)) * 1024 * 1024
+    if os.path.getsize(local_path) > max_bytes:
+        raise ValueError('表格文件 %s 超过探索上限 %d MB，请先抽样或拆分后再探索' % (
+            virtual_path, max_bytes // 1024 // 1024))
+    return found
+
+
+def can_read_dataset(dataset):
+    """数据集读取权限：公开数据集、责任人、管理员可读"""
+    owner = dataset.owner or ''
+    return '*' in owner or g.user.username in owner or g.user.is_admin()
 
 
 class Dataset_Filter(MyappFilter):
@@ -252,7 +276,7 @@ example：
         ),
         "path": StringField(
             label= _('容器内路径'),
-            description=_('本地文件通过notebook上传到平台内，处理后，压缩成单个压缩文件，每行一个压缩文件地址。<a target="_blank" href="/notebook_modelview/api/entry/jupyter?file_path=/mnt/{{creator}}/">上传文件</a>'),
+            description=_('本地文件在「样本上传」页上传，或通过 notebook 上传后压缩成单个压缩文件，每行一个文件地址。<a target="_blank" href="/frontend/datasetUpload">上传文件</a>'),
             widget=MyBS3TextAreaFieldWidget(rows=3),
             default=''
         ),
@@ -392,32 +416,111 @@ example：
                 "message": str(e)
             })
 
+    # 上传样本文件到个人工作目录，返回可直接填入数据集 path 字段的容器内路径
+    @expose_api(description="上传样本文件", url="/upload_file/", methods=["POST"])
+    def upload_file(self):
+        file = request.files.get('file')
+        if not file or not file.filename:
+            return make_response(jsonify({"status": 1, "message": "缺少文件字段 file"}), 400)
+        static_root = os.path.join(app.root_path, 'static')
+        max_bytes = int(conf.get('DATASET_UPLOAD_MAX_MB', 500)) * 1024 * 1024
+        try:
+            filename = dataset_files.clean_upload_filename(file.filename)
+            virtual_path, local_path = dataset_files.build_upload_target(
+                g.user.username, filename, static_root, datetime.datetime.now())
+            size = dataset_files.save_upload_stream(file.stream, local_path, max_bytes)
+        except dataset_files.DatasetFileError as e:
+            return make_response(jsonify({"status": 1, "message": str(e)}), 400)
+        except dataset_files.DatasetFileTooLarge as e:
+            return make_response(jsonify({"status": 1, "message": str(e)}), 413)
+        return jsonify({
+            "status": 0,
+            "message": "success",
+            "result": {"path": virtual_path, "size": size}
+        })
+
+    # 表格数据一键探索：列统计 + 数据预览
+    @expose_api(description="一键探索表格数据集", url="/explore/<dataset_id>", methods=["GET"])
+    def explore(self, dataset_id):
+        try:
+            dataset = db.session.query(Dataset).filter_by(id=int(dataset_id)).first()
+        except ValueError:
+            dataset = None
+        if not dataset:
+            return make_response(jsonify({"status": 1, "message": "数据集不存在"}), 404)
+        if not can_read_dataset(dataset):
+            return make_response(jsonify({"status": 1, "message": "无权访问该数据集"}), 401)
+
+        try:
+            found = find_readable_table(dataset.path)
+            if not found:
+                return jsonify({
+                    "status": 1,
+                    "message": "未找到可读表格文件（表格数据集需含 data.csv 或 csv/tsv/json/jsonl 文件），无法一键探索"
+                })
+            virtual_path, local_path = found
+            df = dataset_files.read_table(local_path)
+        except (ValueError, UnicodeDecodeError) as e:
+            return jsonify({"status": 1, "message": "表格文件解析失败: %s" % e})
+
+        max_rows = int(conf.get('DATASET_EXPLORE_MAX_ROWS', 500))
+        rows = request.args.get('rows', 50, type=int)
+        rows_clamped = rows > max_rows
+        rows = max(1, min(rows, max_rows))
+        return jsonify({
+            "status": 0,
+            "message": "success",
+            "result": {
+                "dataset": {
+                    "id": dataset.id,
+                    "name": dataset.name,
+                    "label": dataset.label,
+                    "version": dataset.version,
+                    "path": dataset.path,
+                },
+                "file": virtual_path,
+                "size": os.path.getsize(local_path),
+                "shape": {"rows": int(df.shape[0]), "columns": int(df.shape[1])},
+                "columns": dataset_files.profile_dataframe(df),
+                "head": dataset_files.preview_rows(df, rows)["rows"],
+                "rows_clamped": rows_clamped,
+            }
+        })
+
     @expose_api(description="预览指定数据集",url="/preview/<dataset_name>", methods=["GET", "POST"])
     @expose_api(description="预览指定数据集指定版本",url="/preview/<dataset_name>/<dataset_version>", methods=["GET", 'POST'])
     @expose_api(description="预览指定数据集指定版本指定分片",url="/preview/<dataset_name>/<dataset_version>/<dataset_segment>", methods=["GET", 'POST'])
     def preview(self):
-        _args = request.get_json(silent=True) or {}
-        _args.update(request.args)
-        _args.update(json.loads(request.args.get('form_data', {})))
-        info = {}
-        info.update(
-            {
-                "rows": [
-                    {
-                        "row_idx": 0,
-                        "row": {
-                            "col1": "",
-                            "col2": "",
-                            "col3": "",
-                            "label1": [""],
-                            "no_answer": False
-                        },
-                        "truncated_cells": []
-                    }
-                ]
-            }
-        )
-        return jsonify(info)
+        # 返回结构与历史占位实现保持一致（rows/row_idx/row/truncated_cells），内容改为真实数据
+        view_args = request.view_args or {}
+        dataset_name = view_args.get('dataset_name', '')
+        dataset_version = view_args.get('dataset_version', '')
+        dataset_segment = view_args.get('dataset_segment', '')
+
+        query = db.session.query(Dataset).filter_by(name=dataset_name)
+        if dataset_version:
+            query = query.filter_by(version=dataset_version)
+        dataset = query.order_by(Dataset.id.desc()).first()
+        if not dataset:
+            return jsonify({"rows": [], "message": "数据集不存在"})
+        if not can_read_dataset(dataset):
+            return make_response(jsonify({"rows": [], "message": "无权访问该数据集"}), 401)
+
+        path_text = dataset.path
+        if dataset_segment:
+            segments = json.loads(dataset.segment) if dataset.segment else {}
+            if dataset_segment in segments:
+                segment_value = segments[dataset_segment]
+                path_text = '\n'.join(segment_value) if isinstance(segment_value, list) else str(segment_value)
+
+        try:
+            found = find_readable_table(path_text)
+            if not found:
+                return jsonify({"rows": [], "message": "未找到可读表格文件"})
+            df = dataset_files.read_table(found[1], nrows=50)
+        except (ValueError, UnicodeDecodeError) as e:
+            return jsonify({"rows": [], "message": "表格文件解析失败: %s" % e})
+        return jsonify(dataset_files.preview_rows(df, 50))
 
 
 

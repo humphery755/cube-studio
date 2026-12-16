@@ -80,11 +80,11 @@
   },
   "drop-duplicates": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "去除重复样本",
     "job_template_name": "drop-duplicates",
-    "job_template_describe": "去除重复样本(商业版)",
+    "job_template_describe": "去除重复样本",
     "job_template_command": "python3 launcher.py --process_type drop_duplicates",
     "job_template_volume": "",
     "job_template_account": "",
@@ -94,15 +94,71 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/duplicate_var.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/drop_duplicates.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--subset": {
+          "type": "str",
+          "item_type": "str",
+          "label": "判定列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "按哪些列判重，逗号分隔；留空表示全部列",
+          "editable": 1
+        },
+        "--keep": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "保留策略",
+          "require": 0,
+          "choice": [
+            "first",
+            "last",
+            "none"
+          ],
+          "range": "",
+          "default": "first",
+          "placeholder": "",
+          "describe": "重复行保留哪一条",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "drop-missing": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "删除缺失率过高的值",
     "job_template_name": "drop-missing",
-    "job_template_describe": "删除缺失率过高的值(商业版)",
+    "job_template_describe": "删除缺失率过高的值",
     "job_template_command": "python3 launcher.py --process_type drop_high_missing",
     "job_template_volume": "",
     "job_template_account": "",
@@ -112,15 +168,67 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/drop_high_missing.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--threshold": {
+          "type": "float",
+          "item_type": "float",
+          "label": "缺失率阈值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.5,
+          "placeholder": "",
+          "describe": "删除缺失率大于该阈值的列",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只检查这些列，逗号分隔；留空表示全部列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "drop-stablize": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "去除值过于单一的变量",
     "job_template_name": "drop-stablize",
-    "job_template_describe": "去除值过于单一的变量(商业版)",
+    "job_template_describe": "去除值过于单一的变量",
     "job_template_command": "python3 launcher.py --process_type drop_stablize",
     "job_template_volume": "",
     "job_template_account": "",
@@ -130,15 +238,67 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/duplicate_var.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/drop_stablize.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--threshold": {
+          "type": "float",
+          "item_type": "float",
+          "label": "单一值占比阈值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.95,
+          "placeholder": "",
+          "describe": "删除单一取值占比大于该阈值的列",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只检查这些列，逗号分隔；留空表示全部列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "fill-missing": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "填充缺失值",
     "job_template_name": "fill-missing",
-    "job_template_describe": "填充缺失值(商业版)",
+    "job_template_describe": "填充缺失值",
     "job_template_command": "python3 launcher.py --process_type fill_missing",
     "job_template_volume": "",
     "job_template_account": "",
@@ -148,17 +308,88 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/fill_missing.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--strategy": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "填充策略",
+          "require": 0,
+          "choice": [
+            "mean",
+            "median",
+            "mode",
+            "constant",
+            "ffill",
+            "bfill"
+          ],
+          "range": "",
+          "default": "mean",
+          "placeholder": "",
+          "describe": "缺失值填充方式",
+          "editable": 1
+        },
+        "--fill_value": {
+          "type": "str",
+          "item_type": "str",
+          "label": "填充值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "constant 策略的填充值",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只填充这些列，逗号分隔；留空表示全部列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "one-hot": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "枚举类one hot展开",
     "job_template_name": "one-hot",
     "job_template_version": "Alpha",
-    "job_template_describe": "枚举类one hot展开(商业版)",
-    "job_template_command": "python lunacher.py --process_type one_hot",
+    "job_template_describe": "枚举类one hot展开",
+    "job_template_command": "python3 launcher.py --process_type one_hot",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -167,15 +398,79 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/str_var.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/one_hot.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "展开列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "要 one-hot 展开的类别列，逗号分隔",
+          "editable": 1
+        },
+        "--drop_first": {
+          "type": "bool",
+          "item_type": "bool",
+          "label": "去首列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": false,
+          "placeholder": "",
+          "describe": "展开时丢弃第一个类别列，避免共线性",
+          "editable": 1
+        },
+        "--max_categories": {
+          "type": "int",
+          "item_type": "int",
+          "label": "类别数上限",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 20,
+          "placeholder": "",
+          "describe": "类别数超过上限时报错提示先合并",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "calculate-metric": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "获取变量的统计量",
     "job_template_name": "calculate-metric",
-    "job_template_describe": "获取变量的统计量(商业版)",
+    "job_template_describe": "获取变量的统计量",
     "job_template_command": "python3 launcher.py --process_type calculate_metric",
     "job_template_volume": "",
     "job_template_account": "",
@@ -185,16 +480,44 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/calculate_metric.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "outlier-detection": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "异常值检测",
     "job_template_name": "outlier-detection",
-    "job_template_describe": "异常值检测(商业版)",
-    "job_template_command": "python launcher.py --process_type outlier_detection",
+    "job_template_describe": "异常值检测",
+    "job_template_command": "python3 launcher.py --process_type outlier_detection",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -203,17 +526,100 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/outlier_detection.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "检测方法",
+          "require": 0,
+          "choice": [
+            "zscore",
+            "iqr"
+          ],
+          "range": "",
+          "default": "zscore",
+          "placeholder": "",
+          "describe": "异常值判定方法",
+          "editable": 1
+        },
+        "--threshold": {
+          "type": "float",
+          "item_type": "float",
+          "label": "阈值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "zscore 默认 3（标准差倍数）/ iqr 默认 1.5（四分位距倍数）",
+          "editable": 1
+        },
+        "--action": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "处理方式",
+          "require": 0,
+          "choice": [
+            "remove",
+            "clip",
+            "flag"
+          ],
+          "range": "",
+          "default": "remove",
+          "placeholder": "",
+          "describe": "对异常值的处理",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只检测这些数值列，逗号分隔；留空表示全部数值列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "pca": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "pca降维",
     "job_template_name": "pca",
-    "job_template_describe": "pca降维(商业版)",
+    "job_template_describe": "pca降维",
     "job_template_version": "Alpha",
-    "job_template_command": "python launcher.py --process_type pca",
+    "job_template_command": "python3 launcher.py --process_type pca",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -222,277 +628,1359 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/pca.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--n_components": {
+          "type": "int",
+          "item_type": "int",
+          "label": "主成分数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "保留的主成分个数",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "参与降维的数值列，逗号分隔；留空表示全部数值列",
+          "editable": 1
+        },
+        "--whiten": {
+          "type": "bool",
+          "item_type": "bool",
+          "label": "白化",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": false,
+          "placeholder": "",
+          "describe": "对主成分做白化处理",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "calculate-correlation": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "计算列的相关性计算",
     "job_template_name": "calculate-correlation",
-    "job_template_describe": "特征向量间的相关性计算(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "特征向量间的相关性计算",
+    "job_template_command": "python3 launcher.py --process_type calculate_correlation",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 6,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/calculate_correlation.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "相关系数",
+          "require": 0,
+          "choice": [
+            "pearson",
+            "spearman",
+            "kendall"
+          ],
+          "range": "",
+          "default": "pearson",
+          "placeholder": "",
+          "describe": "相关系数计算方法",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "feature-combine": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-combine",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征组合",
     "job_template_name": "feature-combine",
-    "job_template_describe": "特征组合，用于衍生特征(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "特征组合，用于衍生特征",
+    "job_template_command": "python3 launcher.py --process_type feature_combine",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-combine"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/feature_combine.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--expressions": {
+          "type": "str",
+          "item_type": "str",
+          "label": "组合表达式",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "形如 新列=A*B,新列2=C-D，支持 + - * / 与列名",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "feature-importance": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-importance",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征重要性",
     "job_template_name": "feature-importance",
-    "job_template_describe": "特征重要性，通过随机森林、逻辑回归、xgboost等模型计算特征重要性，可计算特征的iv值、互信息值、方差等(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "特征重要性，通过随机森林、逻辑回归、xgboost等模型计算特征重要性，可计算特征的iv值、互信息值、方差等",
+    "job_template_command": "python3 launcher.py --process_type feature_importance",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 6,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-importance"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/feature_importance.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列名",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模型",
+          "require": 0,
+          "choice": [
+            "random_forest",
+            "logistic_regression",
+            "xgboost"
+          ],
+          "range": "",
+          "default": "random_forest",
+          "placeholder": "",
+          "describe": "计算重要性的模型",
+          "editable": 1
+        },
+        "--metrics": {
+          "type": "str",
+          "item_type": "str",
+          "label": "附加指标",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "可选，逗号分隔：iv,mutual_info,variance",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "hadamard-multiply": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/hadamard-multiply",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "hadamard乘积",
     "job_template_name": "hadamard-multiply",
-    "job_template_describe": "hadamard乘积(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "hadamard乘积",
+    "job_template_command": "python3 launcher.py --process_type hadamard_multiply",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/hadamard-multiply"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/a_hadamard.csv,b_hadamard.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/hadamard_multiply.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "union-join-data": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/union-join-data",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "数据合并",
     "job_template_name": "union-join-data",
-    "job_template_describe": "数据合并，包含union、join操作(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "数据合并，包含union、join操作",
+    "job_template_command": "python3 launcher.py --process_type union_join_data",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 1,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/union-join-data"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/a.csv,b.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/union_join_data.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "合并模式",
+          "require": 0,
+          "choice": [
+            "union",
+            "join"
+          ],
+          "range": "",
+          "default": "union",
+          "placeholder": "",
+          "describe": "union 行拼接 / join 按键联接",
+          "editable": 1
+        },
+        "--on": {
+          "type": "str",
+          "item_type": "str",
+          "label": "联接键",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "join 模式必填，联接键列，逗号分隔",
+          "editable": 1
+        },
+        "--how": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "联接方式",
+          "require": 0,
+          "choice": [
+            "inner",
+            "left",
+            "right",
+            "outer"
+          ],
+          "range": "",
+          "default": "inner",
+          "placeholder": "",
+          "describe": "join 的联接方式",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "run-sql": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "run-sql",
-    "job_template_describe": "执行sql(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "执行sql",
+    "job_template_command": "python3 launcher.py --process_type run_sql",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/a.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/run_sql.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--sql": {
+          "type": "str",
+          "item_type": "str",
+          "label": "SQL",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "select * from t1 limit 10",
+          "placeholder": "",
+          "describe": "输入表按顺序注册为 t1、t2…",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "sort": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "sort",
-    "job_template_describe": "排序(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "排序",
+    "job_template_command": "python3 launcher.py --process_type sort",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/sort.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--by": {
+          "type": "str",
+          "item_type": "str",
+          "label": "排序列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "排序依据列，逗号分隔",
+          "editable": 1
+        },
+        "--ascending": {
+          "type": "bool",
+          "item_type": "bool",
+          "label": "升序",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": true,
+          "placeholder": "",
+          "describe": "是否升序排列",
+          "editable": 1
+        },
+        "--na_position": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "空值位置",
+          "require": 0,
+          "choice": [
+            "first",
+            "last"
+          ],
+          "range": "",
+          "default": "first",
+          "placeholder": "",
+          "describe": "缺失值排在头或尾",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "index-process": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "index-process",
-    "job_template_describe": "索引处理，包含增加索引、索引转列、列索引重命名(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "索引处理，包含增加索引、索引转列、列索引重命名",
+    "job_template_command": "python3 launcher.py --process_type index_process",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/a.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/index_process.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--operation": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "操作",
+          "require": 0,
+          "choice": [
+            "add_index",
+            "index_to_column",
+            "rename_index"
+          ],
+          "range": "",
+          "default": "add_index",
+          "placeholder": "",
+          "describe": "索引处理操作",
+          "editable": 1
+        },
+        "--name": {
+          "type": "str",
+          "item_type": "str",
+          "label": "索引名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "index",
+          "placeholder": "",
+          "describe": "索引或新列的名字",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "objective-process": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "objective-process",
-    "job_template_describe": "非数值型变量处理，包括hash、根据统计量转换、one-hot(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "非数值型变量处理，包括hash、根据统计量转换、one-hot",
+    "job_template_command": "python3 launcher.py --process_type objective_process",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/str_var.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/objective_process.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "处理方式",
+          "require": 0,
+          "choice": [
+            "one_hot",
+            "hash",
+            "stat"
+          ],
+          "range": "",
+          "default": "one_hot",
+          "placeholder": "",
+          "describe": "非数值列处理方法",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "处理列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "要处理的非数值列，逗号分隔",
+          "editable": 1
+        },
+        "--n_features": {
+          "type": "int",
+          "item_type": "int",
+          "label": "hash 维度",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 16,
+          "placeholder": "",
+          "describe": "hash 编码的输出维度",
+          "editable": 1
+        },
+        "--stat": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "统计口径",
+          "require": 0,
+          "choice": [
+            "freq",
+            "mean"
+          ],
+          "range": "",
+          "default": "freq",
+          "placeholder": "",
+          "describe": "stat 模式的编码口径",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "stat=mean 时的目标列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "data-tranform": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "data-tranform",
-    "job_template_describe": "数据变换，包括boxcox转换、二值化、数据类型转换、dct变换、根据函数转换、ma移动平均、多项式展开(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "数据变换，包括boxcox转换、二值化、数据类型转换、dct变换、根据函数转换、ma移动平均、多项式展开",
+    "job_template_command": "python3 launcher.py --process_type data_tranform",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/type_trans.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/data_tranform.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "变换方法",
+          "require": 1,
+          "choice": [
+            "boxcox",
+            "binarize",
+            "dtype",
+            "function",
+            "ma",
+            "polynomial"
+          ],
+          "range": "",
+          "default": "boxcox",
+          "placeholder": "",
+          "describe": "数据变换方法",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只变换这些数值列，逗号分隔；留空表示全部数值列",
+          "editable": 1
+        },
+        "--dtype": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标类型",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "dtype 方法的 pandas 类型，如 int/float/str",
+          "editable": 1
+        },
+        "--func": {
+          "type": "str",
+          "item_type": "str",
+          "label": "函数名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "function 方法支持的函数：log/sqrt/abs/exp",
+          "editable": 1
+        },
+        "--threshold": {
+          "type": "float",
+          "item_type": "float",
+          "label": "阈值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "binarize 的二值化阈值",
+          "editable": 1
+        },
+        "--window": {
+          "type": "int",
+          "item_type": "int",
+          "label": "窗口",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3,
+          "placeholder": "",
+          "describe": "ma 移动平均的窗口大小",
+          "editable": 1
+        },
+        "--degree": {
+          "type": "int",
+          "item_type": "int",
+          "label": "阶数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "polynomial 多项式展开的阶数",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "data-split": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "data-split",
-    "job_template_describe": "数据拆分，包括列内拆分、列间拆分、行间拆分、svd奇异值分解(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "数据拆分，包括列内拆分、列间拆分、行间拆分、svd奇异值分解",
+    "job_template_command": "python3 launcher.py --process_type data_split",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 7,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/data_split.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "拆分方式",
+          "require": 0,
+          "choice": [
+            "row_split",
+            "column_select",
+            "column_split",
+            "svd"
+          ],
+          "range": "",
+          "default": "row_split",
+          "placeholder": "",
+          "describe": "数据拆分方式",
+          "editable": 1
+        },
+        "--delimiter": {
+          "type": "str",
+          "item_type": "str",
+          "label": "分隔符",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": ",",
+          "placeholder": "",
+          "describe": "column_split 使用的单元格内分隔符",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "column_select/column_split/svd 作用的列，逗号分隔",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "测试比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "row_split 的测试集比例",
+          "editable": 1
+        },
+        "--n_components": {
+          "type": "int",
+          "item_type": "int",
+          "label": "成分数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "svd 保留的成分数",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "dimension-reduction": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "dimension-reduction",
-    "job_template_describe": "降维，包括pca降维和卡方降维(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "降维，包括pca降维和卡方降维",
+    "job_template_command": "python3 launcher.py --process_type dimension_reduction",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 6,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/dimension_reduction.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "降维方法",
+          "require": 0,
+          "choice": [
+            "pca",
+            "chi2"
+          ],
+          "range": "",
+          "default": "pca",
+          "placeholder": "",
+          "describe": "降维方法",
+          "editable": 1
+        },
+        "--n_components": {
+          "type": "int",
+          "item_type": "int",
+          "label": "成分数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "保留的成分/特征数",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "参与降维的数值列，逗号分隔；留空表示全部数值列",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "chi2 方法必填的有监督标签",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "sample": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "sample",
-    "job_template_describe": "采样，包括随机采样、分层采样、过采样、欠采样(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "采样，包括随机采样、分层采样、过采样、欠采样",
+    "job_template_command": "python3 launcher.py --process_type sample",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 8,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/sample.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "采样方式",
+          "require": 0,
+          "choice": [
+            "random",
+            "stratified",
+            "oversample",
+            "undersample"
+          ],
+          "range": "",
+          "default": "random",
+          "placeholder": "",
+          "describe": "采样方法",
+          "editable": 1
+        },
+        "--n": {
+          "type": "int",
+          "item_type": "int",
+          "label": "采样行数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "与 --frac 二选一",
+          "editable": 1
+        },
+        "--frac": {
+          "type": "float",
+          "item_type": "float",
+          "label": "采样比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "与 --n 二选一，0-1",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "类别列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "分层/过采样/欠采样使用的类别列",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "standardize-normalize": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "standardize-normalize",
-    "job_template_describe": "标准化、正则化、归一化，有最大绝对值归一化、最大最小归一化、z_score标准化(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "标准化、正则化、归一化，有最大绝对值归一化、最大最小归一化、z_score标准化",
+    "job_template_command": "python3 launcher.py --process_type standardize_normalize",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/standardize_normalize.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "标准化方法",
+          "require": 0,
+          "choice": [
+            "z_score",
+            "min_max",
+            "max_abs"
+          ],
+          "range": "",
+          "default": "z_score",
+          "placeholder": "",
+          "describe": "标准化/归一化方法",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只处理这些数值列，逗号分隔；留空表示全部数值列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "discretization": {
     "project_name": "特征处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/feature-process-all",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
+    "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "discretization",
-    "job_template_describe": "数据离散化，等宽、等频、聚类离散化(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "数据离散化，等宽、等频、聚类离散化",
+    "job_template_command": "python3 launcher.py --process_type discretization",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 5,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/feature-process-all"
+      "help_url": "/job-template/job/data-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "特征处理": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "输入表格文件路径，多个文件用逗号分隔",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/output/discretization.csv",
+          "placeholder": "",
+          "describe": "输出 CSV 路径；多输出算子（data_split 行拆分）填目录",
+          "editable": 1
+        },
+        "--method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "离散化方法",
+          "require": 0,
+          "choice": [
+            "equal_width",
+            "equal_freq",
+            "cluster"
+          ],
+          "range": "",
+          "default": "equal_width",
+          "placeholder": "",
+          "describe": "分箱方式",
+          "editable": 1
+        },
+        "--n_bins": {
+          "type": "int",
+          "item_type": "int",
+          "label": "箱数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 5,
+          "placeholder": "",
+          "describe": "分箱数量",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "只离散化这些数值列，逗号分隔；留空表示全部数值列",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "datax": {
     "project_name": "数据导入导出",
@@ -590,7 +2078,8 @@
           "require": 1,
           "choice": [
             "当前平台",
-            "huggingface"
+            "huggingface",
+            "魔塔"
           ],
           "range": "",
           "default": "当前平台",
@@ -647,7 +2136,8 @@
           "editable": 1
         }
       }
-    }
+    },
+    "force_update": true
   },
   "model-download": {
     "project_name": "数据导入导出",
@@ -937,27 +2427,180 @@
   },
   "sklearn": {
     "project_name": "机器学习框架",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/python:3.9",
-    "gitpath": "/job-template/job/sklearn",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "sklearn训练模型",
     "job_template_name": "sklearn",
-    "job_template_describe": "sklearn框架模型训练(商业版)",
-    "job_template_command": "python3 launcher-sklearn.py",
+    "job_template_describe": "sklearn框架模型训练",
+    "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 1,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/sklearn",
+      "help_url": "/job-template/job/ml-process",
       "enterprise": true
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "adaboost",
+            "bayesian",
+            "decision_tree",
+            "gbdt",
+            "knn",
+            "lightgbm",
+            "lr",
+            "random_forest",
+            "random_forest_regression",
+            "lda",
+            "catboost",
+            "kmeans",
+            "arima",
+            "ar"
+          ],
+          "range": "",
+          "default": "adaboost",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "ray-sklearn": {
     "project_name": "机器学习框架",
     "image_name": "ccr.ccs.tencentyun.com/cube-studio/ray-sklearn:20250301",
-    "gitpath": "/job-template/job/ray-sklearn",
+    "gitpath": "/job-template/job/ray_sklearn",
     "image_describe": "sklearn基于ray的分布式",
     "job_template_name": "ray-sklearn",
     "job_template_describe": "sklearn基于ray的分布式",
@@ -1120,11 +2763,11 @@
   },
   "adaboost": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/adaboost",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "adaboost算法",
     "job_template_name": "adaboost",
-    "job_template_describe": "adaboost算法(商业版)",
+    "job_template_describe": "adaboost算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1132,9 +2775,149 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/adaboost"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "adaboost"
+          ],
+          "range": "",
+          "default": "adaboost",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "xgb": {
     "project_name": "机器学习算法",
@@ -1156,11 +2939,11 @@
   },
   "bayesian": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/bayesian",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "bayesian算法",
     "job_template_name": "bayesian",
-    "job_template_describe": "bayesian算法(商业版)",
+    "job_template_describe": "bayesian算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1168,17 +2951,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/bayesian"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "bayesian"
+          ],
+          "range": "",
+          "default": "bayesian",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "decision-tree": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/decision-tree",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "decision-tree算法",
     "job_template_name": "decision-tree",
-    "job_template_describe": "decision-tree算法(商业版)",
+    "job_template_describe": "decision-tree算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1186,17 +3109,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/decision-tree"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "decision_tree"
+          ],
+          "range": "",
+          "default": "decision_tree",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "gbdt": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/gbdt",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "gbdt算法",
     "job_template_name": "gbdt",
-    "job_template_describe": "gbdt算法(商业版)",
+    "job_template_describe": "gbdt算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1204,73 +3267,495 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/gbdt"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "gbdt"
+          ],
+          "range": "",
+          "default": "gbdt",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "hyperparameter-search-ray": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/hyperparameter-search-ray",
-    "image_describe": "超参搜索算法",
     "job_template_name": "hyperparameter-search-ray",
-    "job_template_describe": "超参搜索算法(商业版)",
-    "job_template_command": "python launcher.py",
+    "job_template_old_names": [],
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
+    "image_describe": "自动超参搜索（ray 分布式后端规划中，当前单机）",
+    "job_template_describe": "自动超参搜索（单机 GridSearchCV；ray 分布式后端规划中）",
+    "job_template_command": "python3 launcher.py --mode search",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
-      "index": 2,
-      "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/hyperparameter-search-ray"
+      "index": 29,
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
-  },
-  "hyperparameter-search-nni": {
-    "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/hyperparameter-search-nni",
-    "image_describe": "nni超参搜索算法",
-    "job_template_name": "hyperparameter-search-nni",
-    "job_template_describe": "超参搜索算法(商业版)",
-    "job_template_workdir": "/app",
-    "job_template_command": "python launcher.py",
-    "job_template_volume": "",
-    "job_template_account": "",
-    "job_template_env": "",
-    "job_template_expand": {
-      "index": 2,
-      "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/hyperparameter-search-nni",
-      "HostNetwork": true
-    },
-    "job_template_args": {}
+    "force_update": true,
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "adaboost",
+            "bayesian",
+            "decision_tree",
+            "gbdt",
+            "knn",
+            "lightgbm",
+            "lr",
+            "random_forest",
+            "random_forest_regression",
+            "lda",
+            "catboost"
+          ],
+          "range": "",
+          "default": "adaboost",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "search"
+          ],
+          "range": "",
+          "default": "search",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        },
+        "--param_grid": {
+          "type": "json",
+          "item_type": "str",
+          "label": "超参网格",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "{\"model__n_estimators\": [50, 100], \"model__max_depth\": [3, 5]}",
+          "placeholder": "",
+          "describe": "JSON 网格，键作用于 pipeline 的 model 步，如 {\"model__n_estimators\": [50, 100]}",
+          "editable": 1
+        }
+      }
+    }
   },
   "kmeans": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/sklearn",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "kmeans算法",
     "job_template_name": "kmeans",
-    "job_template_describe": "kmeans算法(商业版)",
-    "job_template_command": "python3 launcher-kmeans.py",
+    "job_template_describe": "kmeans算法",
+    "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/sklearn"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "kmeans"
+          ],
+          "range": "",
+          "default": "kmeans",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-nolabel.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "knn": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/knn",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "knn算法",
     "job_template_name": "knn",
-    "job_template_describe": "knn算法(商业版)",
+    "job_template_describe": "knn算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1278,17 +3763,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/knn"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "knn"
+          ],
+          "range": "",
+          "default": "knn",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "lightgbm": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/lightgbm",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "lightgbm算法",
     "job_template_name": "lightgbm",
-    "job_template_describe": "lightgbm算法(商业版)",
+    "job_template_describe": "lightgbm算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1296,17 +3921,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/lightgbm"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "lightgbm"
+          ],
+          "range": "",
+          "default": "lightgbm",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "lr": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/lr",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "lr算法",
     "job_template_name": "lr",
-    "job_template_describe": "lr算法(商业版)",
+    "job_template_describe": "lr算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1314,17 +4079,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/lr"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "lr"
+          ],
+          "range": "",
+          "default": "lr",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "random-forest": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/random-forest",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "random-forest算法",
     "job_template_name": "random-forest",
-    "job_template_describe": "random-forest算法(商业版)",
+    "job_template_describe": "random-forest算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1332,17 +4237,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/random-forest"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "random_forest"
+          ],
+          "range": "",
+          "default": "random_forest",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "random-forest-regression": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/rf-regression",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "random-forest-regression算法",
     "job_template_name": "random-forest-regression",
-    "job_template_describe": "random-forest-regression算法(商业版)",
+    "job_template_describe": "random-forest-regression算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1350,17 +4395,157 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/rf-regression"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "random_forest_regression"
+          ],
+          "range": "",
+          "default": "random_forest_regression",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "duration",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "arima": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/arima",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "arima 时间序列算法",
     "job_template_name": "arima",
-    "job_template_describe": "arima时间序列算法(商业版)",
+    "job_template_describe": "arima时间序列算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1368,17 +4553,169 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/arima"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "arima"
+          ],
+          "range": "",
+          "default": "arima",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "euribor3m",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        },
+        "--order": {
+          "type": "str",
+          "item_type": "str",
+          "label": "差分阶数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "1,1,1",
+          "placeholder": "",
+          "describe": "arima 的 p,d,q，逗号分隔",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "ar": {
     "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/ar",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "ar 时间序列算法",
     "job_template_name": "ar",
-    "job_template_describe": "ar 时间序列算法(商业版)",
+    "job_template_describe": "ar 时间序列算法",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -1386,9 +4723,161 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/ar"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "ar"
+          ],
+          "range": "",
+          "default": "ar",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/feature-process/data-test1.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "euribor3m",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        },
+        "--lags": {
+          "type": "int",
+          "item_type": "int",
+          "label": "滞后阶数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 5,
+          "placeholder": "",
+          "describe": "ar 自回归的滞后阶数",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "tfjob": {
     "project_name": "深度学习",
@@ -1694,21 +5183,73 @@
   },
   "model-evaluation": {
     "project_name": "模型处理",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/model_evaluation",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "模型评估",
     "job_template_name": "model-evaluation",
-    "job_template_describe": "模型评估(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "模型评估",
+    "job_template_command": "python3 launcher.py --mode evaluate",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 1,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/model_evaluation"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "模型处理": {
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "train 产出的模型 bundle 路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "评估数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估用数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "评估的标签列",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "model-convert": {
     "project_name": "模型处理",
@@ -3321,62 +6862,6 @@
     },
     "job_template_args": {}
   },
-  "hyperparam-search-ray": {
-    "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/hyperparameter-search-ray",
-    "image_describe": "超参搜索算法",
-    "job_template_name": "hyperparam-search",
-    "job_template_describe": "超参搜索算法(todo)",
-    "job_template_command": "python launcher.py",
-    "job_template_volume": "",
-    "job_template_account": "",
-    "job_template_env": "",
-    "job_template_expand": {
-      "index": 2,
-      "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/hyperparameter-search-ray"
-    },
-    "job_template_args": {}
-  },
-  "hyperparam-search-nni": {
-    "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/hyperparameter-search-nni",
-    "image_describe": "nni超参搜索算法",
-    "job_template_name": "hyperparam-search-nni",
-    "job_template_describe": "超参搜索算法(todo)",
-    "job_template_workdir": "/app",
-    "job_template_command": "python launcher.py",
-    "job_template_volume": "",
-    "job_template_account": "",
-    "job_template_env": "",
-    "job_template_expand": {
-      "index": 2,
-      "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/hyperparameter-search-nni",
-      "HostNetwork": true
-    },
-    "job_template_args": {}
-  },
-  "kmean": {
-    "project_name": "机器学习算法",
-    "image_name": "python:3.9",
-    "gitpath": "/job-template/job/kmean",
-    "image_describe": "kmean算法",
-    "job_template_name": "kmean",
-    "job_template_describe": "kmean算法(todo)",
-    "job_template_command": "python3 launcher.py",
-    "job_template_volume": "",
-    "job_template_account": "",
-    "job_template_env": "",
-    "job_template_expand": {
-      "index": 2,
-      "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/kmean"
-    },
-    "job_template_args": {}
-  },
   "model-quantization": {
     "project_name": "模型处理",
     "image_name": "python:3.9",
@@ -3807,20 +7292,160 @@
   },
   "catboost": {
     "project_name": "机器学习算法",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/catboost:v1",
-    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/catboost",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "catboost算法",
     "job_template_name": "catboost",
-    "job_template_describe": "catboost算法（企业版）",
-    "job_template_command": "",
+    "job_template_describe": "catboost算法",
+    "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 2,
-      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/catboost"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "catboost"
+          ],
+          "range": "",
+          "default": "catboost",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "fm": {
     "project_name": "机器学习算法",
@@ -3858,20 +7483,160 @@
   },
   "lda": {
     "project_name": "机器学习算法",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/lda:v1",
-    "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/lda",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
     "image_describe": "lda算法",
     "job_template_name": "lda",
-    "job_template_describe": "lda算法（企业版）",
-    "job_template_command": "",
+    "job_template_describe": "lda算法",
+    "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 2,
-      "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/lda"
+      "help_url": "/job-template/job/ml-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "lda"
+          ],
+          "range": "",
+          "default": "lda",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "train"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "mcmc": {
     "project_name": "机器学习算法",
@@ -5111,5 +8876,367 @@
       "help_url": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/chatgpt"
     },
     "job_template_args": {}
+  },
+  "hyperparameter-search": {
+    "project_name": "机器学习算法",
+    "job_template_name": "hyperparameter-search",
+    "job_template_old_names": [
+      "hyperparameter-search-ray"
+    ],
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
+    "image_describe": "单机网格超参搜索",
+    "job_template_describe": "自动超参搜索（单机 GridSearchCV）",
+    "job_template_command": "python3 launcher.py --mode search",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 28,
+      "help_url": "/job-template/job/ml-process"
+    },
+    "force_update": true,
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "adaboost",
+            "bayesian",
+            "decision_tree",
+            "gbdt",
+            "knn",
+            "lightgbm",
+            "lr",
+            "random_forest",
+            "random_forest_regression",
+            "lda",
+            "catboost"
+          ],
+          "range": "",
+          "default": "adaboost",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "search"
+          ],
+          "range": "",
+          "default": "search",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        },
+        "--param_grid": {
+          "type": "json",
+          "item_type": "str",
+          "label": "超参网格",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "{\"model__n_estimators\": [50, 100], \"model__max_depth\": [3, 5]}",
+          "placeholder": "",
+          "describe": "JSON 网格，键作用于 pipeline 的 model 步，如 {\"model__n_estimators\": [50, 100]}",
+          "editable": 1
+        }
+      }
+    }
+  },
+  "hyperparameter-search-nni": {
+    "project_name": "机器学习算法",
+    "job_template_name": "hyperparameter-search-nni",
+    "job_template_old_names": [],
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215",
+    "gitpath": "/job-template/job/ml-process",
+    "image_describe": "自动超参搜索（nni 分布式后端规划中，当前单机）",
+    "job_template_describe": "自动超参搜索（单机 GridSearchCV；nni 分布式后端规划中）",
+    "job_template_command": "python3 launcher.py --mode search",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 30,
+      "help_url": "/job-template/job/ml-process"
+    },
+    "force_update": true,
+    "job_template_args": {
+      "机器学习": {
+        "--algorithm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "算法",
+          "require": 1,
+          "choice": [
+            "adaboost",
+            "bayesian",
+            "decision_tree",
+            "gbdt",
+            "knn",
+            "lightgbm",
+            "lr",
+            "random_forest",
+            "random_forest_regression",
+            "lda",
+            "catboost"
+          ],
+          "range": "",
+          "default": "adaboost",
+          "placeholder": "",
+          "describe": "机器学习算法",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "search"
+          ],
+          "range": "",
+          "default": "search",
+          "placeholder": "",
+          "describe": "train 训练 / predict 预测 / evaluate 评估 / search 超参搜索",
+          "editable": 1
+        },
+        "--train_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/sklearn/ml-label.csv",
+          "placeholder": "",
+          "describe": "训练数据表格文件路径",
+          "editable": 1
+        },
+        "--test_data": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测/评估数据",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict/evaluate 模式的输入数据表",
+          "editable": 1
+        },
+        "--label": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标列",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "y",
+          "placeholder": "",
+          "describe": "监督学习的标签列；kmeans 不需要；arima/ar 为时序序列列",
+          "editable": 1
+        },
+        "--features": {
+          "type": "str",
+          "item_type": "str",
+          "label": "特征列",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "特征列，逗号分隔；留空表示除 label 外全部列",
+          "editable": 1
+        },
+        "--test_size": {
+          "type": "float",
+          "item_type": "float",
+          "label": "留出比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "训练时的留出评估比例，0 表示不划分",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "模型 bundle 的保存/读取路径",
+          "editable": 1
+        },
+        "--metrics_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "指标输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "评估指标的 JSON 输出路径",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预测输出",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "predict 模式的预测结果 CSV 路径",
+          "editable": 1
+        },
+        "--random_state": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "可复现的随机种子",
+          "editable": 1
+        },
+        "--param_grid": {
+          "type": "json",
+          "item_type": "str",
+          "label": "超参网格",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "{\"model__n_estimators\": [50, 100], \"model__max_depth\": [3, 5]}",
+          "placeholder": "",
+          "describe": "JSON 网格，键作用于 pipeline 的 model 步，如 {\"model__n_estimators\": [50, 100]}",
+          "editable": 1
+        }
+      }
+    }
   }
 }

@@ -32,6 +32,26 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/DataSearch/DataSearch"))
     },
     {
+        // 样本上传：与数据集管理页配套（path 字段的文件来源入口）
+        path: '/datasetUpload',
+        title: '样本上传',
+        key: 'dataset_upload',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/DatasetUpload/DatasetUpload"))
+    },
+    {
+        // 数据探索：数据集列表图标链接进入（/datasetExplore?dataset_id=xx）
+        path: '/datasetExplore',
+        title: '数据探索',
+        key: 'dataset_explore',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/DatasetExplore/DatasetExplore"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)

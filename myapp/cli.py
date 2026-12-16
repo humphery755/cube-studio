@@ -123,7 +123,7 @@ def init():
                         job_template_old_names=[], job_template_describe='',job_template_workdir='', job_template_command='',
                         job_template_args=None, job_template_volume='', job_template_account='',
                         job_template_expand=None, job_template_env='', gitpath='',
-                        image_expand=None, **kwargs):
+                        image_expand=None, force_update=False, **kwargs):
         if not repository_id:
             return
         images = db.session.query(Images).filter_by(name=image_name).first()
@@ -182,27 +182,27 @@ def init():
                     print(e)
                     db.session.rollback()
             else:
-                pass
-                # try:
-                #     job_template.name = job_template_name.replace('_', '-')
-                #     job_template.describe = job_template_describe
-                #     job_template.entrypoint = job_template_command
-                #     job_template.volume_mount = job_template_volume
-                #     job_template.accounts = job_template_account
-                #     job_template_expand['source'] = "github"
-                #     job_template.expand = json.dumps(job_template_expand, indent=4, ensure_ascii=False) if job_template_expand else '{}'
-                #     job_template.created_by_fk = 1
-                #     job_template.changed_by_fk = 1
-                #     job_template.project_id = project.id
-                #     job_template.images_id = images.id
-                #     job_template.version = 'Release'
-                #     job_template.env = job_template_env
-                #     job_template.args = json.dumps(job_template_args, indent=4, ensure_ascii=False) if job_template_args else '{}'
-                #     db.session.commit()
-                #     print('update job_template %s' % job_template_name.replace('_', '-'))
-                # except Exception as e:
-                #     print(e)
-                #     db.session.rollback()
+                # 默认 add-only（保护用户对模板的手工修改）；种子显式声明 force_update 时
+                # 才把已有模板行刷新为种子值（用于把商业版占位升级为真实算子）
+                if force_update:
+                    try:
+                        job_template.describe = job_template_describe
+                        job_template.entrypoint = job_template_command
+                        job_template.volume_mount = job_template_volume
+                        job_template.accounts = job_template_account
+                        job_template.expand = json.dumps(job_template_expand, indent=4, ensure_ascii=False) if job_template_expand else '{}'
+                        job_template.images_id = images.id
+                        job_template.env = job_template_env
+                        job_template.args = json.dumps(job_template_args, indent=4, ensure_ascii=False) if job_template_args else '{}'
+                        # 镜像行的 gitpath 与种子不一致时同步（http 外链原样，本地目录拼 GIT_URL）
+                        seed_image_gitpath = gitpath if bool(re.match(r'^http', gitpath)) else (conf.get('GIT_URL', '').strip('/') + gitpath)
+                        if images.gitpath != seed_image_gitpath:
+                            images.gitpath = seed_image_gitpath
+                        db.session.commit()
+                        print('update job_template %s' % job_template_name.replace('_', '-'))
+                    except Exception as e:
+                        print(e)
+                        db.session.rollback()
 
     # 初始化创建仓库镜像模板任务流
     try:

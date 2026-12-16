@@ -8,6 +8,7 @@ from flask_babel import lazy_gettext as _
 import pysnooper, datetime, time, json
 from myapp.utils.celery import session_scope
 from myapp.tasks.celery_app import celery_app
+from myapp.utils.sqllab.query_exec import execute_query
 from flask import g, request
 import traceback, requests
 from myapp.models.model_sqllab_query import Sqllab_Query
@@ -61,18 +62,14 @@ def handle_task(qid, username=""):
             q.stage = 'execute'
             dbsession.commit()
 
-            # 发起远程sql查询
-            from sqlalchemy import create_engine
-            import pandas as pd
+            # 发起远程sql查询：所有已注册引擎统一真实执行（execute_query 校验引擎与方言）
             save_path = f"/data/k8s/kubeflow/global/sqllab/result/{qid}.csv"
             logging.info(save_path)
             os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
-            if q.engine_arg1 in ['mysql','postgres']:
-                engine = create_engine(q.engine_arg2)
-                result = pd.read_sql_query(q.qsql, engine)
-                result.to_csv(save_path, encoding='utf-8-sig', index=None, header=True)
-                logging.info(result)
+            result = execute_query(q.engine_arg1, q.engine_arg2, q.qsql)
+            result.to_csv(save_path, encoding='utf-8-sig', index=None, header=True)
+            logging.info(result)
 
             q.stage = 'end'
             q.status = 'success'
@@ -82,12 +79,17 @@ def handle_task(qid, username=""):
             logging.error(e)
             # 记录异常信息
             err_msg = traceback.format_exc()
-            q.err_msg = err_msg
-            q.status = 'failure'
-            dbsession.commit()
+            if q:
+                q.err_msg = err_msg
+                q.status = 'failure'
+                dbsession.commit()
+            else:
+                # 任务记录不存在属系统错误，上抛给调度方，不允许静默吞掉
+                raise
         finally:
-            q.end_time = str(datetime.datetime.now())
-            dbsession.commit()
+            if q:
+                q.end_time = str(datetime.datetime.now())
+                dbsession.commit()
 
         return q.stage, q.status, q.err_msg
 

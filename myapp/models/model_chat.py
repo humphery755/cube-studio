@@ -59,7 +59,7 @@ class ChatLog(Model,MyappModelBase):
     username = Column(String(400), nullable=False, default='',comment='用户名')
     chat_id = Column(Integer,comment='场景id')
     query = Column(String(5000), nullable=False, default='',comment='问题')
-    answer = Column(String(5000), nullable=False, default='',comment='回答')
+    answer = Column(Text, nullable=False, default='',comment='回答')
     manual_feedback = Column(String(400), nullable=False, default='',comment='反馈')
     answer_status = Column(String(400), nullable=False, default='',comment='回答状态')
     answer_cost = Column(String(400), nullable=False, default='',comment='话费时长')

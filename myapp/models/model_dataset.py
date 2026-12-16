@@ -119,19 +119,20 @@ class Dataset(Model,AuditMixinNullable,MyappModelBase):
 
 
         img_url = icon if icon else "/static/assets/images/dataset.png"
-        link_url = f"/dataset_modelview/api/preview/dataset/{self.id}"
+        # 图标链到数据探索页（表格数据集一键探索）
+        link_url = f"/frontend/datasetExplore?dataset_id={self.id}"
         if '</svg>' in img_url:
             # img_url = img_url.replace('width="200"','width="50"')
             return f'''
 <div>
-    {img_url}
+    <a target="_blank" href="{link_url}">{img_url}</a>
 </div>
 '''
 
         else:
-            return f'''    
+            return f'''
 <div>
-  <img style='height:50px; width:50px; border-radius:10%;' src='{img_url}' onerror="this.src='/static/assets/images/dataset.png'">
+  <a target="_blank" href="{link_url}"><img style='height:50px; width:50px; border-radius:10%;' src='{img_url}' onerror="this.src='/static/assets/images/dataset.png'"></a>
 </div>
 '''
         # print(url)

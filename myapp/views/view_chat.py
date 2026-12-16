@@ -8,6 +8,28 @@ import logging
 from flask_appbuilder.baseviews import expose_api
 
 from myapp.models.model_chat import Chat, ChatLog
+from myapp.utils.celery import session_scope
+from myapp.views.chat_media_mixin import ChatMediaMixin, build_messages
+
+
+def close_chatlog(chatlog_id, answer='', answer_status='', err_msg='', cost=None):
+    """问答记录终态收尾（独立 session，适配流式响应与提前 return 场景）
+
+    行不存在时静默返回（并发删除属业务降级）；写成终态后由调用方组织响应。
+    """
+    if not chatlog_id:
+        return
+    with session_scope(nullpool=True) as dbsession:
+        log = dbsession.query(ChatLog).filter_by(id=int(chatlog_id)).first()
+        if not log:
+            return
+        log.answer = answer or ''
+        log.answer_status = answer_status or ''
+        log.err_msg = err_msg or ''
+        if cost is not None:
+            log.answer_cost = str(cost)
+        log.changed_on = datetime.datetime.now()
+
 import requests
 import time
 from myapp.forms import MySelect2Widget, MyBS3TextFieldWidget
@@ -139,7 +161,7 @@ prompt_default= __('''
 {{query}}
 '''.strip())
 
-class Chat_View_Base():
+class Chat_View_Base(ChatMediaMixin):
     datamodel = SQLAInterface(Chat)
     route_base = '/chat_modelview/api'
     label_title = _('智能体配置')
@@ -216,6 +238,15 @@ aihub接口类型
     "stream": "true"
 }
 
+图文音接口类型（多模态对话；在 openai 配置基础上追加以下四个子对象，均为 OpenAI 兼容协议）
+{
+    "asr": {"url": "http://xxx.xx/v1/", "headers": {}, "model": "whisper-1"},        # 语音转文字
+    "tts": {"url": "http://xxx.xx/v1/", "headers": {}, "model": "tts-1", "voice": "alloy"},   # 文字转语音
+    "image_to_text": {"url": "http://xxx.xx/v1/", "headers": {}, "model": "gpt-4o-mini"},     # 图片理解
+    "aigc": {"url": "http://xxx.xx/v1/", "headers": {}, "model": "dall-e-3", "n": 1, "size": "1024x1024"},  # 文生图
+    "system_prompt": ""   # 可选，系统提示词
+}
+
         '''
 
     options_demo={"xAxis":{"type":"category","data":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]},"yAxis":{"type":"value"},"series":[{"data":[150,230,224,218,135,147,260],"type":"line"}]}
@@ -286,7 +317,7 @@ aihub接口类型
             description= _('接口类型，并不一定是openai，只需要符合http请求响应格式即可'),
             widget=Select2Widget(),
             default='openai',
-            choices=[[x, x] for x in ["openai",'aihub',_('召回列表')]],
+            choices=[[x, x] for x in ["openai",'aihub',_('召回列表'),'图文音']],
             validators=[]
         ),
         "service_config": StringField(
@@ -667,6 +698,18 @@ AI:
                 "result": []
             })
 
+        # service_config 统一前置校验：非法 JSON 直接失败返回（否则各分支的 json.loads
+        # 会以 500 中断，且已创建的问答记录停在 created 永不收尾）
+        try:
+            json.loads(chat.service_config) if chat.service_config else {}
+        except ValueError as e:
+            return jsonify({
+                "status": 1,
+                "finish": True,
+                "message": 'service_config 非法 JSON: %s' % e,
+                "result": [{"text": '对话场景配置错误（service_config 非法 JSON），请检查场景配置'}],
+            })
+
         # 如果超过一定聊天数目，则禁止
         # if username not in conf.get('ADMIN_USER').split(','):
         #     log_num = db.session.query(ChatLog).filter(ChatLog.username==username).filter(ChatLog.answer_status=='成功').filter(ChatLog.created_on>datetime.datetime.now().strftime('%Y-%m-%d')).all()
@@ -683,28 +726,29 @@ AI:
             stream = False
 
         enable_history = args.get('history', True)
-        chatlog=None
-        # 添加数据库记录
+        chatlog = None
+        # 添加数据库记录：问答落库；收尾统一走 close_chatlog，任何退出路径都写成终态
         try:
             text = emoji.demojize(search_text)
             search_text = re.sub(':\S+?:', ' ', text)  # 去除表情
-            # chatlog = ChatLog(
-            #     username=str(username),
-            #     chat_id=chat.id,
-            #     query=search_text,
-            #     answer="",
-            #     manual_feedback="",
-            #     answer_status="created",
-            #     answer_cost='0',
-            #     err_msg="",
-            #     created_on=str(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())),
-            #     changed_on=str(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()))
-            # )
-            # db.session.add(chatlog)
-            # db.session.commit()
+            chatlog = ChatLog(
+                username=str(username),
+                chat_id=chat.id,
+                query=search_text,
+                answer="",
+                manual_feedback="",
+                answer_status="created",
+                answer_cost='0',
+                err_msg="",
+                created_on=datetime.datetime.now(),
+                changed_on=datetime.datetime.now()
+            )
+            db.session.add(chatlog)
+            db.session.commit()
         except Exception as e:
             db.session.rollback()
-            print(e)
+            logging.error(e, exc_info=True)
+            raise
 
         return_result = []
         return_message = ''
@@ -724,17 +768,28 @@ AI:
         if chat.service_type.lower() == 'openai':
             model = json.loads(chat.service_config).get('llm_data', {}).get("model", '')
             if 'dall' in model:
-                res = self.chatgpt_dall_e(
-                    chat=chat,
-                    search_text=search_text,
-                    stream=False
-                )
+                # 文生图早退分支：收尾后再返回，不留悬挂的 created 行
+                try:
+                    res = self.chatgpt_dall_e(
+                        chat=chat,
+                        search_text=search_text,
+                        stream=False
+                    )
+                except Exception as e:
+                    logging.error(e, exc_info=True)
+                    res = {
+                        "status": 1,
+                        "finish": True,
+                        "message": '模型服务调用失败: %s' % e,
+                        "result": [{"text": '模型服务调用失败: %s' % e}],
+                    }
+                canswar = "\n".join(item.get('text', '') for item in res.get('result', []))
+                close_chatlog(chatlog.id if chatlog else None, answer=canswar,
+                              answer_status=__('成功') if res.get('status') == 0 else '失败',
+                              err_msg=res.get('message', ''), cost=(datetime.datetime.now() - begin_time).total_seconds())
                 return res
             else:
                 if stream:
-                    if chatlog:
-                        chatlog.answer_status = 'push chatgpt'
-                        db.session.commit()
                     res = self.chatgpt(
                         chat=chat,
                         session_id=session_id,
@@ -744,25 +799,24 @@ AI:
                         chatlog_id=chatlog.id if chatlog else None,
                         stream=True
                     )
-                    if chatlog:
-                        chatlog.answer_status = '成功'
-                        db.session.commit()
                     return res
 
                 else:
-                    if chatlog:
-                        chatlog.answer_status = 'push chatgpt'
-                        db.session.commit()
-
-                    return_status, text = self.chatgpt(
-                        chat=chat,
-                        session_id=session_id,
-                        search_text=search_text,
-                        enable_history=enable_history,
-                        history=history,
-                        chatlog_id=chatlog.id if chatlog else None,
-                        stream=False
-                    )
+                    try:
+                        return_status, text = self.chatgpt(
+                            chat=chat,
+                            session_id=session_id,
+                            search_text=search_text,
+                            enable_history=enable_history,
+                            history=history,
+                            chatlog_id=chatlog.id if chatlog else None,
+                            stream=False
+                        )
+                    except Exception as e:
+                        # 系统错误：记 ERROR 后返回明确失败，与流式异常分支行为对齐，不再 500
+                        logging.error(e, exc_info=True)
+                        return_status = 1
+                        text = '模型服务调用失败: %s' % e
                     return_message = __('失败') if return_status else __("成功")
                     answer_status = return_message
                     return_result = [
@@ -818,6 +872,10 @@ AI:
 
             return_status, return_res = self.aigc4(chat=chat, search_text=search_text)
             if not return_status:
+                # aihub 早退分支：收尾后再返回
+                canswar = "\n".join(item.get('text', '') for item in (return_res.get('result') if isinstance(return_res, dict) else []) or [])
+                close_chatlog(chatlog.id if chatlog else None, answer=canswar, answer_status='成功',
+                              err_msg='', cost=(datetime.datetime.now() - begin_time).total_seconds())
                 return return_res
 
         if chat.service_type.lower() == '图文音':
@@ -854,19 +912,20 @@ AI:
 
                             search_text = f'这里有一幅画，画的内容是：{image_describe}\n，{search_text}'
 
-                        if chatlog:
-                            chatlog.answer_status = 'push chatgpt'
-                            db.session.commit()
-
-                        return_status, gpt_answer = self.chatgpt(
-                            chat=chat,
-                            session_id=session_id,
-                            search_text=search_text,
-                            enable_history=enable_history,
-                            history=history,
-                            chatlog_id=chatlog.id if chatlog else None,
-                            stream=False
-                        )
+                        try:
+                            return_status, gpt_answer = self.chatgpt(
+                                chat=chat,
+                                session_id=session_id,
+                                search_text=search_text,
+                                enable_history=enable_history,
+                                history=history,
+                                chatlog_id=chatlog.id if chatlog else None,
+                                stream=False
+                            )
+                        except Exception as e:
+                            # 系统错误：记 ERROR 后返回明确失败，不允许 500 + 悬挂记录
+                            logging.error('图文音 chatgpt 调用失败: %s', e, exc_info=True)
+                            return 1, '模型服务调用失败: %s' % e, []
                         return_message = 'gpt fail' if return_status else "gpt success"
                         return_result[0]['text'] = gpt_answer
 
@@ -905,28 +964,28 @@ AI:
                     }
                 ]
 
-        # 添加数据库记录
+        # 任何路径退出前把状态归一为终态（成功/失败），不允许遗留 making/created
+        if answer_status not in ('成功', '失败'):
+            answer_status = __('失败') if return_status else __("成功")
+
+        # 问答记录收尾（独立 session，任何退出路径都写成终态）
+        canswar = "\n".join(item.get('text', '') for item in return_result)
         if chatlog:
+            close_chatlog(
+                chatlog.id,
+                answer=canswar,
+                answer_status=answer_status,
+                err_msg=return_message,
+                cost=(datetime.datetime.now() - begin_time).total_seconds(),
+            )
+
+        # 正确响应的话，才设置为历史状态
+        if history != None and not return_status:
+            history.append((search_text, canswar))
+            history = history[0 - int(chat.session_num):]
             try:
-                canswar = "\n".join(item.get('text','') for item in return_result)
-                chatlog.query = search_text
-                # chatlog.answer = canswar   # 内容太多了
-                chatlog.answer_cost = str((datetime.datetime.now()-begin_time).total_seconds())
-                chatlog.answer_status=answer_status,
-                chatlog.err_msg = return_message
-                db.session.commit()
-
-                # 正确响应的话，才设置为历史状态
-                if history != None and not return_status:
-                    history.append((search_text, canswar))
-                    history = history[0 - int(chat.session_num):]
-                    try:
-                        cache.set('chat_' + session_id, history, timeout=300)   # 人连续对话的时间跨度
-                    except Exception as e:
-                        print(e)
-
+                cache.set('chat_' + session_id, history, timeout=300)   # 人连续对话的时间跨度
             except Exception as e:
-                db.session.rollback()
                 print(e)
 
         return {
@@ -1221,7 +1280,13 @@ AI:
             added_history = '\n'.join(added_history)
             messages = messages.replace('{{history}}', added_history)
         # print(messages)
-        return [{'role': 'user', 'content': messages}]
+        # 系统提示词：service_config.system_prompt 非空时前置 system 消息
+        system_prompt = ''
+        try:
+            system_prompt = json.loads(chat.service_config or '{}').get('system_prompt', '') if chat.service_config else ''
+        except ValueError as e:
+            raise ValueError('service_config 不是合法 JSON（system_prompt 读取失败）: %s' % e) from e
+        return build_messages(messages, system_prompt)
 
     # 生成openai相应格式
     def make_openai_res(self,message,stream=True):
@@ -1338,49 +1403,62 @@ AI:
                     def generate(history):
 
                         back_message = ''
-                        for event in client.events():
-                            message = event.data
-                            finish = False
-                            if message != '[DONE]':
-                                choices = json.loads(event.data)['choices']
-                                if choices:
-                                    message = choices[0].get('delta', {}).get('content', '')
+                        try:
+                            for event in client.events():
+                                message = event.data
+                                finish = False
+                                if message != '[DONE]':
+                                    choices = json.loads(event.data)['choices']
+                                    if choices:
+                                        message = choices[0].get('delta', {}).get('content', '')
+                                    else:
+                                        message=''
+                                    # print(message, flush=True, end='')
+                                # print(message)
+                                if message == '[DONE]':
+                                    finish = True
+                                    back_message = back_message+g.after_message
+                                    # 流式完成：把问答记录写成终态（独立 session，请求级 session 已不可用）
+                                    close_chatlog(chatlog_id, answer=back_message, answer_status='成功')
+                                    if history != None:
+                                        history.append((search_text, back_message))
+                                        history = history[0 - int(chat.session_num):]
+                                        try:
+                                            cache.set('chat_' + session_id, history, timeout=300)  # 人连续对话的时间跨度
+                                        except Exception as e:
+                                            print(e)
                                 else:
-                                    message=''
-                                # print(message, flush=True, end='')
-                            # print(message)
-                            if message == '[DONE]':
-                                finish = True
-                                back_message = back_message+g.after_message
-                                # if chatlog_id:
-                                    # chatlog = db.session.query(ChatLog).filter_by(id=int(chatlog_id)).first()
-                                    # chatlog.answer_status = '成功'
-                                    # # chatlog.answer = back_message  # 内容太多了
-                                    # db.session.commit()
-                                if history != None:
-                                    history.append((search_text, back_message))
-                                    history = history[0 - int(chat.session_num):]
-                                    try:
-                                        cache.set('chat_' + session_id, history, timeout=300)  # 人连续对话的时间跨度
-                                    except Exception as e:
-                                        print(e)
-                            else:
-                                back_message = back_message + message
+                                    back_message = back_message + message
 
-                            back_ops_message = back_message
-                            for ops in after:
-                                if len(ops) == 3 and ops[0] == 'replace':
-                                    back_ops_message = re.sub(ops[1],ops[2],back_ops_message,flags=re.DOTALL)
-                                    # back_ops_message = back_ops_message.replace(ops[1], ops[2])
+                                back_ops_message = back_message
+                                for ops in after:
+                                    if len(ops) == 3 and ops[0] == 'replace':
+                                        back_ops_message = re.sub(ops[1],ops[2],back_ops_message,flags=re.DOTALL)
+                                        # back_ops_message = back_ops_message.replace(ops[1], ops[2])
 
-                            # 随机乱码，用来避免内容中包含此内容，实现每次返回内容的分隔
+                                # 随机乱码，用来避免内容中包含此内容，实现每次返回内容的分隔
+                                back = "TQJXQKT0POF6P4D:" + json.dumps(
+                                    {
+                                        "message": "success",
+                                        "status": 0,
+                                        "finish":finish,
+                                        "result": [
+                                            {"text": back_ops_message},
+                                        ]
+                                    }, ensure_ascii=False
+                                ) + "\n\n"
+                                yield back
+                        except Exception as e:
+                            # 流中异常（如 SSE 事件损坏）：把问答记录写成失败终态并以失败块收尾流
+                            logging.error('chatgpt 流式响应异常: %s', e, exc_info=True)
+                            close_chatlog(chatlog_id, answer=back_message, answer_status='失败', err_msg=str(e))
                             back = "TQJXQKT0POF6P4D:" + json.dumps(
                                 {
                                     "message": "success",
                                     "status": 0,
-                                    "finish":finish,
+                                    "finish": True,
                                     "result": [
-                                        {"text": back_ops_message},
+                                        {"text": '模型服务流式响应中断，请重试'},
                                     ]
                                 }, ensure_ascii=False
                             ) + "\n\n"
@@ -1400,8 +1478,10 @@ AI:
 
                     return response
                 except Exception as e:
-                    print(e)
+                    logging.error('chatgpt 流式调用失败: %s', e, exc_info=True)
                     if max_retry-1==i:
+                        # 流式失败：问答记录写成失败终态
+                        close_chatlog(chatlog_id, answer_status='失败', err_msg=str(e))
                         def generate():
                             back = "TQJXQKT0POF6P4D:" + json.dumps(
                                 {

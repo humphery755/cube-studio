@@ -32,3 +32,22 @@
 ## 工具行为
 
 - GateGuard 钩子会拦截会话首条 Bash 命令和对新路径的首次 Write/Edit；在消息里陈述事实后原样重试即可通过。
+
+## 外部依赖现状（2026-12-15）
+
+- Redis（192.168.172.33:16379，`.env.local` 的 REDIS_URL）2026-12-15 起处于 MISCONF 状态：RDB 快照写盘失败 + `stop-writes-on-bgsave-error`，所有写命令（含 PING 经 redis-py 的包装）被拒。影响：`整体资源`页等用到 `cache.set` 的接口 500（读接口正常）。这是服务端磁盘/权限问题，需管理该机器的人修；应用侧快速失败是正确行为，不要加"缓存失败就跳过"的兜底。
+- 15 个禁用菜单页（后端无 view 实现，`home.py` 菜单里标 `disable: true`，如算力租赁/TOKEN 租赁/计量计费/服务网关/Agent配置等）直达 URL 会渲染损坏（Cannot GET 文本/空白页）——上游既有设计（菜单置灰但路由仍注册），已裁决保持现状不处理。
+
+## Phase 1 功能补齐（2026-12-16，无人值守会话产出，工作树未提交）
+
+- **前端 bundle 待重建**：本会话新增了 DatasetUpload/DatasetExplore 两页面与路由，但工作树有上一会话未提交的 WIP，构建会把 WIP 编进产物；WIP 提交后执行 `./run.sh prod build`（或按 run.sh `build_frontends` 的 distChat 备份恢复流程）再 `git add -f` 入库。
+- **种子 force_update 通道**：`myapp init` 现支持种子条目 `force_update: true` 显式更新既有模板行（默认仍 add-only）；当前置位的有 dataset、特征处理 23 条、机器学习 14 条、hyperparameter-search、sklearn、model-evaluation。
+- **不减功能 ≠ 保冗余（2026-12-16 用户三轮澄清）**：判断对象是功能集合——规划占位（ray/nni 分布式超参搜索等未实现功能的键）保留或补实现，禁止因报错清理；同一功能的键名拼写变体（hyperparam-search-ray/-nni、kmean）是冗余，已从种子删除（161 键）。DB 既有行 `hyperparam-search`（无种子支撑的遗留变体）待用户点头后删。
+- **sqllab 引擎占位补真执行**：impala 恢复注册并做成真执行（impyla 方言）；clickhouse-sqlalchemy 钉 0.2.4（0.3.x 仅支持 SQLAlchemy 2.0，本平台钉 1.4.49）；thrift 钉 0.16.0（impyla 硬钉，pyhive/thrift-sasl 兼容）。
+- **两个算子镜像未构建/未推送**：`data-process:20261215`、`ml-process:20261215` 的 Dockerfile/build.sh 就位，但本机 docker build 拉基础镜像网络受限（挂起 2.5h 无进展已中止）；部署前需在有网环境构建并 push。镜像内钉版：sklearn 1.5.2 + lightgbm 4.5.0 + catboost 1.2.7（兼容组合）。
+- **宿主机 venv 与镜像库版本有意偏差**：宿主 sklearn 1.9.1 需要 lightgbm≥4.6 / catboost≥1.2.9（旧版缺 `__sklearn_tags__`）；算子测试只覆盖跨版本稳定 API。
+- **uv pip 装包会把 SQLAlchemy 从 1.4.49 升到 2.x**（flask_sqlalchemy 2.5.1 直接崩）：装包后必须核对 `sqlalchemy.__version__`，或用 `--constraint install/docker/requirements.txt`。
+- **sqllab 引擎依赖**：venv 已装 presto-python-client（PyHive presto dialect 需要）与 clickhouse-sqlalchemy（`clickhouse+native` 方言）；requirements.txt 已同步。无这些包时 create_engine 报 NoSuchModuleError 属预期。
+- **db.session 读并发提交的坑**：应用代码经独立 session（如 celery `session_scope(nullpool=True)`）提交后，`db.session` 若已开启快照事务（如读过对象属性）会读到旧值；测试/脚本需先 `db.session.rollback()` 再读。
+- **Redis MISCONF 对 chat 的影响**：chat() 末尾的历史上下文 `cache.set` 仍是上游的 try/except print（吞错）——成功的对话在 Redis 故障时会得到无历史续聊而非报错；是否改为快速失败留待裁决（见会话最终报告）。
+- **测试入口**：单测 `.venv/bin/python myapp/test_*.py`（chat_prompt 需先 `source .env.local`）；算子 `cd job-template && PYTHONPATH=job/<名字> ../.venv/bin/python -m unittest discover -s job/<名字>/tests`；三档集成 `bash -c 'set -a; source .env.local; set +a; .venv/bin/python tests/phase1_{dataset,sqllab,chat}_check.py'`。
