@@ -159,14 +159,19 @@ class Cluster_View(MyappFormRestApi):
         try:
             K8s(path).get_node(raise_on_error=True)
         except Exception as e:
-            logger.error("集群 %s 探活失败: %s", name, e)
+            # 异常串可能带上 kubeconfig 原文（如 PyYAML 解析错误的出错行），日志与响应只留异常类型名
+            logger.error("集群 %s 探活失败: %s", name, type(e).__name__)
             if replace and old_content is not None:
                 with open(path, 'w') as f:
                     f.write(old_content)  # 编辑失败恢复原 kubeconfig，不留坏文件
             else:
                 os.remove(path)  # 登记失败回滚删除
-            return {"ok": False, "message": f"集群 {name} 探活失败，已回滚: {e}"}
-        conf.setdefault('CLUSTERS', {})[name] = {"NAME": name, "KUBECONFIG": path, "HOST": data.get('host', '')}
+            return {"ok": False, "message": f"集群 {name} 探活失败，已回滚: {type(e).__name__}"}
+        entry = {"NAME": name, "KUBECONFIG": path, "HOST": data.get('host', '')}
+        if replace:
+            conf.setdefault('CLUSTERS', {})[name].update(entry)  # 编辑只覆盖三键，保留 SERVICE_DOMAIN 等消费方在用的键
+        else:
+            conf.setdefault('CLUSTERS', {})[name] = entry
         return {"ok": True, "message": "success",
                 "config_manual_steps": "手动持久化步骤：在 config.py 的 CLUSTERS 补该键 + 重建 configmap kubernetes-config(infra/pipeline/automl 三 ns) + 为新集群部署 kubeflow-watch(ENVIRONMENT=该集群名)。"}
 
