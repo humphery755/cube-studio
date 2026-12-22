@@ -77,7 +77,8 @@ def _cluster_nodes(cluster_name, cluster):
         k8s_client = K8s(kubeconfig)
         return True, k8s_client.get_node(raise_on_error=True)
     except Exception as e:
-        logger.error("集群 %s 连接失败: %s", cluster_name, e)
+        # 异常串可能带上 kubeconfig 原文（如 PyYAML 解析错误的出错行），日志只留异常类型名
+        logger.error("集群 %s 连接失败: %s", cluster_name, type(e).__name__)
         return False, []
 
 

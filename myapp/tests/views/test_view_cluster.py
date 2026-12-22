@@ -29,6 +29,10 @@ def _touch_kubeconfigs(kube_root):
         open(os.path.join(kube_root, name), "w").close()
 
 
+# 伪造 kubeconfig 内容：模拟 PyYAML 解析非法 kubeconfig 时异常串带上出错行原文
+_LEAK_KUBECONFIG = "apiVersion: v1\n  bad-indent: token-LEAK-456"
+
+
 class TestViewCluster(unittest.TestCase):
 
     def test_cluster_list_uses_each_cluster_kubeconfig(self):
@@ -61,7 +65,7 @@ class TestViewCluster(unittest.TestCase):
             _touch_kubeconfigs(kube_root)
             def fake_k8s(file_path=None, cluster_name=""):
                 if file_path.endswith("dev-kubeconfig"):
-                    raise ConnectionError("connection refused")
+                    raise ConnectionError("load_kube_config failed: " + _LEAK_KUBECONFIG)
                 k = mock.Mock()
                 k.get_node = lambda **kw: [{"hostip":"10.0.0.2","status":"Ready","cpu":"4","gpu":0,"memory":32}]
                 return k
@@ -73,6 +77,10 @@ class TestViewCluster(unittest.TestCase):
             by_name = {item["name"]: item for item in out}
             self.assertEqual(len(out), 2)
             self.assertIn("dev", cluster_logs.output[0])
+            # 异常串可能带上 kubeconfig 原文，日志只能留异常类型名
+            for record in cluster_logs.records:
+                self.assertIn("ConnectionError", record.getMessage())
+                self.assertNotIn(_LEAK_KUBECONFIG, record.getMessage())
             self.assertFalse(by_name["dev"]["reachable"])
             self.assertTrue(by_name["prod2"]["reachable"])
             self.assertEqual(by_name["prod2"]["node_count"], 1)
@@ -105,12 +113,16 @@ class TestViewCluster(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
             _touch_kubeconfigs(kube_root)
-            with mock.patch("myapp.views.view_cluster.K8s", side_effect=ConnectionError("connection refused")), \
+            with mock.patch("myapp.views.view_cluster.K8s", side_effect=ConnectionError("load_kube_config failed: " + _LEAK_KUBECONFIG)), \
                  mock.patch.object(conf, "get", side_effect=lambda k,d=None: _mk_clusters(kube_root) if k=="CLUSTERS" else d):
                 from myapp.views.view_cluster import Cluster_View
                 with self.assertLogs('myapp.views.view_cluster', level='ERROR') as cluster_logs:
                     out = Cluster_View().cluster_probe("dev")
             self.assertIn("dev", cluster_logs.output[0])
+            # 异常串可能带上 kubeconfig 原文，日志只能留异常类型名
+            for record in cluster_logs.records:
+                self.assertIn("ConnectionError", record.getMessage())
+                self.assertNotIn(_LEAK_KUBECONFIG, record.getMessage())
             self.assertFalse(out["reachable"])
             self.assertEqual(out["nodes"], [])
 
@@ -123,7 +135,7 @@ class TestViewCluster(unittest.TestCase):
                 k = mock.Mock()
                 def get_node(**kw):
                     if kw.get('raise_on_error'):
-                        raise ConnectionError("connection refused")
+                        raise ConnectionError("load_kube_config failed: " + _LEAK_KUBECONFIG)
                     return []
                 k.get_node = get_node
                 return k
@@ -133,6 +145,10 @@ class TestViewCluster(unittest.TestCase):
                 with self.assertLogs('myapp.views.view_cluster', level='ERROR') as cluster_logs:
                     out = Cluster_View().cluster_probe("dev")
             self.assertIn("dev", cluster_logs.output[0])
+            # 异常串可能带上 kubeconfig 原文，日志只能留异常类型名
+            for record in cluster_logs.records:
+                self.assertIn("ConnectionError", record.getMessage())
+                self.assertNotIn(_LEAK_KUBECONFIG, record.getMessage())
             self.assertFalse(out["reachable"])
             self.assertEqual(out["nodes"], [])
 
