@@ -26,9 +26,10 @@ def _mk_clusters(kube_root):
 
 
 def _touch_kubeconfigs(kube_root):
-    # 探活前会校验 kubeconfig 文件存在，测试落空占位文件（内容不会被读取）
+    # 探活前会校验 kubeconfig 文件存在且内容非空（空内容会被标不可达），测试落非空占位文件（K8s 已 mock，内容不会被解析）
     for name in ("dev-kubeconfig", "prod2-kubeconfig"):
-        open(os.path.join(kube_root, name), "w").close()
+        with open(os.path.join(kube_root, name), "w") as f:
+            f.write("placeholder")
 
 
 # 伪造 kubeconfig 内容：模拟 PyYAML 解析非法 kubeconfig 时异常串带上出错行原文
@@ -169,6 +170,23 @@ class TestViewCluster(unittest.TestCase):
             self.assertEqual([(item["reachable"], item["node_count"]) for item in out], [(False, 0), (False, 0)])
             self.assertEqual(len(cluster_logs.output), 2)
 
+    def test_cluster_list_blank_kubeconfig_content_marks_unreachable(self):
+        # 存在但全空白的 kubeconfig 会让 K8s 回退探测集群内配置（prod pod 内把宿主集群节点报成本集群），标不可达
+        with tempfile.TemporaryDirectory() as d:
+            kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            with open(os.path.join(kube_root, "dev-kubeconfig"), "w") as f:
+                f.write("  \n\t\n")
+            clusters = {"dev": {"NAME":"dev","KUBECONFIG":os.path.join(kube_root,"dev-kubeconfig"),"HOST":"10.0.0.1"}}
+            with mock.patch("myapp.views.view_cluster.K8s") as k8s_cls, \
+                 mock.patch.object(conf, "get", side_effect=lambda k,d=None: clusters if k=="CLUSTERS" else d):
+                from myapp.views.view_cluster import Cluster_View
+                with self.assertLogs('myapp.views.view_cluster', level='ERROR') as cluster_logs:
+                    out = Cluster_View().cluster_list()
+            k8s_cls.assert_not_called()
+            self.assertEqual([(item["reachable"], item["node_count"]) for item in out], [(False, 0)])
+            self.assertEqual(len(cluster_logs.output), 1)
+            self.assertIn("dev", cluster_logs.output[0])
+
     def test_cluster_kubeconfig_root_common_parent_dir(self):
         with tempfile.TemporaryDirectory() as d:
             kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
@@ -247,6 +265,34 @@ class TestClusterAddEdit(unittest.TestCase):
                 from myapp.views.view_cluster import Cluster_View
                 res = Cluster_View()._do_add({"name":"newclu","host":"10.0.0.9","kubeconfig":"  \n"}, root)
             self.assertFalse(res["ok"])
+            k8s_cls.assert_not_called()
+            self.assertFalse(os.path.exists(os.path.join(root, "newclu-kubeconfig")))
+
+    def test_add_rejects_non_string_kubeconfig_before_write(self):
+        # null/dict 穿过空检查会在写盘时抛 TypeError 留下空孤儿文件，登记前必须拒收
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            with mock.patch.dict(conf, {"CLUSTERS": {}}), \
+                 mock.patch("myapp.views.view_cluster.K8s") as k8s_cls:
+                from myapp.views.view_cluster import Cluster_View
+                res_none = Cluster_View()._do_add({"name":"newclu","host":"10.0.0.9","kubeconfig":None}, root)
+                res_dict = Cluster_View()._do_add({"name":"newclu","host":"10.0.0.9","kubeconfig":{"apiVersion":"v1"}}, root)
+            self.assertFalse(res_none["ok"])
+            self.assertFalse(res_dict["ok"])
+            k8s_cls.assert_not_called()
+            self.assertFalse(os.path.exists(os.path.join(root, "newclu-kubeconfig")))
+
+    def test_add_rejects_blank_host_before_write(self):
+        # host 缺省/空白会注册成 HOST=''，击穿消费方 .get('HOST', request.host) 的默认链接前缀
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            with mock.patch.dict(conf, {"CLUSTERS": {}}), \
+                 mock.patch("myapp.views.view_cluster.K8s") as k8s_cls:
+                from myapp.views.view_cluster import Cluster_View
+                res_missing = Cluster_View()._do_add({"name":"newclu","kubeconfig":"apiVersion: v1"}, root)
+                res_blank = Cluster_View()._do_add({"name":"newclu","kubeconfig":"apiVersion: v1","host":"  \n"}, root)
+            self.assertFalse(res_missing["ok"])
+            self.assertFalse(res_blank["ok"])
             k8s_cls.assert_not_called()
             self.assertFalse(os.path.exists(os.path.join(root, "newclu-kubeconfig")))
 

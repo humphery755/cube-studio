@@ -74,6 +74,16 @@ def _cluster_nodes(cluster_name, cluster):
     if not kubeconfig or not os.path.exists(kubeconfig):
         logger.error("集群 %s 的 kubeconfig 缺失或文件不存在: %s", cluster_name, kubeconfig)
         return False, []
+    # 存在但内容为空与缺失同害（回退探测集群内配置），与登记侧同口径验内容非空；二进制读避免解码异常
+    try:
+        with open(kubeconfig, 'rb') as f:
+            has_content = bool(f.read().strip())
+    except OSError as e:
+        logger.error("集群 %s 的 kubeconfig 读取失败: %s", cluster_name, type(e).__name__)
+        return False, []
+    if not has_content:
+        logger.error("集群 %s 的 kubeconfig 文件内容为空: %s", cluster_name, kubeconfig)
+        return False, []
     # 连接失败属于系统错误，记 ERROR 日志并返回不可达标注，不阻断其余集群
     try:
         k8s_client = K8s(kubeconfig)
@@ -164,9 +174,13 @@ class Cluster_View(MyappFormRestApi):
         elif name in clusters:
             return {"ok": False, "message": f"集群名 {name} 已存在"}
         kubeconfig = data.get('kubeconfig', '')
-        if not str(kubeconfig).strip():
-            # 空 kubeconfig 会让 K8s 回退探测集群内配置，登记出指向错集群的坏文件
-            return {"ok": False, "message": "kubeconfig 内容为空，拒绝登记"}
+        if not isinstance(kubeconfig, str) or not kubeconfig.strip():
+            # 非 str（如 JSON null/对象）写盘会抛 TypeError 留下空孤儿文件，空内容会让 K8s 回退探测集群内配置
+            return {"ok": False, "message": "kubeconfig 必须为非空字符串，拒绝登记"}
+        host = data.get('host', '')
+        if not isinstance(host, str) or not host.strip():
+            # 空白 host 会注册成 HOST=''，击穿消费方 .get('HOST', request.host) 的默认链接前缀（UI 端本就必填）
+            return {"ok": False, "message": "host 不能为空，拒绝登记"}
         path = _cluster_kubeconfig_path(root, name)
         old_content = None
         if replace and os.path.exists(path):
