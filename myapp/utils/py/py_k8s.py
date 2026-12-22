@@ -407,7 +407,7 @@ class K8s():
 
     # 获取指定label的nodeip列表
     # @pysnooper.snoop()
-    def get_node(self, label=None, name=None, ip=None,cache=False):
+    def get_node(self, label=None, name=None, ip=None,cache=False, raise_on_error=False):
         try:
             back_nodes = []
             if cache:
@@ -463,6 +463,8 @@ class K8s():
 
             return back_nodes
         except Exception as e:
+            if raise_on_error:
+                raise
             print(e)
             return []
 

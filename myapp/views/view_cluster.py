@@ -42,17 +42,25 @@ def _cluster_kubeconfig_root():
     }
     if kubeconfig_dirs:
         try:
-            return os.path.commonpath(kubeconfig_dirs)
+            common_dir = os.path.commonpath(kubeconfig_dirs)
         except ValueError:
-            pass
+            common_dir = ''
+        # 互不相干目录的公共前缀是 /，不是真实存放目录，不能当 kubeconfig 落盘根目录
+        if common_dir and common_dir != '/':
+            return common_dir
     return conf.get('KUBECONFIG_ROOT', '') or ''
 
 
 def _cluster_nodes(cluster_name, cluster):
-    # 取集群节点列表；连接失败属于系统错误，记 ERROR 日志并返回不可达标注，不阻断其余集群
+    # kubeconfig 缺失或文件不存在时 K8s 会回退到别的集群/集群内配置，把错集群的节点报成本集群，这里直接标不可达
+    kubeconfig = cluster.get('KUBECONFIG', '')
+    if not kubeconfig or not os.path.exists(kubeconfig):
+        logger.error("集群 %s 的 kubeconfig 缺失或文件不存在: %s", cluster_name, kubeconfig)
+        return False, []
+    # 连接失败属于系统错误，记 ERROR 日志并返回不可达标注，不阻断其余集群
     try:
-        k8s_client = K8s(cluster.get('KUBECONFIG', ''))
-        return True, k8s_client.get_node()
+        k8s_client = K8s(kubeconfig)
+        return True, k8s_client.get_node(raise_on_error=True)
     except Exception as e:
         logger.error("集群 %s 连接失败: %s", cluster_name, e)
         return False, []

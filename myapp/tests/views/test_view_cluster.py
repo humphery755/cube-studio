@@ -21,11 +21,18 @@ def _mk_clusters(kube_root):
             "prod2": {"NAME":"prod2","KUBECONFIG":os.path.join(kube_root,"prod2-kubeconfig"),"HOST":"10.0.0.2"}}
 
 
+def _touch_kubeconfigs(kube_root):
+    # 探活前会校验 kubeconfig 文件存在，测试落空占位文件（内容不会被读取）
+    for name in ("dev-kubeconfig", "prod2-kubeconfig"):
+        open(os.path.join(kube_root, name), "w").close()
+
+
 class TestViewCluster(unittest.TestCase):
 
     def test_cluster_list_uses_each_cluster_kubeconfig(self):
         with tempfile.TemporaryDirectory() as d:
             kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            _touch_kubeconfigs(kube_root)
             cls = _mk_clusters(kube_root)
             calls = []
             def fake_k8s(file_path=None, cluster_name=""):
@@ -49,6 +56,7 @@ class TestViewCluster(unittest.TestCase):
         # 单集群连接失败：置 reachable=False 且不影响其余集群结果
         with tempfile.TemporaryDirectory() as d:
             kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            _touch_kubeconfigs(kube_root)
             def fake_k8s(file_path=None, cluster_name=""):
                 if file_path.endswith("dev-kubeconfig"):
                     raise ConnectionError("connection refused")
@@ -70,6 +78,7 @@ class TestViewCluster(unittest.TestCase):
     def test_cluster_probe_returns_node_detail(self):
         with tempfile.TemporaryDirectory() as d:
             kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            _touch_kubeconfigs(kube_root)
             def fake_k8s(file_path=None, cluster_name=""):
                 k = mock.Mock()
                 k.get_node = lambda **kw: [{"hostip":"10.0.0.9","status":"Ready","cpu":"8","gpu":"2","memory":"64Gi"}]
@@ -93,6 +102,7 @@ class TestViewCluster(unittest.TestCase):
     def test_cluster_probe_marks_unreachable_on_connect_error(self):
         with tempfile.TemporaryDirectory() as d:
             kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            _touch_kubeconfigs(kube_root)
             with mock.patch("myapp.views.view_cluster.K8s", side_effect=ConnectionError("connection refused")), \
                  mock.patch.object(conf, "get", side_effect=lambda k,d=None: _mk_clusters(kube_root) if k=="CLUSTERS" else d):
                 from myapp.views.view_cluster import Cluster_View
@@ -101,6 +111,43 @@ class TestViewCluster(unittest.TestCase):
             self.assertIn("dev", cluster_logs.output[0])
             self.assertFalse(out["reachable"])
             self.assertEqual(out["nodes"], [])
+
+    def test_cluster_probe_unreachable_when_get_node_fails(self):
+        # 真实 get_node 默认吞连接错误返回 []，view 必须走 raise_on_error 契约才能把宕机集群标成不可达
+        with tempfile.TemporaryDirectory() as d:
+            kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            _touch_kubeconfigs(kube_root)
+            def fake_k8s(file_path=None, cluster_name=""):
+                k = mock.Mock()
+                def get_node(**kw):
+                    if kw.get('raise_on_error'):
+                        raise ConnectionError("connection refused")
+                    return []
+                k.get_node = get_node
+                return k
+            with mock.patch("myapp.views.view_cluster.K8s", side_effect=fake_k8s), \
+                 mock.patch.object(conf, "get", side_effect=lambda k,d=None: _mk_clusters(kube_root) if k=="CLUSTERS" else d):
+                from myapp.views.view_cluster import Cluster_View
+                with self.assertLogs('myapp.views.view_cluster', level='ERROR') as cluster_logs:
+                    out = Cluster_View().cluster_probe("dev")
+            self.assertIn("dev", cluster_logs.output[0])
+            self.assertFalse(out["reachable"])
+            self.assertEqual(out["nodes"], [])
+
+    def test_cluster_list_missing_kubeconfig_marks_unreachable(self):
+        # kubeconfig 为空/文件不存在时不能构造 K8s（会回退探测到别的集群），直接标不可达
+        with tempfile.TemporaryDirectory() as d:
+            kube_root = os.path.join(d, "kc"); os.makedirs(kube_root)
+            clusters = {"empty": {"NAME":"empty","KUBECONFIG":"","HOST":"10.0.0.3"},
+                        "missing": {"NAME":"missing","KUBECONFIG":os.path.join(kube_root,"nope-kubeconfig"),"HOST":"10.0.0.4"}}
+            with mock.patch("myapp.views.view_cluster.K8s") as k8s_cls, \
+                 mock.patch.object(conf, "get", side_effect=lambda k,d=None: clusters if k=="CLUSTERS" else d):
+                from myapp.views.view_cluster import Cluster_View
+                with self.assertLogs('myapp.views.view_cluster', level='ERROR') as cluster_logs:
+                    out = Cluster_View().cluster_list()
+            k8s_cls.assert_not_called()
+            self.assertEqual([(item["reachable"], item["node_count"]) for item in out], [(False, 0), (False, 0)])
+            self.assertEqual(len(cluster_logs.output), 2)
 
     def test_cluster_kubeconfig_root_common_parent_dir(self):
         with tempfile.TemporaryDirectory() as d:
@@ -113,6 +160,14 @@ class TestViewCluster(unittest.TestCase):
         with mock.patch.object(conf, "get", side_effect=lambda k,d=None: {} if k=="CLUSTERS" else d):
             from myapp.views.view_cluster import _cluster_kubeconfig_root
             self.assertEqual(_cluster_kubeconfig_root(), "")
+
+    def test_cluster_kubeconfig_root_falls_back_when_common_dir_is_root(self):
+        # 互不相干目录的公共前缀是 /，不能当 kubeconfig 落盘根目录，回退 KUBECONFIG_ROOT
+        clusters = {"a": {"NAME":"a","KUBECONFIG": "/data/kc-a/a-kubeconfig"},
+                    "b": {"NAME":"b","KUBECONFIG": "/opt/kc-b/b-kubeconfig"}}
+        with mock.patch.object(conf, "get", side_effect=lambda k,d=None: clusters if k=="CLUSTERS" else "/data/kubeconfig"):
+            from myapp.views.view_cluster import _cluster_kubeconfig_root
+            self.assertEqual(_cluster_kubeconfig_root(), "/data/kubeconfig")
 
 
 if __name__ == '__main__':
