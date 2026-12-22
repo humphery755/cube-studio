@@ -638,7 +638,14 @@ class Myapp(BaseMyappView):
                                 "menu_type": "api",
                                 "url": "/storage_modelview/api/" if is_admin else '',
                                 "disable": True
-                            }
+                            },
+                            # 多集群管理页仅管理员可见，普通用户不生成此子菜单
+                            *([{
+                                "name": 'cluster_manage',
+                                "title": __('集群管理'),
+                                "menu_type": "innerRoute",
+                                "url": "{host}/frontend/clusterManage".format(host=request.host_url.strip('/')) if request else '/frontend/clusterManage'
+                            }] if is_admin else [])
                         ]
                     }
                 ]
