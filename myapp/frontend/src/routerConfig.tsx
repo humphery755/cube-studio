@@ -52,6 +52,15 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/DatasetExplore/DatasetExplore"))
     },
     {
+        path: '/clusterManage',
+        title: '集群管理',
+        key: 'cluster_manage',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/ClusterManage/ClusterManage"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)
