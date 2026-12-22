@@ -233,7 +233,8 @@ class Cluster_View(MyappFormRestApi):
         if not path and not root:
             return {"ok": False, "message": f"集群 {name} 无运行时 kubeconfig 配置，且未找到受控存放目录，无法定位删除目标"}
         if not path:
-            path = _cluster_kubeconfig_path(root, name)
+            # 删除是只减不加的操作：直接拼受控路径，不走 _cluster_kubeconfig_path（它会 makedirs 建目录）
+            path = os.path.join(root, f"{name}-kubeconfig")
         # 只允许物理删除平台自己落盘的 root/<name>-kubeconfig，其余路径交运维手动清理
         if not root or os.path.abspath(path) != os.path.join(os.path.abspath(root), f"{name}-kubeconfig"):
             return {"ok": False, "message": f"集群 {name} 的 kubeconfig 不在受控目录（{root or '未找到'}）下，平台不删除任意路径的凭证文件，请运维手动清理: {path}"}

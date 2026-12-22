@@ -424,13 +424,16 @@ class TestClusterDelete(unittest.TestCase):
                 assert res["ok"] is True and not os.path.exists(p)
 
     def test_delete_referenced_rejected(self):
-        with app.app_context():
-            with mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=True), \
-                 mock.patch("myapp.views.view_cluster.g") as gm:
-                gm.user.is_admin.return_value=True
-                from myapp.views.view_cluster import Cluster_View
-                res=Cluster_View().cluster_delete(name="dev")
-            assert res["ok"] is False
+        # 外层隔离进程级 conf：环境变量缺省时 ENVIRONMENT='dev'，不隔离会先撞 ENVIRONMENT 守卫令引用检查空转
+        with mock.patch.dict(conf, {"CLUSTERS": {}, "ENVIRONMENT": "prod2"}):
+            with app.app_context():
+                with mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=True) as ref, \
+                     mock.patch("myapp.views.view_cluster.g") as gm:
+                    gm.user.is_admin.return_value=True
+                    from myapp.views.view_cluster import Cluster_View
+                    res=Cluster_View().cluster_delete(name="dev")
+                assert res["ok"] is False
+                ref.assert_called_once_with("dev")  # 拒绝必须来自引用保护，而非守卫分支
 
     def test_cluster_delete_denies_non_admin_before_any_effect(self):
         # 真实 g 的权限门禁：拒绝时不查引用、不删文件、不下线运行时配置
@@ -527,6 +530,21 @@ class TestClusterDelete(unittest.TestCase):
                 res = Cluster_View().cluster_delete()
             self.assertTrue(res["ok"])
             self.assertFalse(os.path.exists(p))
+
+    def test_cluster_delete_does_not_create_dir_for_orphan(self):
+        # 删除路径不创建任何东西：根目录不存在时无文件可删，返回 ok 且不留下新建空目录
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc-missing")
+            with app.test_request_context(json={"name":"orphan"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": {}, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_kubeconfig_root", return_value=root), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=False):
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertTrue(res["ok"])
+            self.assertFalse(os.path.exists(root))
 
     def test_cluster_delete_missing_file_still_pops_runtime_config(self):
         # kubeconfig 文件本就不存在：仍下线运行时配置并返回 ok，message 说明情况
