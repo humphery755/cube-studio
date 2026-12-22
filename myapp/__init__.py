@@ -17,6 +17,8 @@ from myapp.utils.core import pessimistic_connection_handling, setup_cache
 from myapp.utils.log import DBEventLogger
 import pysnooper
 import urllib3
+from sqlalchemy.engine.url import make_url
+from sqlalchemy.exc import ArgumentError
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 wtforms_json.init()
@@ -38,7 +40,17 @@ if conf.get('DATA_DIR', ''):
     if not os.path.exists(conf['DATA_DIR']):
         os.makedirs(conf['DATA_DIR'], exist_ok=True)
 
-print(conf.get('SQLALCHEMY_DATABASE_URI', ''))
+def _db_uri_for_display(uri):
+    # 启动提示用：连接串口令打码（控制台/日志不得出现明文口令）；无法解析时不输出原文
+    if not uri:
+        return uri
+    try:
+        return make_url(uri).render_as_string(hide_password=True)
+    except ArgumentError:
+        return ''
+
+
+print(_db_uri_for_display(conf.get('SQLALCHEMY_DATABASE_URI', '')))
 
 #################################################################
 # Handling manifest file logic at app start
