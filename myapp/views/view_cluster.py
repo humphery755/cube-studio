@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import re
@@ -5,7 +6,8 @@ import re
 from flask import g, request  # 请求上下文对象，本模块的 api 视图运行在请求上下文中
 from flask_appbuilder.baseviews import expose_api
 
-from myapp import app, appbuilder
+from myapp import app, appbuilder, db
+from myapp.models.model_team import Project
 from myapp.utils.py.py_k8s import K8s
 
 from .baseFormApi import (
@@ -82,7 +84,22 @@ def _cluster_nodes(cluster_name, cluster):
         return False, []
 
 
-# 多集群管理：集群列表与探活 API（集群增删改与注册入口由后续任务接入）
+def _cluster_referenced(name):
+    # 删除前的只读引用检查：任一项目组（type=org）的 expand.cluster 指向该集群即在用；
+    # expand 损坏无法核实引用时按被引用处理——删除是破坏性操作，不可凭存疑数据放行
+    rows = db.session.query(Project).filter(Project.type == 'org').all()
+    for row in rows:
+        try:
+            expand = json.loads(row.expand) if row.expand else {}
+            if expand.get('cluster') == name:
+                return True
+        except (ValueError, AttributeError):
+            logger.error("项目组 %s 的 expand 无法解析，删除集群 %s 前无法核实引用，按被引用保护处理", row.name, name)
+            return True
+    return False
+
+
+# 多集群管理 API：集群列表、探活、登记、编辑与删除
 class Cluster_View(MyappFormRestApi):
     route_base = '/cluster/api'
 
@@ -195,6 +212,42 @@ class Cluster_View(MyappFormRestApi):
             return {"ok": False, "message": "未找到可用的 kubeconfig 存放目录，拒绝编辑集群"}
         data = request.get_json(silent=True) or {}
         return self._do_add(data, root, replace=True)
+
+    @expose_api(description="删除集群：被项目组引用或运行环境在用时拒绝，仅物理删除受控目录下的 kubeconfig 并下线运行时配置",
+                url="/delete", methods=["POST"])
+    def cluster_delete(self, name=''):
+        if not g.user.is_admin():
+            return {"ok": False, "message": "仅管理员可删除集群"}
+        if not name:
+            name = (request.get_json(silent=True) or {}).get('name', '')
+        ok, reason = _validate_cluster_name(name)
+        if not ok:
+            return {"ok": False, "message": reason}
+        if name == conf.get('ENVIRONMENT', ''):
+            # py_k8s 无参构造时按 ENVIRONMENT 回退取 kubeconfig，删掉运行环境集群会破坏该链路
+            return {"ok": False, "message": f"集群 {name} 是当前运行环境（ENVIRONMENT）所在集群，删除会破坏 py_k8s 的运行时回退链路，禁止删除"}
+        if _cluster_referenced(name):
+            return {"ok": False, "message": f"集群 {name} 仍被项目组引用（项目组 expand.cluster 指向该集群），请先在项目组管理中改绑其他集群后再删除"}
+        root = _cluster_kubeconfig_root()
+        path = conf.get('CLUSTERS', {}).get(name, {}).get('KUBECONFIG', '')
+        if not path and not root:
+            return {"ok": False, "message": f"集群 {name} 无运行时 kubeconfig 配置，且未找到受控存放目录，无法定位删除目标"}
+        if not path:
+            path = _cluster_kubeconfig_path(root, name)
+        # 只允许物理删除平台自己落盘的 root/<name>-kubeconfig，其余路径交运维手动清理
+        if not root or os.path.abspath(path) != os.path.join(os.path.abspath(root), f"{name}-kubeconfig"):
+            return {"ok": False, "message": f"集群 {name} 的 kubeconfig 不在受控目录（{root or '未找到'}）下，平台不删除任意路径的凭证文件，请运维手动清理: {path}"}
+        message = f"集群 {name} 已删除"
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError as e:
+                logger.error("集群 %s 的 kubeconfig 删除失败: %s", name, type(e).__name__)
+                return {"ok": False, "message": f"集群 {name} 的 kubeconfig 删除失败: {type(e).__name__}"}
+        else:
+            message = f"集群 {name} 的 kubeconfig 文件本就不存在，仅下线运行时配置"
+        conf.get('CLUSTERS', {}).pop(name, None)
+        return {"ok": True, "message": message + "。手动持久化步骤：在 config.py 的 CLUSTERS 删掉该键 + 重建 configmap kubernetes-config(infra/pipeline/automl 三 ns) + 下线该集群的 kubeflow-watch，否则重启后会随配置恢复回来。"}
 
 
 appbuilder.add_api(Cluster_View)

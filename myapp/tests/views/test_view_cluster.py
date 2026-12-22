@@ -9,12 +9,14 @@ from phase1_env import ensure_mysql_service
 ensure_mysql_service()
 
 import tempfile
+from types import SimpleNamespace
 from unittest import mock
 
 # patch g 需在应用上下文内进行（werkzeug LocalProxy 在上下文外取值会抛 RuntimeError）
 from flask import g
 from myapp import app, conf
-from myapp.views.view_cluster import _validate_cluster_name, _cluster_kubeconfig_path
+from myapp.models.model_team import Project
+from myapp.views.view_cluster import _validate_cluster_name, _cluster_kubeconfig_path, _cluster_referenced
 
 
 def _mk_clusters(kube_root):
@@ -402,6 +404,201 @@ class TestClusterAddEdit(unittest.TestCase):
             # 端点级验证编辑合并：SERVICE_DOMAIN 等消费方在用的键存活
             self.assertEqual(clusters["dev"],
                              {"NAME":"dev","KUBECONFIG":p,"HOST":"10.0.0.7","SERVICE_DOMAIN":"s.local"})
+
+
+class TestClusterDelete(unittest.TestCase):
+
+    def test_delete_removes_file(self):
+        # 外层隔离进程级 conf：删除成功会 pop 运行时配置，测试结束后必须原样恢复
+        with mock.patch.dict(conf, {"CLUSTERS": {}, "ENVIRONMENT": "prod2"}):
+            with tempfile.TemporaryDirectory() as d:
+                root=os.path.join(d,"kc"); os.makedirs(root)
+                p=_cluster_kubeconfig_path(root,"old"); open(p,"w").write("x")
+                with app.app_context():
+                    with mock.patch("myapp.views.view_cluster.g") as gm, \
+                         mock.patch("myapp.views.view_cluster._cluster_kubeconfig_root", return_value=root), \
+                         mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=False):
+                        gm.user.is_admin.return_value=True
+                        from myapp.views.view_cluster import Cluster_View
+                        cv=Cluster_View(); res=cv.cluster_delete(name="old")
+                assert res["ok"] is True and not os.path.exists(p)
+
+    def test_delete_referenced_rejected(self):
+        with app.app_context():
+            with mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=True), \
+                 mock.patch("myapp.views.view_cluster.g") as gm:
+                gm.user.is_admin.return_value=True
+                from myapp.views.view_cluster import Cluster_View
+                res=Cluster_View().cluster_delete(name="dev")
+            assert res["ok"] is False
+
+    def test_cluster_delete_denies_non_admin_before_any_effect(self):
+        # 真实 g 的权限门禁：拒绝时不查引用、不删文件、不下线运行时配置
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = os.path.join(root, "dev-kubeconfig")
+            with open(p, "w") as f:
+                f.write("secret-content")
+            clusters = _mk_clusters(root)
+            with app.test_request_context(json={"name":"dev"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": clusters, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced") as ref:
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = False
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertFalse(res["ok"])
+            ref.assert_not_called()
+            self.assertTrue(os.path.exists(p))
+            self.assertIn("dev", clusters)
+
+    def test_cluster_delete_success_with_admin_g(self):
+        # 真实 g 的管理员删除：删受控文件 + 下线运行时配置 + message 带手动持久化步骤
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = os.path.join(root, "dev-kubeconfig")
+            with open(p, "w") as f:
+                f.write("secret-content")
+            clusters = _mk_clusters(root)
+            with app.test_request_context(json={"name":"dev"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": clusters, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=False):
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertTrue(res["ok"])
+            self.assertFalse(os.path.exists(p))
+            self.assertNotIn("dev", clusters)
+            self.assertIn("手动持久化步骤", res["message"])
+            self.assertIn("kubeflow-watch", res["message"])
+
+    def test_cluster_delete_refuses_environment_cluster_before_reference_check(self):
+        # 运行环境所在集群是 py_k8s 无参构造时的回退来源，删除直接拒绝
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            clusters = _mk_clusters(root)
+            with app.test_request_context(json={"name":"prod2"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": clusters, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced") as ref:
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertFalse(res["ok"])
+            ref.assert_not_called()
+            self.assertIn("prod2", clusters)
+
+    def test_cluster_delete_refuses_kubeconfig_outside_controlled_root(self):
+        # 运行时配置指向受控目录之外：不物理删除任意路径的凭证文件，交运维手动清理
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = os.path.join(d, "outside", "dev-kubeconfig")
+            os.makedirs(os.path.dirname(p))
+            with open(p, "w") as f:
+                f.write("secret-content")
+            clusters = {"dev": {"NAME":"dev","KUBECONFIG":p,"HOST":"127.0.0.1"}}
+            with app.test_request_context(json={"name":"dev"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": clusters, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_kubeconfig_root", return_value=root), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=False):
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertFalse(res["ok"])
+            self.assertTrue(os.path.exists(p))
+            self.assertIn("dev", clusters)
+
+    def test_cluster_delete_removes_orphan_file_via_fallback_path(self):
+        # 运行时配置已无该键的孤儿 kubeconfig：按受控目录回退路径清理
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = os.path.join(root, "orphan-kubeconfig")
+            with open(p, "w") as f:
+                f.write("x")
+            with app.test_request_context(json={"name":"orphan"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": {}, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_kubeconfig_root", return_value=root), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=False):
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertTrue(res["ok"])
+            self.assertFalse(os.path.exists(p))
+
+    def test_cluster_delete_missing_file_still_pops_runtime_config(self):
+        # kubeconfig 文件本就不存在：仍下线运行时配置并返回 ok，message 说明情况
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            clusters = _mk_clusters(root)
+            with app.test_request_context(json={"name":"dev"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": clusters, "ENVIRONMENT": "prod2"}), \
+                 mock.patch("myapp.views.view_cluster._cluster_referenced", return_value=False):
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_delete()
+            self.assertTrue(res["ok"])
+            self.assertNotIn("dev", clusters)
+            self.assertIn("不存在", res["message"])
+
+    def test_cluster_delete_rejects_invalid_name_before_any_effect(self):
+        # 非法集群名算不出受控路径（防路径穿越），直接拒绝
+        with app.test_request_context(json={"name":"../evil"}), \
+             mock.patch("myapp.views.view_cluster._cluster_referenced") as ref:
+            g.user = mock.Mock()
+            g.user.is_admin.return_value = True
+            from myapp.views.view_cluster import Cluster_View
+            res = Cluster_View().cluster_delete()
+        self.assertFalse(res["ok"])
+        ref.assert_not_called()
+
+
+class TestClusterReferenced(unittest.TestCase):
+
+    def test_matches_project_expand_cluster(self):
+        from myapp.views.view_cluster import _cluster_referenced
+        rows = [SimpleNamespace(expand='{"cluster": "prod", "org": "a"}', name="proj-a"),
+                SimpleNamespace(expand='{"cluster": "dev"}', name="proj-b")]
+        with mock.patch("myapp.views.view_cluster.db") as db_mock:
+            db_mock.session.query.return_value.filter.return_value.all.return_value = rows
+            self.assertTrue(_cluster_referenced("dev"))
+            # 服务端过滤：查询对象是 Project，type=org 在 SQL 层过滤，非 org 行不进应用层
+            db_mock.session.query.assert_called_once_with(Project)
+            (where,) = db_mock.session.query.return_value.filter.call_args[0]
+            self.assertEqual(where.right.value, "org")
+
+    def test_no_match_returns_false(self):
+        from myapp.views.view_cluster import _cluster_referenced
+        rows = [SimpleNamespace(expand='{"cluster": "prod"}', name="proj-a"),
+                SimpleNamespace(expand='{"org": "public"}', name="proj-b"),
+                SimpleNamespace(expand='', name="proj-c"),
+                SimpleNamespace(expand=None, name="proj-d")]
+        with mock.patch("myapp.views.view_cluster.db") as db_mock:
+            db_mock.session.query.return_value.filter.return_value.all.return_value = rows
+            self.assertFalse(_cluster_referenced("dev"))
+
+    def test_malformed_expand_blocks_delete_with_error_log(self):
+        # expand 损坏无法核实引用：删除是破坏性操作，按被引用处理并记 ERROR（带项目组名）
+        from myapp.views.view_cluster import _cluster_referenced
+        bad = SimpleNamespace(expand='{"cluster": ', name="proj-bad")
+        with mock.patch("myapp.views.view_cluster.db") as db_mock:
+            db_mock.session.query.return_value.filter.return_value.all.return_value = [bad]
+            with self.assertLogs('myapp.views.view_cluster', level='ERROR') as logs:
+                self.assertTrue(_cluster_referenced("dev"))
+        self.assertIn("proj-bad", logs.output[0])
+
+    def test_non_dict_expand_blocks_delete_with_error_log(self):
+        # expand 解析成非 dict（取不到 cluster 键）同样视为无法核实，按被引用保护
+        from myapp.views.view_cluster import _cluster_referenced
+        arr = SimpleNamespace(expand='[1, 2]', name="proj-arr")
+        with mock.patch("myapp.views.view_cluster.db") as db_mock:
+            db_mock.session.query.return_value.filter.return_value.all.return_value = [arr]
+            with self.assertLogs('myapp.views.view_cluster', level='ERROR') as logs:
+                self.assertTrue(_cluster_referenced("dev"))
+        self.assertIn("proj-arr", logs.output[0])
 
 
 if __name__ == '__main__':
