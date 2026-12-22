@@ -1,7 +1,8 @@
 import logging
 import os
+import re
 
-from flask import g  # 请求上下文对象，本模块的 api 视图运行在请求上下文中
+from flask import g, request  # 请求上下文对象，本模块的 api 视图运行在请求上下文中
 from flask_appbuilder.baseviews import expose_api
 
 from myapp import app, appbuilder
@@ -49,6 +50,20 @@ def _cluster_kubeconfig_root():
         if common_dir and common_dir != '/':
             return common_dir
     return conf.get('KUBECONFIG_ROOT', '') or ''
+
+
+def _validate_cluster_name(name, existing=()):
+    # 集群名同时是 kubeconfig 文件名与 CLUSTERS 的键：限字母数字中划线，防路径穿越与空文件名
+    if not name or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9\-]*', name) or name.endswith('-'):
+        return False, "集群名不能为空，且只能由字母、数字、中划线组成（以字母或数字开头和结尾）"
+    if name in existing:
+        return False, f"集群名 {name} 已存在"
+    return True, ""
+
+
+def _cluster_kubeconfig_path(root, name):
+    os.makedirs(root, exist_ok=True)
+    return os.path.join(root, f"{name}-kubeconfig")
 
 
 def _cluster_nodes(cluster_name, cluster):
@@ -117,6 +132,63 @@ class Cluster_View(MyappFormRestApi):
             for node in all_node
         ]
         return probe
+
+    def _do_add(self, data, root, replace=False):
+        # 登记与编辑共用：校验 → 落盘 → get_node 真值探活 → 失败回滚/恢复 → 成功写运行时配置
+        name = data.get('name', '')
+        clusters = conf.get('CLUSTERS', {})
+        ok, reason = _validate_cluster_name(name)
+        if not ok:
+            return {"ok": False, "message": reason}
+        if replace:
+            if name not in clusters:
+                return {"ok": False, "message": f"集群 {name} 不存在，无法编辑"}
+        elif name in clusters:
+            return {"ok": False, "message": f"集群名 {name} 已存在"}
+        kubeconfig = data.get('kubeconfig', '')
+        if not str(kubeconfig).strip():
+            # 空 kubeconfig 会让 K8s 回退探测集群内配置，登记出指向错集群的坏文件
+            return {"ok": False, "message": "kubeconfig 内容为空，拒绝登记"}
+        path = _cluster_kubeconfig_path(root, name)
+        old_content = None
+        if replace and os.path.exists(path):
+            with open(path) as f:
+                old_content = f.read()
+        with open(path, 'w') as f:
+            f.write(kubeconfig)
+        try:
+            K8s(path).get_node(raise_on_error=True)
+        except Exception as e:
+            logger.error("集群 %s 探活失败: %s", name, e)
+            if replace and old_content is not None:
+                with open(path, 'w') as f:
+                    f.write(old_content)  # 编辑失败恢复原 kubeconfig，不留坏文件
+            else:
+                os.remove(path)  # 登记失败回滚删除
+            return {"ok": False, "message": f"集群 {name} 探活失败，已回滚: {e}"}
+        conf.setdefault('CLUSTERS', {})[name] = {"NAME": name, "KUBECONFIG": path, "HOST": data.get('host', '')}
+        return {"ok": True, "message": "success",
+                "config_manual_steps": "手动持久化步骤：在 config.py 的 CLUSTERS 补该键 + 重建 configmap kubernetes-config(infra/pipeline/automl 三 ns) + 为新集群部署 kubeflow-watch(ENVIRONMENT=该集群名)。"}
+
+    @expose_api(description="登记新集群：落盘 kubeconfig 并探活，失败自动回滚删除", url="/add", methods=["POST"])
+    def cluster_add(self):
+        if not g.user.is_admin():
+            return {"ok": False, "message": "仅管理员可登记集群"}
+        root = _cluster_kubeconfig_root()
+        if not root:
+            return {"ok": False, "message": "未找到可用的 kubeconfig 存放目录，拒绝登记集群"}
+        data = request.get_json(silent=True) or {}
+        return self._do_add(data, root)
+
+    @expose_api(description="编辑集群：覆盖 kubeconfig 并探活，失败恢复编辑前文件", url="/edit", methods=["POST"])
+    def cluster_edit(self):
+        if not g.user.is_admin():
+            return {"ok": False, "message": "仅管理员可编辑集群"}
+        root = _cluster_kubeconfig_root()
+        if not root:
+            return {"ok": False, "message": "未找到可用的 kubeconfig 存放目录，拒绝编辑集群"}
+        data = request.get_json(silent=True) or {}
+        return self._do_add(data, root, replace=True)
 
 
 appbuilder.add_api(Cluster_View)

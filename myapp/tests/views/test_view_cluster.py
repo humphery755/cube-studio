@@ -12,7 +12,9 @@ import tempfile
 from unittest import mock
 
 # patch g 需在应用上下文内进行（werkzeug LocalProxy 在上下文外取值会抛 RuntimeError）
+from flask import g
 from myapp import app, conf
+from myapp.views.view_cluster import _validate_cluster_name, _cluster_kubeconfig_path
 
 
 def _mk_clusters(kube_root):
@@ -168,6 +170,159 @@ class TestViewCluster(unittest.TestCase):
         with mock.patch.object(conf, "get", side_effect=lambda k,d=None: clusters if k=="CLUSTERS" else "/data/kubeconfig"):
             from myapp.views.view_cluster import _cluster_kubeconfig_root
             self.assertEqual(_cluster_kubeconfig_root(), "/data/kubeconfig")
+
+
+class TestClusterAddEdit(unittest.TestCase):
+
+    def test_valid_name_ok(self):
+        ok, reason = _validate_cluster_name("prod2-qa")
+        assert ok and reason == ""
+
+    def test_name_with_slash_rejected(self):
+        ok, reason = _validate_cluster_name("a/b")
+        assert not ok  # 文件名注入防护
+
+    def test_name_duplicate_rejected(self):
+        ok, _ = _validate_cluster_name("dev", existing={"dev"})
+        assert not ok
+
+    def test_add_writes_file_then_probe_fail_rolls_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = _cluster_kubeconfig_path(root, "newclu")
+            def bad_k8s(file_path=None, cluster_name=""):
+                assert file_path == p
+                raise Exception("boom")
+            # patch 模块级 g（LocalProxy）必须先有应用上下文，_do_add 本身不读 g
+            with app.app_context():
+                with mock.patch("myapp.views.view_cluster.K8s", side_effect=bad_k8s), \
+                     mock.patch("myapp.views.view_cluster.g") as gm:
+                    gm.user.is_admin.return_value = True
+                    from myapp.views.view_cluster import Cluster_View
+                    cv = Cluster_View()
+                    res = cv._do_add({"name":"newclu","host":"10.0.0.9","kubeconfig":"dummy-config-content"}, root)
+            assert res["ok"] is False
+            assert not os.path.exists(p)  # 探活失败即回滚删除
+
+    def test_cluster_add_denies_non_admin_before_any_effect(self):
+        # 权限门禁先行：拒绝时不落盘、不构造 K8s
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            with app.test_request_context(json={"name":"newclu","host":"10.0.0.9","kubeconfig":"secret-content"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": _mk_clusters(root)}), \
+                 mock.patch("myapp.views.view_cluster.K8s") as k8s_cls:
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = False
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_add()
+            self.assertFalse(res["ok"])
+            k8s_cls.assert_not_called()
+            self.assertFalse(os.path.exists(os.path.join(root, "newclu-kubeconfig")))
+
+    def test_add_rejects_empty_kubeconfig_before_write(self):
+        # 空 kubeconfig 会让 K8s 回退探测集群内配置，登记前必须拒收（不落盘、不探活）
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            with mock.patch("myapp.views.view_cluster.K8s") as k8s_cls:
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View()._do_add({"name":"newclu","host":"10.0.0.9","kubeconfig":"  \n"}, root)
+            self.assertFalse(res["ok"])
+            k8s_cls.assert_not_called()
+            self.assertFalse(os.path.exists(os.path.join(root, "newclu-kubeconfig")))
+
+    def test_cluster_add_success_writes_file_and_runtime_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            clusters = _mk_clusters(root)
+            _touch_kubeconfigs(root)
+            def fake_k8s(file_path=None, cluster_name=""):
+                assert file_path == os.path.join(root, "newclu-kubeconfig")
+                k = mock.Mock()
+                def get_node(**kw):
+                    assert kw.get("raise_on_error") is True  # 探活必须走真值契约
+                    return []
+                k.get_node = get_node
+                return k
+            with app.test_request_context(json={"name":"newclu","host":"10.0.0.9","kubeconfig":"apiVersion: v1\nkind: Config"}), \
+                 mock.patch.dict(conf, {"CLUSTERS": clusters}), \
+                 mock.patch("myapp.views.view_cluster.K8s", side_effect=fake_k8s):
+                g.user = mock.Mock()
+                g.user.is_admin.return_value = True
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View().cluster_add()
+            p = os.path.join(root, "newclu-kubeconfig")
+            self.assertTrue(res["ok"])
+            with open(p) as f:
+                self.assertEqual(f.read(), "apiVersion: v1\nkind: Config")
+            self.assertEqual(clusters["newclu"], {"NAME":"newclu","KUBECONFIG":p,"HOST":"10.0.0.9"})
+            self.assertEqual(res["config_manual_steps"],
+                             "手动持久化步骤：在 config.py 的 CLUSTERS 补该键 + 重建 configmap kubernetes-config(infra/pipeline/automl 三 ns) + 为新集群部署 kubeflow-watch(ENVIRONMENT=该集群名)。")
+
+    def test_edit_requires_existing_cluster(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            with mock.patch.dict(conf, {"CLUSTERS": {}}), \
+                 mock.patch("myapp.views.view_cluster.K8s") as k8s_cls:
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View()._do_add({"name":"ghost","host":"10.0.0.1","kubeconfig":"x"}, root, replace=True)
+            self.assertFalse(res["ok"])
+            k8s_cls.assert_not_called()
+            self.assertFalse(os.path.exists(os.path.join(root, "ghost-kubeconfig")))
+
+    def test_edit_success_updates_file_and_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = os.path.join(root, "dev-kubeconfig")
+            with open(p, "w") as f:
+                f.write("old-content")
+            clusters = _mk_clusters(root)
+            def fake_k8s(file_path=None, cluster_name=""):
+                k = mock.Mock()
+                def get_node(**kw):
+                    assert kw.get("raise_on_error") is True
+                    return []
+                k.get_node = get_node
+                return k
+            with mock.patch.dict(conf, {"CLUSTERS": clusters}), \
+                 mock.patch("myapp.views.view_cluster.K8s", side_effect=fake_k8s):
+                from myapp.views.view_cluster import Cluster_View
+                res = Cluster_View()._do_add({"name":"dev","host":"10.0.0.7","kubeconfig":"new-content"}, root, replace=True)
+            self.assertTrue(res["ok"])
+            with open(p) as f:
+                self.assertEqual(f.read(), "new-content")
+            self.assertEqual(clusters["dev"]["HOST"], "10.0.0.7")
+
+    def test_edit_probe_fail_restores_pre_edit_kubeconfig(self):
+        # 编辑失败必须恢复编辑前的 kubeconfig 文件内容，不留下指向坏集群的文件
+        with tempfile.TemporaryDirectory() as d:
+            root = os.path.join(d, "kc"); os.makedirs(root)
+            p = os.path.join(root, "dev-kubeconfig")
+            with open(p, "w") as f:
+                f.write("old-valid-content")
+            clusters = _mk_clusters(root)
+            with mock.patch.dict(conf, {"CLUSTERS": clusters}), \
+                 mock.patch("myapp.views.view_cluster.K8s", side_effect=Exception("boom")):
+                from myapp.views.view_cluster import Cluster_View
+                with self.assertLogs('myapp.views.view_cluster', level='ERROR') as cluster_logs:
+                    res = Cluster_View()._do_add({"name":"dev","host":"10.0.0.8","kubeconfig":"new-bad-content"}, root, replace=True)
+            self.assertFalse(res["ok"])
+            with open(p) as f:
+                self.assertEqual(f.read(), "old-valid-content")
+            self.assertNotIn("new-bad-content", res["message"])  # 错误消息不得回显 kubeconfig 内容
+            self.assertEqual(clusters["dev"]["HOST"], "127.0.0.1")  # 失败不动运行时配置
+            self.assertIn("dev", cluster_logs.output[0])
+
+    def test_cluster_add_rejects_when_no_usable_kubeconfig_root(self):
+        # 无可用 kubeconfig 目录时拒绝登记，禁止把 kubeconfig 写进工作目录或 /
+        with app.test_request_context(json={"name":"newclu","host":"10.0.0.9","kubeconfig":"content"}), \
+             mock.patch.object(conf, "get", side_effect=lambda k,d=None: {} if k=="CLUSTERS" else d), \
+             mock.patch("myapp.views.view_cluster.K8s") as k8s_cls:
+            g.user = mock.Mock()
+            g.user.is_admin.return_value = True
+            from myapp.views.view_cluster import Cluster_View
+            res = Cluster_View().cluster_add()
+        self.assertFalse(res["ok"])
+        k8s_cls.assert_not_called()
 
 
 if __name__ == '__main__':
