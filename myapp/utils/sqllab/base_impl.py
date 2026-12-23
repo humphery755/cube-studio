@@ -8,7 +8,7 @@ from flask_babel import lazy_gettext as _
 import pysnooper, datetime, time, json
 from myapp.utils.celery import session_scope
 from myapp.tasks.celery_app import celery_app
-from myapp.utils.sqllab.query_exec import execute_query
+from myapp.utils.sqllab.query_exec import run_query_with_ident
 from flask import g, request
 import traceback, requests
 from myapp.models.model_sqllab_query import Sqllab_Query
@@ -54,6 +54,11 @@ def handle_task(qid, username=""):
             if not 'limit' in q.qsql:
                 raise RuntimeError(__("查询sql必须包含limit"))
 
+            # 排队期间被远程终止的任务不再执行（stop 已把状态标为终态；
+            # 守卫必须在状态改写之前，否则终态被覆盖成 running）
+            if q.status in ('success', 'failure'):
+                return q.stage, q.status, q.err_msg
+
             q.start_time = str(datetime.datetime.now())
 
             # 校验参数
@@ -62,12 +67,20 @@ def handle_task(qid, username=""):
             q.stage = 'execute'
             dbsession.commit()
 
-            # 发起远程sql查询：所有已注册引擎统一真实执行（execute_query 校验引擎与方言）
+            # 发起远程sql查询：所有已注册引擎统一真实执行（run_query_with_ident 校验引擎与方言）
             save_path = f"/data/k8s/kubeflow/global/sqllab/result/{qid}.csv"
             logging.info(save_path)
             os.makedirs(os.path.dirname(save_path), exist_ok=True)
 
-            result = execute_query(q.engine_arg1, q.engine_arg2, q.qsql)
+            def _persist_ident(ident):
+                # mysql/pg 引擎侧连接标识在执行连接建立后才可知，经回调即时落
+                # expand，供 stop 在查询执行期间定位（返回后再写对远程终止无用）
+                expand = json.loads(q.expand or '{}')
+                expand['engine_query_ident'] = ident
+                q.expand = json.dumps(expand, ensure_ascii=False)
+                db_commit_helper(dbsession)
+
+            result = run_query_with_ident(q.engine_arg1, q.engine_arg2, q.qsql, on_ident=_persist_ident)
             result.to_csv(save_path, encoding='utf-8-sig', index=None, header=True)
             logging.info(result)
 
@@ -80,8 +93,17 @@ def handle_task(qid, username=""):
             # 记录异常信息
             err_msg = traceback.format_exc()
             if q:
-                q.err_msg = err_msg
-                q.status = 'failure'
+                # 先结束本 session 快照再重读：stop 可能已在执行期间把任务标为
+                # 终止（stopped_by），此时保持终止文案，不覆盖成系统 failure
+                dbsession.rollback()
+                q = dbsession.query(Sqllab_Query).filter(Sqllab_Query.id == int(qid)).first()
+                expand = json.loads(q.expand or '{}') if q.expand else {}
+                if 'stopped_by' in expand:
+                    q.status = 'failure'
+                    q.err_msg = '查询被用户远程终止'
+                else:
+                    q.err_msg = err_msg
+                    q.status = 'failure'
                 dbsession.commit()
             else:
                 # 任务记录不存在属系统错误，上抛给调度方，不允许静默吞掉

@@ -1,15 +1,28 @@
 """sqllab 远程终止单元测试：query_exec 执行带标识与三引擎 kill。
 
-运行：.venv/bin/python myapp/tests/utils/test_sqllab_kill.py
+运行：.venv/bin/python -m unittest discover -s myapp/tests/utils -p test_sqllab_kill.py
 （myapp 侧用例需 .env.local：bash -c 'set -a; source .env.local; set +a; ...'）
 """
+import datetime
 import importlib.util
+import json
 import os
+import sys
 import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULE_PATH = os.path.join(HERE, '..', '..', 'utils', 'sqllab', 'query_exec.py')
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))))), 'tests'))
+from phase1_env import ensure_mysql_service
+
+ensure_mysql_service()
+
+from myapp import app, db
+from myapp.models.model_sqllab_query import Sqllab_Query
+from myapp.utils.sqllab import base_impl
 
 
 def load_module():
@@ -18,6 +31,24 @@ def load_module():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def create_query(status='INIT', expand='{}', engine='mysql', err_msg=None):
+    q = Sqllab_Query(
+        submit_time=datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        engine_arg1=engine, engine_arg2=os.environ.get('MYSQL_SERVICE', ''),
+        qsql='select 1 as a limit 1', username='admin', status=status, expand=expand,
+        err_msg=err_msg)
+    db.session.add(q)
+    db.session.commit()
+    return q.id
+
+
+def refresh_query(qid):
+    # 独立 session 提交后先 rollback 结束快照事务再读（同 phase1_sqllab_check）
+    db.session.rollback()
+    db.session.expire_all()
+    return db.session.query(Sqllab_Query).filter_by(id=qid).first()
 
 
 class RunQueryWithIdentTest(unittest.TestCase):
@@ -127,6 +158,84 @@ class KillQueryTest(unittest.TestCase):
     def test_unknown_engine_raises(self):
         with self.assertRaises(RuntimeError):
             self.m.kill_query('oracle', 'oracle://h/d', {})
+
+
+class HandleTaskGuardTest(unittest.TestCase):
+    def tearDown(self):
+        db.session.rollback()
+
+    def _cleanup(self, qid):
+        db.session.query(Sqllab_Query).filter(Sqllab_Query.id == qid).delete()
+        db.session.commit()
+
+    def test_running_persists_ident_and_succeeds(self):
+        import pandas as pd
+        qid = create_query()
+
+        def fake_run(engine_label, engine_uri, sql, on_ident=None):
+            if on_ident:
+                on_ident({'engine': 'mysql', 'type': 'mysql_conn_id', 'value': 777})
+            return pd.DataFrame({'a': [1]})
+
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident', side_effect=fake_run):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'success')
+            self.assertEqual(json.loads(q.expand)['engine_query_ident']['value'], 777)
+        finally:
+            self._cleanup(qid)
+
+    def test_stopped_task_not_executed(self):
+        qid = create_query(status='failure', expand='{"stopped_by": "admin"}',
+                           err_msg='任务在排队中被用户终止')
+
+        def boom(*a, **k):
+            raise AssertionError('已终态任务不应再执行查询')
+
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident', side_effect=boom):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'failure')  # 保持 stop 标记的终态与文案
+            self.assertEqual(q.err_msg, '任务在排队中被用户终止')
+        finally:
+            self._cleanup(qid)
+
+    def test_interrupted_query_keeps_stop_message(self):
+        qid = create_query(status='running', expand='{"stopped_by": "admin"}')
+
+        def interrupted(*a, **k):
+            raise RuntimeError('Query execution was interrupted')
+
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident', side_effect=interrupted):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'failure')
+            self.assertIn('查询被用户远程终止', q.err_msg)
+            self.assertNotIn('Traceback', q.err_msg or '')
+        finally:
+            self._cleanup(qid)
+
+    def test_failure_without_stop_keeps_traceback(self):
+        qid = create_query(status='running', expand='{}')
+
+        def broken(*a, **k):
+            raise RuntimeError('connect refused')
+
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident', side_effect=broken):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'failure')
+            self.assertIn('connect refused', q.err_msg)
+        finally:
+            self._cleanup(qid)
 
 
 if __name__ == '__main':
