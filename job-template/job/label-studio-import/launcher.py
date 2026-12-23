@@ -110,7 +110,10 @@ def run_export(args):
         _fail('Label Studio 不可达（%s）: %s' % (args.label_studio_host, e))
     if resp.status_code // 100 != 2:
         _http_error(resp, '查询导出格式')
-    available = [f.get('name') for f in resp.json().get('formats', [])]
+    payload = resp.json()
+    # formats 端点返回裸数组（实例实测）；兼容 dict 包装形态
+    formats = payload if isinstance(payload, list) else payload.get('formats', [])
+    available = [f.get('name') for f in formats]
     if args.export_format not in available:
         _fail('导出格式 %s 不在项目可用清单（可用: %s）' % (args.export_format, available))
     export_url = '%s/export?exportType=%s' % (base, args.export_format)

@@ -9,6 +9,7 @@
 LLM 输出不在候选标签内→该任务 result 空数组（业务空预测，非假成功）。
 """
 import logging
+import os
 import xml.etree.ElementTree as ET
 
 import requests
@@ -17,6 +18,14 @@ from flask import jsonify, request
 from myapp import app
 
 config = app.config
+
+
+def _llm_conf():
+    """LLM 配置优先 app.config（测试注入），回落环境变量（运行时注入——
+    config.py 尚无 LLM 键，WIP 落库后应归位到 config.py 统一承载）。"""
+    return (config.get('LLM_BASE_URL') or os.getenv('LLM_BASE_URL', ''),
+            config.get('LLM_API_KEY') or os.getenv('LLM_API_KEY', ''),
+            config.get('LLM_MODEL') or os.getenv('LLM_MODEL', ''))
 
 
 def parse_label_config(label_config):
@@ -47,10 +56,11 @@ def _predict_one(text, from_name, to_name, choices):
     """单任务预测：LLM 单选映射到候选标签；非法输出返回空 result（非假成功）。"""
     prompt = '你是文本分类器。只允许从以下候选标签中选一个，直接输出标签本身，不要输出其他内容。\n候选标签：%s\n文本：%s' % (
         '|'.join(choices), text)
+    base_url, api_key, model = _llm_conf()
     resp = requests.post(
-        '%s/chat/completions' % config['LLM_BASE_URL'].rstrip('/'),
-        headers={'Authorization': 'Bearer %s' % config['LLM_API_KEY']},
-        json={'model': config.get('LLM_MODEL', ''), 'messages': [
+        '%s/chat/completions' % base_url.rstrip('/'),
+        headers={'Authorization': 'Bearer %s' % api_key},
+        json={'model': model, 'messages': [
             {'role': 'user', 'content': prompt}]},
         timeout=60)
     if resp.status_code // 100 != 2:
@@ -67,7 +77,7 @@ def ls_proxy_predict(field, model_type):
     data = request.get_json(silent=True) or {}
     tasks = data.get('tasks', [])
     label_config = data.get('label_config', '')
-    if not config.get('LLM_BASE_URL') or not config.get('LLM_API_KEY'):
+    if not (_llm_conf()[0] and _llm_conf()[1]):
         # 配置缺失属系统错误：显式 500，不静默空应答（铁律 11）
         return jsonify({'err_msg': 'LLM 未配置（LLM_BASE_URL/LLM_API_KEY），无法预标注'}), 500
     try:

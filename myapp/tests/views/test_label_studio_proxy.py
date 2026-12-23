@@ -96,11 +96,17 @@ class ProxyRoutesTest(unittest.TestCase):
         self.assertIn('LLM', resp.get_data(as_text=True))
 
     def test_predict_missing_llm_config_500(self):
+        # _llm_conf 有环境变量回退：须同时清 config 与进程环境，否则回退到
+        # .env.local 的真实 LLM 配置（本用例会打到真实 LLM 返回 401→502）
         del app.config['LLM_BASE_URL']
-        body = {'tasks': [{'data': {'text': 'x'}}], 'label_config': LABEL_CONFIG}
-        resp = self.client.post('/proxy/labelstudio/text/llm/predict', json=body)
-        self.assertEqual(resp.status_code, 500)
-        self.assertIn('LLM', resp.get_data(as_text=True))
+        env_backup = {k: os.environ.pop(k) for k in ('LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL') if k in os.environ}
+        try:
+            body = {'tasks': [{'data': {'text': 'x'}}], 'label_config': LABEL_CONFIG}
+            resp = self.client.post('/proxy/labelstudio/text/llm/predict', json=body)
+            self.assertEqual(resp.status_code, 500)
+            self.assertIn('LLM', resp.get_data(as_text=True))
+        finally:
+            os.environ.update(env_backup)
 
     def test_route_registered(self):
         # views/__init__.py 漏 import 则路由整组 404（注册链路铁律）
