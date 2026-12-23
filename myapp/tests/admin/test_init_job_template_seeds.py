@@ -1,0 +1,222 @@
+"""init 种子契约测试：锁死本计划对 init-job-template.json / init-service.json 的改造结果。
+
+直接按文件执行：`.venv/bin/python myapp/test_init_job_template_seeds.py`
+"""
+import json
+import os
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+JOB_TEMPLATE_JSON = os.path.join(HERE, '..', '..', 'init', 'init-job-template.json')
+SERVICE_JSON = os.path.join(HERE, '..', '..', 'init', 'init-service.json')
+
+DATA_PROCESS_GITPATH = '/job-template/job/data-process'
+DATA_PROCESS_IMAGE = 'ccr.ccs.tencentyun.com/cube-studio/data-process:20261215'
+ML_PROCESS_GITPATH = '/job-template/job/ml-process'
+ML_PROCESS_IMAGE = 'ccr.ccs.tencentyun.com/cube-studio/ml-process:20261215'
+
+# 23 个特征处理种子键 → launcher 的 --process_type 值
+FEATURE_PROCESS_TYPES = {
+    'drop-duplicates': 'drop_duplicates',
+    'drop-missing': 'drop_high_missing',
+    'drop-stablize': 'drop_stablize',
+    'fill-missing': 'fill_missing',
+    'one-hot': 'one_hot',
+    'calculate-metric': 'calculate_metric',
+    'outlier-detection': 'outlier_detection',
+    'pca': 'pca',
+    'calculate-correlation': 'calculate_correlation',
+    'feature-combine': 'feature_combine',
+    'feature-importance': 'feature_importance',
+    'hadamard-multiply': 'hadamard_multiply',
+    'union-join-data': 'union_join_data',
+    'run-sql': 'run_sql',
+    'sort': 'sort',
+    'index-process': 'index_process',
+    'objective-process': 'objective_process',
+    'data-tranform': 'data_tranform',
+    'data-split': 'data_split',
+    'dimension-reduction': 'dimension_reduction',
+    'sample': 'sample',
+    'standardize-normalize': 'standardize_normalize',
+    'discretization': 'discretization',
+}
+
+# 各特征处理算子的专属参数（除公共 --input/--output 外必须存在）
+FEATURE_PROCESS_EXTRA_ARGS = {
+    'drop-duplicates': {'--subset', '--keep'},
+    'drop-missing': {'--threshold', '--columns'},
+    'drop-stablize': {'--threshold', '--columns'},
+    'fill-missing': {'--strategy', '--fill_value', '--columns'},
+    'one-hot': {'--columns', '--drop_first', '--max_categories'},
+    'calculate-metric': set(),
+    'outlier-detection': {'--method', '--threshold', '--action', '--columns'},
+    'pca': {'--n_components', '--columns', '--whiten'},
+    'calculate-correlation': {'--method'},
+    'feature-combine': {'--expressions'},
+    'feature-importance': {'--label', '--method', '--metrics'},
+    'hadamard-multiply': set(),
+    'union-join-data': {'--mode', '--on', '--how'},
+    'run-sql': {'--sql'},
+    'sort': {'--by', '--ascending', '--na_position'},
+    'index-process': {'--operation', '--name'},
+    'objective-process': {'--method', '--columns', '--n_features', '--stat', '--label'},
+    'data-tranform': {'--method', '--columns', '--dtype', '--func', '--threshold', '--window', '--degree'},
+    'data-split': {'--method', '--delimiter', '--columns', '--test_size', '--n_components'},
+    'dimension-reduction': {'--method', '--n_components', '--columns', '--label'},
+    'sample': {'--method', '--n', '--frac', '--label', '--random_state'},
+    'standardize-normalize': {'--method', '--columns'},
+    'discretization': {'--method', '--n_bins', '--columns'},
+}
+
+# 14 个传统机器学习种子键 → launcher 的 --algorithm 注册名
+ML_ALGORITHMS = {
+    'adaboost', 'bayesian', 'decision-tree', 'gbdt', 'knn', 'kmeans', 'lightgbm', 'lr',
+    'random-forest', 'random-forest-regression', 'arima', 'ar', 'lda', 'catboost',
+}
+
+# 独立规划功能键（ray/nni 分布式超参搜索与单机搜索是不同功能，占位保留）；
+# 纯键名拼写变体（hyperparam-*、kmean）是冗余入口，已删除——不减功能≠保留冗余
+RESTORED_KEYS = {'hyperparameter-search-ray', 'hyperparameter-search-nni'}
+DUPLICATE_KEYS_REMOVED = {'hyperparam-search-ray', 'hyperparam-search-nni', 'kmean'}
+
+
+def load_job_templates():
+    with open(JOB_TEMPLATE_JSON, encoding='utf-8') as f:
+        return json.load(f)
+
+
+class JobTemplateSeedsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.seeds = load_job_templates()
+
+    def assertGroupArgs(self, entry, group, expected_extra):
+        args = entry['job_template_args']
+        self.assertIn(group, args, entry['job_template_name'])
+        group_args = args[group]
+        self.assertIn('--input', group_args)
+        self.assertIn('--output', group_args)
+        self.assertEqual(expected_extra, set(group_args) - {'--input', '--output'},
+                         '%s 的专属参数不符' % entry['job_template_name'])
+
+    def test_json_total_count(self):
+        # 163（历史）+ 1（hyperparameter-search 单机搜索新键）- 3（纯键名拼写变体）＝ 161
+        self.assertEqual(len(self.seeds), 161)
+
+    def test_controlled_seed_args_schema_shapes(self):
+        """本计划写入的种子参数必须符合 core.py 的 args schema（终审 C1：曾因脚本错位把 choice/default/require 错填）"""
+        controlled = set(FEATURE_PROCESS_TYPES) | ML_ALGORITHMS | RESTORED_KEYS | {'hyperparameter-search', 'sklearn', 'model-evaluation'}
+        allowed_types = {'int', 'bool', 'str', 'text', 'enum', 'float', 'multiple', 'dict', 'list', 'file', 'json'}
+        for key in controlled:
+            self.assertIn(key, self.seeds)
+            for group, group_args in (self.seeds[key].get('job_template_args') or {}).items():
+                for arg_name, spec in group_args.items():
+                    ctx = '%s/%s/%s' % (key, group, arg_name)
+                    self.assertIn(spec['type'], allowed_types, ctx)
+                    self.assertIsInstance(spec['label'], str, ctx)
+                    self.assertTrue(spec['label'], ctx)
+                    self.assertIn(spec['require'], (0, 1), '%s require=%r' % (ctx, spec['require']))
+                    self.assertIsInstance(spec['choice'], list, '%s choice=%r' % (ctx, spec['choice']))
+                    self.assertIsInstance(spec['default'], (str, int, float, bool), '%s default=%r' % (ctx, spec['default']))
+                    if spec['type'] == 'enum':
+                        self.assertTrue(spec['choice'], ctx)
+                        self.assertEqual(spec['default'], spec['choice'][0], ctx)
+                    if spec['type'] in ('str', 'int', 'float', 'bool', 'json'):
+                        self.assertEqual(spec['choice'], [], ctx)
+
+    def test_dataset_seed_force_update_and_mope_choice(self):
+        ds = self.seeds['dataset']
+        self.assertTrue(ds['force_update'])
+        choice = ds['job_template_args']['数据集导入']['--src_type']['choice']
+        self.assertIn('魔塔', choice)
+        self.assertIn('huggingface', choice)
+
+    def test_model_download_seed_from_choices_and_force_update(self):
+        entry = self.seeds['model-download']
+        self.assertTrue(entry.get('force_update'))
+        choice = entry['job_template_args']['模型导入']['--from']['choice']
+        self.assertEqual(choice, ['模型管理', '推理服务', 'huggingface', '魔塔'])
+
+    def test_feature_process_seeds_point_to_real_operator(self):
+        for key, process_type in FEATURE_PROCESS_TYPES.items():
+            self.assertIn(key, self.seeds)
+            entry = self.seeds[key]
+            self.assertTrue(entry.get('force_update'), key)
+            self.assertEqual(entry['gitpath'], DATA_PROCESS_GITPATH, key)
+            self.assertEqual(entry['image_name'], DATA_PROCESS_IMAGE, key)
+            self.assertEqual(entry['job_template_command'], 'python3 launcher.py --process_type %s' % process_type, key)
+            self.assertNotIn('商业版', entry['job_template_describe'], key)
+            self.assertNotIn('企业版', entry['job_template_describe'], key)
+            self.assertGroupArgs(entry, '特征处理', FEATURE_PROCESS_EXTRA_ARGS[key])
+            self.assertEqual(entry['job_template_expand'].get('help_url'), DATA_PROCESS_GITPATH, key)
+
+    def test_ml_process_seeds_point_to_real_operator(self):
+        for key in ML_ALGORITHMS:
+            self.assertIn(key, self.seeds)
+            entry = self.seeds[key]
+            self.assertTrue(entry.get('force_update'), key)
+            self.assertEqual(entry['gitpath'], ML_PROCESS_GITPATH, key)
+            self.assertEqual(entry['image_name'], ML_PROCESS_IMAGE, key)
+            self.assertEqual(entry['job_template_command'], 'python3 launcher.py', key)
+            self.assertNotIn('商业版', entry['job_template_describe'], key)
+            self.assertNotIn('企业版', entry['job_template_describe'], key)
+            algorithm = key.replace('-', '_')
+            self.assertEqual(entry['job_template_args']['机器学习']['--algorithm']['choice'], [algorithm], key)
+            self.assertIn('--train_data', entry['job_template_args']['机器学习'])
+
+    def test_hyperparameter_search_seed(self):
+        entry = self.seeds['hyperparameter-search']
+        self.assertEqual(entry['job_template_old_names'], ['hyperparameter-search-ray'])
+        self.assertTrue(entry['force_update'])
+        self.assertEqual(entry['job_template_command'], 'python3 launcher.py --mode search')
+        ml_args = entry['job_template_args']['机器学习']
+        self.assertEqual(ml_args['--mode']['choice'], ['search'])
+        self.assertIn('--param_grid', ml_args)
+        self.assertNotIn('商业版', entry['job_template_describe'])
+
+    def test_restored_keys_point_to_real_operator(self):
+        for key in RESTORED_KEYS:
+            self.assertIn(key, self.seeds, '%s 应存在（独立规划功能的占位不清理）' % key)
+            entry = self.seeds[key]
+            self.assertTrue(entry.get('force_update'), key)
+            self.assertEqual(entry['gitpath'], ML_PROCESS_GITPATH, key)
+            self.assertEqual(entry['image_name'], ML_PROCESS_IMAGE, key)
+            self.assertEqual(entry['job_template_command'], 'python3 launcher.py --mode search', key)
+
+    def test_duplicate_key_variants_removed(self):
+        for key in DUPLICATE_KEYS_REMOVED:
+            self.assertNotIn(key, self.seeds, '纯键名变体 %s 属冗余入口，应删除（不减功能≠保留冗余）' % key)
+
+    def test_sklearn_and_model_evaluation_point_to_ml_process(self):
+        sklearn = self.seeds['sklearn']
+        self.assertEqual(sklearn['gitpath'], ML_PROCESS_GITPATH)
+        self.assertEqual(sklearn['image_name'], ML_PROCESS_IMAGE)
+        self.assertTrue(sklearn['force_update'])
+        evaluation = self.seeds['model-evaluation']
+        self.assertEqual(evaluation['gitpath'], ML_PROCESS_GITPATH)
+        self.assertEqual(evaluation['image_name'], ML_PROCESS_IMAGE)
+        self.assertEqual(evaluation['job_template_command'], 'python3 launcher.py --mode evaluate')
+        self.assertTrue(evaluation['force_update'])
+
+    def test_ray_sklearn_gitpath_matches_directory(self):
+        self.assertEqual(self.seeds['ray-sklearn']['gitpath'], '/job-template/job/ray_sklearn')
+
+
+class ServiceSeedsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(SERVICE_JSON, encoding='utf-8') as f:
+            cls.seeds = json.load(f)
+
+    def test_tensorboard_service_seed(self):
+        self.assertIn('tensorboard', self.seeds)
+        entry = self.seeds['tensorboard']
+        self.assertEqual(entry['image_name'], 'tensorflow/tensorflow:2.15.0')
+        self.assertEqual(entry['ports'], '6006')
+        self.assertIn('tensorboard --logdir', entry['command'])
+        self.assertEqual(len(self.seeds), 14)
+
+
+if __name__ == '__main__':
+    unittest.main()

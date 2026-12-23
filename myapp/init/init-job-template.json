@@ -2140,6 +2140,7 @@
     "force_update": true
   },
   "model-download": {
+    "force_update": true,
     "project_name": "数据导入导出",
     "image_name": "ccr.ccs.tencentyun.com/cube-studio/model_download:20250301",
     "gitpath": "/job-template/job/model_download",
@@ -2165,7 +2166,8 @@
           "choice": [
             "模型管理",
             "推理服务",
-            "huggingface"
+            "huggingface",
+            "魔塔"
           ],
           "range": "",
           "default": "模型管理",
