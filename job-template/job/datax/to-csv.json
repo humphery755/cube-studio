@@ -16,7 +16,7 @@
                     "parameter": {
                         "username": "USERNAME",
                         "password": "PASSWORD",
-                        "column": COLUMNS,
+                        "column": ["COLUMNS"],
                         "connection": [
                             {
                                 "table": [
@@ -36,7 +36,7 @@
                         "fileName": "OUTNAME",
                         "writeMode": "truncate",
                         "fileFormat":"csv",
-                        "header": COLUMNS,
+                        "header": ["COLUMNS"],
                         "dateFormat": "yyyy-MM-dd"
                     }
                 }
