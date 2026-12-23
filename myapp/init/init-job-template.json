@@ -2195,23 +2195,148 @@
     }
   },
   "label-studio": {
+    "force_update": true,
     "project_name": "数据导入导出",
     "image_name": "ccr.ccs.tencentyun.com/cube-studio/python:3.9",
     "gitpath": "/job-template/job/label-studio-import",
-    "image_describe": "标注数据导入",
+    "image_describe": "标注数据集导入导出（Label Studio 对接）",
     "job_template_name": "label-studio",
-    "job_template_describe": "标注数据导入(商业版)",
+    "job_template_describe": "标注数据集导入导出（Label Studio 对接）",
     "job_template_command": "python3 launcher.py",
-    "job_template_volume": "",
+    "job_template_volume": "/data/k8s/kubeflow/pipeline/workspace/(hostpath):/mnt/",
     "job_template_account": "",
     "job_template_env": "",
     "job_template_expand": {
       "index": 4,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/label-studio-import",
-      "enterprise": true
+      "help_url": "/job-template/job/label-studio-import"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "标注对接": {
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "模式",
+          "require": 1,
+          "choice": [
+            "import",
+            "export"
+          ],
+          "range": "",
+          "default": "import",
+          "placeholder": "",
+          "describe": "import：数据集导入 Label Studio 项目；export：标注结果导出落盘",
+          "editable": 1
+        },
+        "--label_studio_host": {
+          "type": "str",
+          "item_type": "str",
+          "label": "Label Studio 地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "http://127.0.0.1:8090",
+          "placeholder": "",
+          "describe": "Label Studio 服务地址（如 http://127.0.0.1:8090）",
+          "editable": 1
+        },
+        "--token": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API Token",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "Label Studio 账号设置里的 Access Token（Authorization: Token）",
+          "editable": 1
+        },
+        "--project_id": {
+          "type": "int",
+          "item_type": "int",
+          "label": "项目 id",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": 1,
+          "placeholder": "",
+          "describe": "Label Studio 项目 id（地址栏 /projects/<id>）",
+          "editable": 1
+        },
+        "--dataset_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "数据集文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/label-studio/tasks.csv",
+          "placeholder": "",
+          "describe": "import 用：本地数据集文件（CSV/JSONL/图片清单，/mnt 下的路径）",
+          "editable": 1
+        },
+        "--format": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "输入格式",
+          "require": 0,
+          "choice": [
+            "auto",
+            "JSON",
+            "CSV"
+          ],
+          "range": "",
+          "default": "auto",
+          "placeholder": "",
+          "describe": "import 用：auto 按扩展名判定（.jsonl/.json→JSON、.csv/.txt→CSV）",
+          "editable": 1
+        },
+        "--export_format": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "导出格式",
+          "require": 0,
+          "choice": [
+            "JSON",
+            "JSON_MIN",
+            "CSV",
+            "TSV",
+            "COCO",
+            "YOLO"
+          ],
+          "range": "",
+          "default": "JSON",
+          "placeholder": "",
+          "describe": "export 用：导出格式（以项目可用格式清单为准，不支持的格式会显式报错）",
+          "editable": 1
+        },
+        "--only_annotated": {
+          "type": "bool",
+          "item_type": "bool",
+          "label": "仅导出已标注",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": true,
+          "placeholder": "",
+          "describe": "export 用：true 仅导出已标注任务（默认）；false 含未标注任务",
+          "editable": 1
+        },
+        "--save_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "导出保存路径",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/label-studio/export/p{{project_id}}.json",
+          "placeholder": "",
+          "describe": "export 用：导出文件落盘路径（/mnt 下的路径可登记为平台数据集）",
+          "editable": 1
+        }
+      }
+    }
   },
   "dataset": {
     "project_name": "数据导入导出",

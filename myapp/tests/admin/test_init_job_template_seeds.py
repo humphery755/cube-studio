@@ -150,6 +150,24 @@ class JobTemplateSeedsTest(unittest.TestCase):
         self.assertEqual(group['--norm']['choice'], ['ortho', 'none'])
         self.assertEqual(group['--norm']['default'], 'ortho')
 
+    def test_label_studio_seed_realized(self):
+        entry = self.seeds['label-studio']
+        self.assertTrue(entry.get('force_update'))
+        self.assertEqual(entry['gitpath'], '/job-template/job/label-studio-import')
+        self.assertEqual(entry['job_template_command'], 'python3 launcher.py')
+        self.assertNotIn('商业版', entry['job_template_describe'])
+        self.assertNotIn('企业版', entry['job_template_describe'])
+        self.assertNotIn('enterprise', entry['job_template_expand'])
+        self.assertTrue(entry['job_template_volume'].startswith('/data/k8s/kubeflow'))
+        group = entry['job_template_args']['标注对接']
+        self.assertEqual(set(group), {'--mode', '--label_studio_host', '--token', '--project_id',
+                                      '--dataset_path', '--format', '--export_format',
+                                      '--only_annotated', '--save_path'})
+        self.assertEqual(group['--mode']['choice'], ['import', 'export'])
+        self.assertEqual(group['--token']['default'], '')  # 凭据不入种子
+        self.assertEqual(group['--export_format']['choice'][0], 'JSON')
+        self.assertEqual(group['--only_annotated']['type'], 'bool')
+
     def test_datax_import_seed_realized(self):
         entry = self.seeds['datax-import']
         self.assertTrue(entry.get('force_update'))
