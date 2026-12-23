@@ -2,6 +2,7 @@ from . import base
 from . import home
 from . import wechat
 from . import route
+from . import label_studio_proxy  # noqa: DOC-17 LLM 预标注代理（ML backend 三路由）
 from . import view_k8s
 from . import view_team
 from . import view_metadata
