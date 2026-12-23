@@ -2061,12 +2061,13 @@
     }
   },
   "datax-import": {
+    "force_update": true,
     "project_name": "数据导入导出",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/datax:20240501",
     "gitpath": "/job-template/job/datax",
-    "image_describe": "datax mysql postgresql 数据导入",
+    "image_describe": "datax 数据导入导出",
     "job_template_name": "datax-import",
-    "job_template_describe": "datax mysql postgresql 数据导入(商业版)",
+    "job_template_describe": "datax 数据库导出到 CSV（参数化渲染 job json，mysql/postgresql/clickhouse）",
     "job_template_command": "python start.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -2074,10 +2075,124 @@
     "job_template_expand": {
       "index": 1,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/datax",
-      "enterprise": true
+      "help_url": "/job-template/job/datax"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "数据导入": {
+        "--db_type": {
+          "type": "str",
+          "item_type": "str",
+          "label": "数据库类型",
+          "require": 1,
+          "choice": [
+            "mysql",
+            "postgresql",
+            "clickhouse"
+          ],
+          "range": "",
+          "default": "mysql",
+          "placeholder": "",
+          "describe": "源数据库类型（决定 DataX reader 与 jdbcUrl 形态）",
+          "editable": 1
+        },
+        "--host": {
+          "type": "str",
+          "item_type": "str",
+          "label": "地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "host:port，如 mysql-service.infra:3306",
+          "describe": "数据库地址（含端口）",
+          "editable": 1
+        },
+        "--database": {
+          "type": "str",
+          "item_type": "str",
+          "label": "数据库",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "库名",
+          "editable": 1
+        },
+        "--table": {
+          "type": "str",
+          "item_type": "str",
+          "label": "表名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "导出表名（与查询语句二选一）",
+          "editable": 1
+        },
+        "--query_sql": {
+          "type": "str",
+          "item_type": "str",
+          "label": "查询语句",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "select a,b from t limit 100",
+          "describe": "自定义查询（与表名二选一；提供时按 querySql 模式渲染）",
+          "editable": 1
+        },
+        "--columns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "字段名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "a,b,c",
+          "describe": "导出列（逗号分隔；查询语句模式下留空则导出文件无表头）",
+          "editable": 1
+        },
+        "--username": {
+          "type": "str",
+          "item_type": "str",
+          "label": "用户名",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "数据库用户名",
+          "editable": 1
+        },
+        "--password": {
+          "type": "str",
+          "item_type": "str",
+          "label": "密码",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "数据库密码",
+          "editable": 1
+        },
+        "--save_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "保存地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/datax-import/data-export.csv",
+          "placeholder": "",
+          "describe": "导出 CSV 保存路径",
+          "editable": 1
+        }
+      }
+    }
   },
   "label-studio": {
     "project_name": "数据导入导出",

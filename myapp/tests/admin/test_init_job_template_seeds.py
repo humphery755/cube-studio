@@ -150,6 +150,22 @@ class JobTemplateSeedsTest(unittest.TestCase):
         self.assertEqual(group['--norm']['choice'], ['ortho', 'none'])
         self.assertEqual(group['--norm']['default'], 'ortho')
 
+    def test_datax_import_seed_realized(self):
+        entry = self.seeds['datax-import']
+        self.assertTrue(entry.get('force_update'))
+        self.assertEqual(entry['image_name'], 'ccr.ccs.tencentyun.com/cube-studio/datax:20240501')
+        self.assertEqual(entry['gitpath'], '/job-template/job/datax')
+        self.assertEqual(entry['job_template_command'], 'python start.py')
+        self.assertNotIn('商业版', entry['job_template_describe'])
+        self.assertNotIn('企业版', entry['job_template_describe'])
+        self.assertNotIn('enterprise', entry['job_template_expand'])
+        group = entry['job_template_args']['数据导入']
+        self.assertEqual(set(group), {'--db_type', '--host', '--database', '--table',
+                                      '--query_sql', '--columns', '--username', '--password', '--save_path'})
+        self.assertEqual(group['--db_type']['choice'], ['mysql', 'postgresql', 'clickhouse'])
+        self.assertEqual(group['--db_type']['default'], 'mysql')
+        self.assertEqual(group['--save_path']['default'], '/mnt/{{creator}}/pipeline/example/datax-import/data-export.csv')
+
     def test_feature_process_seeds_point_to_real_operator(self):
         for key, process_type in FEATURE_PROCESS_TYPES.items():
             self.assertIn(key, self.seeds)
