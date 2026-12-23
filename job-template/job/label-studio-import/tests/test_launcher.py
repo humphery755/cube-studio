@@ -124,5 +124,66 @@ class RunImportTest(unittest.TestCase):
                 self.m.run_import(self._args())
 
 
+class RunExportTest(unittest.TestCase):
+    def setUp(self):
+        self.m = load_module()
+        self.tmp = tempfile.mkdtemp()
+        self.save_path = os.path.join(self.tmp, 'out.json')
+
+    def _args(self, **kw):
+        base = dict(label_studio_host='http://ls', token='tok', project_id=1,
+                    export_format='JSON', only_annotated='true', save_path=self.save_path)
+        base.update(kw)
+        return type('Args', (), base)()
+
+    def _formats_resp(self, names=('JSON', 'CSV')):
+        resp = mock.Mock()
+        resp.status_code = 200
+        resp.json.return_value = {'formats': [{'name': n} for n in names]}
+        return resp
+
+    def _content_resp(self, content=b'{"x": 1}'):
+        resp = mock.Mock()
+        resp.status_code = 200
+        resp.content = content
+        resp.json.return_value = {}
+        return resp
+
+    def test_export_formats_validated_then_downloaded(self):
+        with mock.patch.object(self.m.requests, 'get',
+                               side_effect=[self._formats_resp(), self._content_resp()]) as get:
+            self.m.run_export(self._args())
+        urls = [c[0][0] for c in get.call_args_list]
+        self.assertEqual(urls[0], 'http://ls/api/projects/1/export/formats')
+        self.assertIn('exportType=JSON', urls[1])
+        self.assertNotIn('download_all_tasks', urls[1])
+        with open(self.save_path, 'rb') as f:
+            self.assertEqual(f.read(), b'{"x": 1}')
+
+    def test_only_annotated_false_adds_download_all_tasks(self):
+        with mock.patch.object(self.m.requests, 'get',
+                               side_effect=[self._formats_resp(), self._content_resp()]):
+            self.m.run_export(self._args(only_annotated='false'))
+        # 校验在 side_effect 序列里拿不到 url，改经 url 断言：重建一遍抓 url
+        urls = []
+        def fake_get(url, **kw):
+            urls.append(url)
+            return self._formats_resp() if 'formats' in url else self._content_resp()
+        with mock.patch.object(self.m.requests, 'get', side_effect=fake_get):
+            self.m.run_export(self._args(only_annotated='false'))
+        self.assertIn('download_all_tasks=true', urls[-1])
+
+    def test_format_not_in_available_list_exits_nonzero(self):
+        with mock.patch.object(self.m.requests, 'get', return_value=self._formats_resp(('JSON',))):
+            with self.assertRaises(SystemExit):
+                self.m.run_export(self._args(export_format='YOLO'))
+
+    def test_empty_export_file_exits_nonzero(self):
+        with mock.patch.object(self.m.requests, 'get',
+                               side_effect=[self._formats_resp(), self._content_resp(b'')]):
+            with self.assertRaises(SystemExit):
+                self.m.run_export(self._args())
+
+
 if __name__ == '__main__':
     unittest.main()

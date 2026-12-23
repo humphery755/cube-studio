@@ -95,6 +95,45 @@ def run_import(args):
     return task_ids
 
 
+def _str2bool(value):
+    return str(value).lower() in ('true', '1', 'yes', 'y')
+
+
+def run_export(args):
+    """校验项目可用格式后导出落盘；only_annotated=false 时显式带 download_all_tasks=true。"""
+    host = args.label_studio_host.rstrip('/')
+    base = '%s/api/projects/%s' % (host, args.project_id)
+    headers = {'Authorization': 'Token %s' % args.token}
+    try:
+        resp = requests.get('%s/export/formats' % base, headers=headers, timeout=30)
+    except (requests.ConnectionError, requests.Timeout) as e:
+        _fail('Label Studio 不可达（%s）: %s' % (args.label_studio_host, e))
+    if resp.status_code // 100 != 2:
+        _http_error(resp, '查询导出格式')
+    available = [f.get('name') for f in resp.json().get('formats', [])]
+    if args.export_format not in available:
+        _fail('导出格式 %s 不在项目可用清单（可用: %s）' % (args.export_format, available))
+    export_url = '%s/export?exportType=%s' % (base, args.export_format)
+    # LS 默认只导已标注任务（download_all_tasks=False）；仅导全部时显式打开
+    if not _str2bool(args.only_annotated):
+        export_url += '&download_all_tasks=true'
+    try:
+        resp = requests.get(export_url, headers=headers, timeout=120)
+    except (requests.ConnectionError, requests.Timeout) as e:
+        _fail('Label Studio 不可达（%s）: %s' % (args.label_studio_host, e))
+    if resp.status_code // 100 != 2:
+        _http_error(resp, '导出')
+    if not resp.content:
+        _fail('导出内容为空（项目可能没有可导出的已标注任务；如需含未标注任务请置 --only_annotated false）')
+    save_dir = os.path.dirname(args.save_path)
+    if save_dir:
+        os.makedirs(save_dir, exist_ok=True)
+    with open(args.save_path, 'wb') as f:
+        f.write(resp.content)
+    print('导出成功: %s（%d 字节）' % (args.save_path, len(resp.content)))
+    return args.save_path
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser('Label Studio 标注数据导入导出')
     parser.add_argument('--mode', required=True, choices=['import', 'export'], help='模式')
@@ -110,4 +149,4 @@ if __name__ == '__main__':
     if args.mode == 'import':
         run_import(args)
     else:
-        _fail('export 模式尚未实现（Task 2）')
+        run_export(args)
