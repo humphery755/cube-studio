@@ -61,7 +61,7 @@ FEATURE_PROCESS_EXTRA_ARGS = {
     'sort': {'--by', '--ascending', '--na_position'},
     'index-process': {'--operation', '--name'},
     'objective-process': {'--method', '--columns', '--n_features', '--stat', '--label'},
-    'data-tranform': {'--method', '--columns', '--dtype', '--func', '--threshold', '--window', '--degree'},
+    'data-tranform': {'--method', '--columns', '--dtype', '--func', '--threshold', '--window', '--degree', '--dct_type', '--inverse', '--norm'},
     'data-split': {'--method', '--delimiter', '--columns', '--test_size', '--n_components'},
     'dimension-reduction': {'--method', '--n_components', '--columns', '--label'},
     'sample': {'--method', '--n', '--frac', '--label', '--random_state'},
@@ -137,6 +137,18 @@ class JobTemplateSeedsTest(unittest.TestCase):
         self.assertTrue(entry.get('force_update'))
         choice = entry['job_template_args']['模型导入']['--from']['choice']
         self.assertEqual(choice, ['模型管理', '推理服务', 'huggingface', '魔塔'])
+
+    def test_data_tranform_seed_dct_method(self):
+        entry = self.seeds['data-tranform']
+        group = entry['job_template_args']['特征处理']
+        self.assertIn('dct', group['--method']['choice'])
+        self.assertEqual(group['--dct_type']['type'], 'enum')
+        self.assertEqual(group['--dct_type']['choice'], ['2', '1', '3', '4'])
+        self.assertEqual(group['--dct_type']['default'], '2')
+        self.assertEqual(group['--inverse']['type'], 'bool')
+        self.assertEqual(group['--inverse']['default'], False)
+        self.assertEqual(group['--norm']['choice'], ['ortho', 'none'])
+        self.assertEqual(group['--norm']['default'], 'ortho')
 
     def test_feature_process_seeds_point_to_real_operator(self):
         for key, process_type in FEATURE_PROCESS_TYPES.items():

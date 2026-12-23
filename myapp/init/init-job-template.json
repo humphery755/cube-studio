@@ -1419,7 +1419,8 @@
             "dtype",
             "function",
             "ma",
-            "polynomial"
+            "polynomial",
+            "dct"
           ],
           "range": "",
           "default": "boxcox",
@@ -1497,6 +1498,50 @@
           "default": 2,
           "placeholder": "",
           "describe": "polynomial 多项式展开的阶数",
+          "editable": 1
+        },
+        "--dct_type": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "DCT变换类型",
+          "require": 0,
+          "choice": [
+            "2",
+            "1",
+            "3",
+            "4"
+          ],
+          "range": "",
+          "default": "2",
+          "placeholder": "",
+          "describe": "DCT 变换类型（scipy type 1-4），默认 2",
+          "editable": 1
+        },
+        "--inverse": {
+          "type": "bool",
+          "item_type": "bool",
+          "label": "逆变换",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": false,
+          "placeholder": "",
+          "describe": "true 时执行逆 DCT（idct），正逆同 type/norm 才可往返还原",
+          "editable": 1
+        },
+        "--norm": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "归一化模式",
+          "require": 0,
+          "choice": [
+            "ortho",
+            "none"
+          ],
+          "range": "",
+          "default": "ortho",
+          "placeholder": "",
+          "describe": "归一化模式（ortho/none），正逆一致才可往返还原",
           "editable": 1
         }
       }
