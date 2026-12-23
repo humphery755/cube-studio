@@ -145,5 +145,26 @@ class HadamardTest(unittest.TestCase):
             run_processor('hadamard_multiply', left, dfs=[left, right])
 
 
+class DataTranformDctTest(unittest.TestCase):
+    def test_data_tranform_dct_forward_roundtrip_and_types(self):
+        from scipy.fft import dct
+        df = pd.DataFrame({'v': [1.0, 2.0, 3.0, 4.0]})
+        out = run_processor('data_tranform', df, method='dct', columns='v')
+        expected = dct(df['v'], type=2, norm='ortho')
+        self.assertAlmostEqual(list(out['v'])[0], expected[0])
+        # 正逆 roundtrip 还原
+        back = run_processor('data_tranform', out, method='dct', columns='v', inverse=True)
+        for got, want in zip(back['v'], df['v']):
+            self.assertAlmostEqual(got, want)
+        # type 1-4 均可执行
+        for t in (1, 2, 3, 4):
+            run_processor('data_tranform', df, method='dct', columns='v', dct_type=t)
+
+    def test_data_tranform_dct_rejects_non_numeric(self):
+        df = pd.DataFrame({'s': ['x', 'y']})
+        with self.assertRaises(ValueError):
+            run_processor('data_tranform', df, method='dct', columns='s')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -59,6 +59,7 @@ def _args(**kwargs):
         na_position='last', operation='add_index', name='index', n_features=16,
         stat='freq', dtype=None, func=None, window=3, degree=2, delimiter=None,
         test_size=0.2, n=None, frac=None, random_state=42, n_bins=5,
+        dct_type=None, inverse=False, norm=None,
     )
     defaults.update(kwargs)
     return argparse.Namespace(**defaults)

@@ -55,6 +55,10 @@ def add_process_args(parser):
     parser.add_argument('--func', type=str, default=None)
     parser.add_argument('--window', type=int, default=None)
     parser.add_argument('--degree', type=int, default=None)
+    # dct 变换专属：type 1-4 / 正逆 / norm（正逆一致才可往返）
+    parser.add_argument('--dct_type', type=int, default=None)
+    parser.add_argument('--inverse', type=str2bool, nargs='?', const=True, default=False)
+    parser.add_argument('--norm', type=str, default=None)
     parser.add_argument('--delimiter', type=str, default=None)
     parser.add_argument('--test_size', type=float, default=None)
     parser.add_argument('--n', type=int, default=None)

@@ -1,7 +1,7 @@
 """特征变换算子：数据变换、标准化/归一化、离散化、特征组合、降维、hadamard 乘积"""
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy import fft, stats
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.feature_selection import SelectKBest, chi2
@@ -16,7 +16,7 @@ _NUMPY_FUNCTIONS = {'log': np.log, 'sqrt': np.sqrt, 'abs': np.abs, 'exp': np.exp
 
 @register('data_tranform')
 def data_tranform(args, dfs):
-    """数据变换：boxcox/binarize/dtype/function/ma/polynomial"""
+    """数据变换：boxcox/binarize/dtype/function/ma/polynomial/dct"""
     df = single_input(dfs, 'data_tranform').copy()
     method = args.method
     if not method:
@@ -59,8 +59,17 @@ def data_tranform(args, dfs):
         names = poly.get_feature_names_out(columns)
         df = pd.concat([df.drop(columns=columns).reset_index(drop=True),
                         pd.DataFrame(values, columns=names)], axis=1)
+    elif method == 'dct':
+        # DCT 变换（scipy.fft）：type 1-4，正/逆变换；norm 正逆一致才可往返还原
+        dct_type = 2 if args.dct_type is None else args.dct_type
+        if dct_type not in (1, 2, 3, 4):
+            raise ValueError('--dct_type 只支持 1-4，当前: %s' % dct_type)
+        norm = None if args.norm == 'none' else 'ortho'
+        op = fft.idct if args.inverse else fft.dct
+        for col in columns:
+            df[col] = op(df[col].astype(float), type=dct_type, norm=norm)
     else:
-        raise ValueError('--method 只支持 boxcox/binarize/dtype/function/ma/polynomial，当前: %s' % method)
+        raise ValueError('--method 只支持 boxcox/binarize/dtype/function/ma/polynomial/dct，当前: %s' % method)
     return {'output.csv': df}
 
 
