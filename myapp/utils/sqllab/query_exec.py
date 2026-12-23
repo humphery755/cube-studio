@@ -62,6 +62,16 @@ def run_query_with_ident(engine_label, engine_uri, sql, on_ident=None):
         return pd.read_sql_query(sql, conn)
 
 
+def _ch_like_escape(value):
+    """ClickHouse LIKE 模式转义：反斜杠与通配符（% _）转义 + 单引号双写。
+
+    不转义会让 % 扩大命中面（误杀同用户其他查询），尾随 \ 会吃掉拼接的
+    % 通配符导致零匹配——而 KILL QUERY WHERE 零命中不报错，构成假成功。
+    """
+    value = value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    return value.replace("'", "''")
+
+
 def kill_query(engine_label, engine_uri, task_ctx):
     """终止引擎侧查询。
 
@@ -69,7 +79,8 @@ def kill_query(engine_label, engine_uri, task_ctx):
     mysql 经 KILL QUERY <conn_id>、postgres 经 pg_cancel_backend(<pid>)（ident 从
     task_ctx['ident'] 取，缺标识抛 RuntimeError）；clickhouse 经文本匹配
     KILL QUERY WHERE user=... AND query LIKE ... AND query_start_time > ...（无需
-    ident，qsql 单引号双写转义）。成功返回 {'err_msg': '', 'kill_sql': <语句>}；
+    ident；qsql 按 LIKE 模式转义、username 等值只双写单引号；零命中返回明确
+    err_msg 而非假成功）。成功返回 {'err_msg': '', 'kill_sql': <语句>}；
     hive/presto/impala 为业务降级，返回明确文案；未知引擎抛 RuntimeError。
     """
     if engine_label not in SUPPORTED_ENGINES:
@@ -80,13 +91,19 @@ def kill_query(engine_label, engine_uri, task_ctx):
             raise RuntimeError('该任务无引擎侧查询标识，无法终止（mysql/pg 需执行期上报的连接标识）')
         kill_sql = ('KILL QUERY %s' % ident['value'] if engine_label == 'mysql'
                     else 'SELECT pg_cancel_backend(%s)' % ident['value'])
-    elif engine_label == 'clickhouse':
-        qsql = task_ctx.get('qsql', '').replace("'", "''")
+        with create_engine(engine_uri).connect() as conn:
+            conn.execute(text(kill_sql))
+        return {'err_msg': '', 'kill_sql': kill_sql}
+    if engine_label == 'clickhouse':
+        username = task_ctx.get('username', '').replace("'", "''")
         kill_sql = "KILL QUERY WHERE user='%s' AND query LIKE '%s%%' AND query_start_time > '%s'" % (
-            task_ctx.get('username', ''), qsql, task_ctx.get('start_time', ''))
-    else:
-        # hive/presto/impala：业务降级（预期内的能力边界，非系统错误、非假成功）
-        return {'err_msg': '该引擎暂不支持远程终止'}
-    with create_engine(engine_uri).connect() as conn:
-        conn.execute(text(kill_sql))
-    return {'err_msg': '', 'kill_sql': kill_sql}
+            username, _ch_like_escape(task_ctx.get('qsql', '')), task_ctx.get('start_time', ''))
+        with create_engine(engine_uri).connect() as conn:
+            result = conn.execute(text(kill_sql))
+        killed = result.scalar()
+        if killed == 0:
+            # KILL QUERY WHERE 零命中本身不报错，必须显式暴露否则是假成功
+            return {'err_msg': '未匹配到运行中的查询，任务可能已结束（kill 零命中）'}
+        return {'err_msg': '', 'kill_sql': kill_sql}
+    # hive/presto/impala：业务降级（预期内的能力边界，非系统错误、非假成功）
+    return {'err_msg': '该引擎暂不支持远程终止'}

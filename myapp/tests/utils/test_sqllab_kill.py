@@ -144,6 +144,55 @@ class KillQueryTest(unittest.TestCase):
         self.assertIn("query LIKE 'select a from t%'", sql)
         self.assertIn("query_start_time > '2026-12-23 10:00:00'", sql)
 
+    def test_clickhouse_like_escapes_special_chars(self):
+        # qsql 按 LIKE 模式转义（\ % _ + 单引号双写），防误杀（% 扩大命中面）与
+        # 零匹配假成功（尾部 \ 吃掉拼接的 % 通配符）；username 是等值匹配只双写单引号
+        res, conn = self._run('clickhouse', {'ident': None, 'qsql': 'select a%b_c from t',
+                                             'username': 'u1', 'start_time': 't'})
+        self.assertEqual(res['err_msg'], '')
+        self.assertIn(r"query LIKE 'select a\%b\_c from t%'", conn.execute.call_args_list[0][0][0].text)
+
+        res, conn = self._run('clickhouse', {'ident': None, 'qsql': 'select x from t\\',
+                                             'username': 'u1', 'start_time': 't'})
+        self.assertIn(r"query LIKE 'select x from t\\%'", conn.execute.call_args_list[0][0][0].text)
+
+        res, conn = self._run('clickhouse', {'ident': None, "qsql": "select 'a' from t",
+                                             'username': 'u1', 'start_time': 't'})
+        self.assertIn(r"query LIKE 'select ''a'' from t%'", conn.execute.call_args_list[0][0][0].text)
+
+        res, conn = self._run('clickhouse', {'ident': None, 'qsql': 's',
+                                              'username': "a'b%c", 'start_time': 't'})
+        self.assertIn(r"user='a''b%c'", conn.execute.call_args_list[0][0][0].text)
+
+    def test_clickhouse_zero_match_returns_error_not_fake_success(self):
+        # KILL QUERY WHERE 零命中不报错：必须显式 err_msg，不许 err_msg='' 的假成功
+        conn = mock.Mock()
+        result = mock.Mock()
+        result.scalar.return_value = 0
+        conn.execute.return_value = result
+        ctx = mock.MagicMock()
+        ctx.__enter__.return_value = conn
+        ce = mock.Mock()
+        ce.return_value.connect.return_value = ctx
+        with mock.patch.object(self.m, 'create_engine', ce):
+            res = self.m.kill_query('clickhouse', 'clickhouse+native://u:p@h/d',
+                                    {'ident': None, 'qsql': 'select a', 'username': 'u', 'start_time': 't'})
+        self.assertIn('未匹配', res['err_msg'])
+
+    def test_clickhouse_positive_kill_count_succeeds(self):
+        conn = mock.Mock()
+        result = mock.Mock()
+        result.scalar.return_value = 2
+        conn.execute.return_value = result
+        ctx = mock.MagicMock()
+        ctx.__enter__.return_value = conn
+        ce = mock.Mock()
+        ce.return_value.connect.return_value = ctx
+        with mock.patch.object(self.m, 'create_engine', ce):
+            res = self.m.kill_query('clickhouse', 'clickhouse+native://u:p@h/d',
+                                    {'ident': None, 'qsql': 'select a', 'username': 'u', 'start_time': 't'})
+        self.assertEqual(res['err_msg'], '')
+
     def test_mysql_without_ident_raises(self):
         with self.assertRaises(RuntimeError) as ctx:
             self._run('mysql', {'ident': None, 'qsql': 's', 'username': 'u', 'start_time': 't'})
