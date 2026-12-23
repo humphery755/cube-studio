@@ -8,7 +8,7 @@ from flask_babel import lazy_gettext as _
 import pysnooper, datetime, time, json
 from myapp.utils.celery import session_scope
 from myapp.tasks.celery_app import celery_app
-from myapp.utils.sqllab.query_exec import run_query_with_ident
+from myapp.utils.sqllab.query_exec import run_query_with_ident, kill_query
 from flask import g, request
 import traceback, requests
 from myapp.models.model_sqllab_query import Sqllab_Query
@@ -220,5 +220,42 @@ class Base_Impl():
         return {"err_msg": "", "download_url": url}
 
     def stop(self, task_id):
-        err_msg = __("暂未实现远程数据库kill操作")
-        return {"err_msg": err_msg}
+        """终止 sqllab 任务：本人或 admin；INIT 排队态直接取消，running 态经
+        引擎侧 kill；kill_query 的系统错误原样上抛（连接失败/缺标识），
+        不支持引擎的降级文案经 err_msg 返回（业务降级非假成功）。"""
+        with session_scope(nullpool=True) as dbsession:
+            q = dbsession.query(Sqllab_Query).filter(Sqllab_Query.id == int(task_id)).first()
+            if not q:
+                raise RuntimeError(__("任务异常，数据库记录不存在"))
+            # 只有创建者和管理员可以（对齐 workflow stop 先例）
+            if q.username != g.user.username and not g.user.is_admin():
+                return {"err_msg": "no permission"}
+            expand = json.loads(q.expand) if q.expand else {}
+            if q.status == 'INIT':
+                # 排队中（celery 尚未执行）：直接标终态，handle_task 执行前守卫保证不再执行
+                expand['stopped_by'] = g.user.username
+                q.expand = json.dumps(expand, ensure_ascii=False)
+                q.status = 'failure'
+                q.err_msg = '任务在排队中被用户终止'
+                q.end_time = str(datetime.datetime.now())
+                db_commit_helper(dbsession)
+                return {"err_msg": ""}
+            if q.status != 'running':
+                return {"err_msg": "任务已结束，无需终止"}
+            task_ctx = {
+                'ident': expand.get('engine_query_ident'),
+                'qsql': q.qsql,
+                'username': q.username,
+                'start_time': q.start_time,
+            }
+            # 系统错误（连接失败/引擎缺标识）直接上抛，不吞不降级
+            res = kill_query(q.engine_arg1, q.engine_arg2, task_ctx)
+            if res['err_msg']:
+                return {"err_msg": res['err_msg']}
+            expand['stopped_by'] = g.user.username
+            q.expand = json.dumps(expand, ensure_ascii=False)
+            q.status = 'failure'
+            q.err_msg = '查询被用户远程终止'
+            q.end_time = str(datetime.datetime.now())
+            db_commit_helper(dbsession)
+            return {"err_msg": ""}

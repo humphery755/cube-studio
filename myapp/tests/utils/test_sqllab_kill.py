@@ -238,5 +238,91 @@ class HandleTaskGuardTest(unittest.TestCase):
             self._cleanup(qid)
 
 
+class StopFlowTest(unittest.TestCase):
+    def tearDown(self):
+        db.session.rollback()
+
+    def _cleanup(self, qid):
+        db.session.query(Sqllab_Query).filter(Sqllab_Query.id == qid).delete()
+        db.session.commit()
+
+    def _user(self, name, admin=False):
+        # id 给整型：AuditMixinNullable 提交时把 g.user.id 写入 changed_by_fk
+        return mock.Mock(username=name, id=1, **{'is_admin.return_value': admin})
+
+    def _stop(self, qid, user):
+        from myapp.utils.sqllab.base_impl import Base_Impl
+        with app.test_request_context():
+            from flask import g
+            g.user = user
+            return Base_Impl().stop(qid)
+
+    def test_no_permission_for_stranger(self):
+        qid = create_query(status='running')
+        res = self._stop(qid, self._user('stranger'))
+        try:
+            self.assertEqual(res['err_msg'], 'no permission')
+        finally:
+            self._cleanup(qid)
+
+    def test_terminal_task_rejected(self):
+        qid = create_query(status='success')
+        res = self._stop(qid, self._user('admin', admin=True))
+        try:
+            self.assertIn('任务已结束', res['err_msg'])
+        finally:
+            self._cleanup(qid)
+
+    def test_init_task_cancelled_without_kill(self):
+        qid = create_query(status='INIT')
+        with mock.patch.object(base_impl, 'kill_query') as kk:
+            res = self._stop(qid, self._user('admin', admin=True))
+            kk.assert_not_called()
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(res['err_msg'], '')
+            self.assertEqual(q.status, 'failure')
+            self.assertIn('排队', q.err_msg)
+            self.assertEqual(json.loads(q.expand)['stopped_by'], 'admin')
+        finally:
+            self._cleanup(qid)
+
+    def test_running_mysql_task_killed(self):
+        ident = '{"engine_query_ident": {"engine": "mysql", "type": "mysql_conn_id", "value": 999}}'
+        qid = create_query(status='running', expand=ident)
+        with mock.patch.object(base_impl, 'kill_query',
+                               return_value={'err_msg': '', 'kill_sql': 'KILL QUERY 999'}) as kk:
+            res = self._stop(qid, self._user('admin', admin=True))
+            task_ctx = kk.call_args_list[0][0][2]
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(res['err_msg'], '')
+            self.assertEqual(q.status, 'failure')
+            self.assertIn('查询被用户远程终止', q.err_msg)
+            self.assertEqual(task_ctx['ident']['value'], 999)
+            self.assertEqual(task_ctx['qsql'], 'select 1 as a limit 1')
+            self.assertTrue(q.end_time)
+        finally:
+            self._cleanup(qid)
+
+    def test_running_clickhouse_killed_without_ident(self):
+        qid = create_query(status='running', engine='clickhouse', expand='{}')
+        with mock.patch.object(base_impl, 'kill_query', return_value={'err_msg': ''}) as kk:
+            self._stop(qid, self._user('admin', admin=True))
+            task_ctx = kk.call_args_list[0][0][2]
+        try:
+            self.assertIsNone(task_ctx['ident'])
+        finally:
+            self._cleanup(qid)
+
+    def test_kill_system_error_propagates(self):
+        ident = '{"engine_query_ident": {"engine": "mysql", "type": "mysql_conn_id", "value": 999}}'
+        qid = create_query(status='running', expand=ident)
+        with mock.patch.object(base_impl, 'kill_query', side_effect=RuntimeError('connection lost')):
+            with self.assertRaises(RuntimeError):
+                self._stop(qid, self._user('admin', admin=True))
+        self._cleanup(qid)
+
+
 if __name__ == '__main':
     unittest.main()
