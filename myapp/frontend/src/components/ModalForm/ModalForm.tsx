@@ -19,7 +19,8 @@ const ModalForm = (props: ModalFormProps): JSX.Element => {
 	const forceUpdate = React.useCallback(() => updateState({}), []);
 
 	useEffect(() => {
-		if (props.formData) {
+		// destroyOnClose 下 Modal 关闭时 Form 已被销毁，此时写入会落到未连接的 form 实例上
+		if (props.visible && props.formData) {
 			form.setFieldsValue(props.formData);
 		}
 	}, [props]);

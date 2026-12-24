@@ -45,7 +45,7 @@ export default function SpreadsheetView({ header, data, onExport }: SpreadsheetV
                 document.addEventListener('mousemove', move)
                 document.addEventListener('mouseup', up)
             },
-            style: { position: 'relative', cursor: 'col-resize', userSelect: 'none' },
+            style: { position: 'relative' as const, cursor: 'col-resize' as const, userSelect: 'none' as const },
         }),
     })), [header, colWidths])
 

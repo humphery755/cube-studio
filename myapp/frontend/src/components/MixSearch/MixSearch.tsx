@@ -27,6 +27,8 @@ interface IProps {
 
 const MixSearch = (props: IProps) => {
 	const [form] = Form.useForm();
+	// 声明式订阅 group 字段：key 变化时驱动 value 控件重渲染（替代 render 期读 form 实例）
+	const groupValues = Form.useWatch('group', form);
 	const [collapsed, setCollapsed]: [boolean, any] = useState(false);
 	const [typeArr, setTypeArr]: [(string | undefined)[], any] = useState([]);
 
@@ -98,13 +100,12 @@ const MixSearch = (props: IProps) => {
 
 	/**根据选择的类型，渲染input或select */
 	const handleRenderValueEl = (index: number): ReactNode => {
-		let key = form.getFieldValue(['group', index, 'key']);
+		const key = groupValues?.[index]?.key;
 		if (key) {
 			const currentItem = paramsDataMap.get(key)
 			if (currentItem?.type === 'input') {
 				return <Input
 					style={{ width: '65%' }}
-					defaultValue={currentItem.defalutValue}
 					placeholder={currentItem.placeHolder}
 					onPressEnter={() => handlePressEnter()} />
 			} else if (currentItem?.type === 'select') {

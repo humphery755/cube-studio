@@ -93,6 +93,14 @@ export default function TaskListManager(props?: IAppMenuItem) {
   const PAGE_SIZE = 20;
   const navigate = useNavigate();
   const location = useLocation();
+  // 组件卸载后（切换菜单页），仍在飞行的请求回调不应再写入 state
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
   const [dataList, setDataList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingAdd, setLoadingAdd] = useState(false);
@@ -346,6 +354,7 @@ export default function TaskListManager(props?: IAppMenuItem) {
 
     getADUGTemplateApiInfo(url)
       .then((res) => {
+        if (!isMountedRef.current) return;
         const {
           list_columns,
           label_columns,
@@ -1247,6 +1256,7 @@ export default function TaskListManager(props?: IAppMenuItem) {
         console.error(err);
       })
       .finally(() => {
+        if (!isMountedRef.current) return;
         setLoading(false);
         setLoadingAdd(false);
       });
@@ -1322,6 +1332,7 @@ export default function TaskListManager(props?: IAppMenuItem) {
       form_data,
     })
       .then((res) => {
+        if (!isMountedRef.current) return;
         const { count, data } = res.data.result;
         setDataList(data);
         setSelectedRowKeys([]);
@@ -1331,7 +1342,10 @@ export default function TaskListManager(props?: IAppMenuItem) {
       .catch((error) => {
         console.error(error);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!isMountedRef.current) return;
+        setLoading(false);
+      });
   };
 
   const fetchDataDetail = (id: string) => {
@@ -1358,6 +1372,7 @@ export default function TaskListManager(props?: IAppMenuItem) {
       })
       .catch((err) => {})
       .finally(() => {
+        if (!isMountedRef.current) return;
         setLoadingDetail(false);
       });
   };
@@ -1871,6 +1886,7 @@ export default function TaskListManager(props?: IAppMenuItem) {
                     ? opsLink.map((config) => {
                         return (
                           <Button
+                            key={config.url}
                             type="primary"
                             className="mr16"
                             onClick={() => {

@@ -362,6 +362,7 @@ const AppWrapper = (props: IProps) => {
               headerConfig.map(config => {
                 if (config.icon) {
                   return <a
+                    key={config.link}
                     href={config.link}
                     target="_blank"
                     className="mr12 d-f ac" rel="noreferrer"
@@ -370,6 +371,7 @@ const AppWrapper = (props: IProps) => {
                   </a>
                 } else if (config.pic_url) {
                   return <a
+                    key={config.link}
                     href={config.link}
                     target="_blank"
                     className="mr12 d-f ac" rel="noreferrer"
