@@ -11,6 +11,9 @@ myapp/test
 /myapp/frontend/node_modules
 /.env.local
 /.venv/
+/.venv-airflow/
+/.codegraph/
+/job-template/catboost_info/
 /myapp/frontendSrc/node_modules
 /myapp/music/node_modules
 /sdk/dist/
