@@ -1,6 +1,7 @@
 from flask_appbuilder.baseviews import expose_api
 
 from myapp.views.baseSQLA import MyappSQLAInterface as SQLAInterface
+from myapp.utils import etl_airflow_client
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 import uuid
@@ -70,7 +71,7 @@ class ETL_Task_ModelView_Base():
         }
 
     def post_list(self, items):
-        flash(__('此部分仅提供任务流编排能力，管理员自行对接调度Azkaban/Oozie/Airflow/argo等调度平台能力'), 'warning')
+        flash(__('Airflow 引擎已支持真实提交/删除（配置 AIRFLOW_HOST 启用，见 install/airflow/README.md）；Azkaban/DolphinScheduler 等引擎暂未接入'), 'warning')
         return items
 
     show_columns = ['template', 'name', 'describe', 'etl_task_id', 'created_by', 'changed_by', 'created_on',
@@ -524,6 +525,18 @@ class ETL_Pipeline_ModelView_Base():
 
 
 # 添加api
+    @expose_api(description="etl流水线运行实例（Airflow dagRuns 聚合，D8）", url="/runs/<etl_pipeline_id>", methods=["GET"])
+    def runs(self, etl_pipeline_id):
+        pipeline = db.session.query(ETL_Pipeline).filter_by(id=int(etl_pipeline_id)).first()
+        if not pipeline:
+            raise RuntimeError('etl_pipeline 不存在: %s' % etl_pipeline_id)
+        if pipeline.workflow != 'airflow':
+            # 非 airflow 引擎维持空壳语义：明确文案不放大（D8 验收③）
+            return {'err_msg': '该流水线引擎（%s）暂不支持运行实例查询' % pipeline.workflow}
+        # client 的不可达/REST 失败原样上抛（显式失败，不静默空白）
+        return {'err_msg': '', 'runs': etl_airflow_client.dag_runs(pipeline)}
+
+
 class ETL_Pipeline_ModelView_Api(ETL_Pipeline_ModelView_Base, MyappModelRestApi):
     datamodel = SQLAInterface(ETL_Pipeline)
     route_base = '/etl_pipeline_modelview/api'
@@ -546,8 +559,20 @@ class ETL_Pipeline_ModelView_Api(ETL_Pipeline_ModelView_Base, MyappModelRestApi)
         }
 
     def post_list(self, items):
-        flash(__('此部分仅提供任务流编排能力，管理员自行对接调度Azkaban/Oozie/Airflow/argo等调度平台能力'), 'warning')
+        flash(__('Airflow 引擎已支持真实提交/删除（配置 AIRFLOW_HOST 启用，见 install/airflow/README.md）；Azkaban/DolphinScheduler 等引擎暂未接入'), 'warning')
         return items
+
+    @expose_api(description="Airflow 侧 DAG 工厂拉取源：全量 airflow 引擎流水线配置", url="/airflow/configs", methods=["GET"])
+    def airflow_configs(self):
+        # 供 install/airflow/cube_studio_dag_factory.py 周期拉取生成 DAG（单向拉取，平台 DB 唯一真源）
+        pipelines = db.session.query(ETL_Pipeline).filter_by(workflow='airflow').all()
+        return jsonify([{
+            'pipeline_id': pipeline.id,
+            'pipeline_name': pipeline.name,
+            'workflow': pipeline.workflow,
+            'dag_json': pipeline.dag_json or '{}',
+            'config': pipeline.config or '{}',
+        } for pipeline in pipelines])
 
 
 appbuilder.add_api(ETL_Pipeline_ModelView_Api)
