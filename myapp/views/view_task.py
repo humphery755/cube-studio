@@ -18,6 +18,23 @@ from jinja2 import Environment, BaseLoader, DebugUndefined
 import os
 from wtforms.validators import DataRequired, Length, Regexp
 from myapp.exceptions import MyappException
+from myapp.models.model_team import Project
+
+
+def validate_project_args(task_args, job_args, org_names):
+    """project 子类型参数的存在性校验（S5）：值必须是已存在的项目组（Project.type='org' 的 name）。
+
+    可选参数留空不强制；schema 无 project 子类型恒通过；非法值显式报错（含参数名与值）。
+    """
+    for name, schema in (job_args or {}).items():
+        if not isinstance(schema, dict) or schema.get('item_type') != 'project':
+            continue
+        value = (task_args or {}).get(name, '')
+        if not isinstance(value, str):
+            raise MyappException('task 参数 %s 的值必须是项目组名（字符串），当前: %r' % (name, value))
+        if value and value not in org_names:
+            raise MyappException('task 参数 %s 的项目组不存在: %s（可选项: %s）'
+                                 % (name, value, sorted(org_names) or '无'))
 from wtforms import BooleanField, IntegerField, StringField, SelectField, FloatField, DateField, DateTimeField, SelectMultipleField
 
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, BS3PasswordFieldWidget, DatePickerWidget, DateTimePickerWidget, Select2ManyWidget, Select2Widget
@@ -220,6 +237,9 @@ class Task_ModelView_Base():
         }
         job_args = json.loads(item.job_template.args)
         item.args = json.dumps(core.validate_task_args(task_args, job_args), indent=4, ensure_ascii=False)
+        # project 子类型的参数值必须是存在的项目组（S5：控件层选择 + 后端存在性校验）
+        org_names = {row[0] for row in db.session.query(Project.name).filter_by(type='org').all()}
+        validate_project_args(json.loads(item.args), job_args, org_names)
 
         if item.volume_mount and ":" not in item.volume_mount:
             raise MyappException('volume_mount is not valid, must contain : or null')
@@ -275,6 +295,7 @@ class Task_ModelView_Base():
                 item.volume_mount = item.job_template.volume_mount
         item.resource_memory = core.check_resource_memory(item.resource_memory)
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu)
+        item.resource_gpu = core.check_resource_gpu(item.resource_gpu)
         if not item.args:
             item.args = '{}'
         self.task_args_check(item)
@@ -349,6 +370,7 @@ class Task_ModelView_Base():
 
         item.resource_memory = core.check_resource_memory(item.resource_memory, self.src_item_json.get('resource_memory', None))
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu, self.src_item_json.get('resource_cpu', None))
+        item.resource_gpu = core.check_resource_gpu(item.resource_gpu, self.src_item_json.get('resource_gpu', None))
         # item.resource_memory=core.check_resource_memory(item.resource_memory,self.src_resource_memory)
         # item.resource_cpu = core.check_resource_cpu(item.resource_cpu,self.src_resource_cpu)
 
