@@ -82,6 +82,8 @@ RESTORED_KEYS = {'hyperparameter-search-ray', 'hyperparameter-search-nni'}
 REAL_OPERATOR_KEYS = {
     'hyperparameter-search-nni': ('/job-template/job/hyperparameter-search-nni',
                                   'ccr.ccs.tencentyun.com/cube-studio/hyperparameter-search-nni:20261224'),
+    'hyperparameter-search-ray': ('/job-template/job/hyperparameter-search-ray',
+                                  'ccr.ccs.tencentyun.com/cube-studio/hyperparameter-search-ray:20261224'),
 }
 DUPLICATE_KEYS_REMOVED = {'hyperparam-search-ray', 'hyperparam-search-nni', 'kmean'}
 
