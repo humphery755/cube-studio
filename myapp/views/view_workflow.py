@@ -37,6 +37,33 @@ from .base import MyappFilter
 from flask_appbuilder import expose
 import datetime, json
 
+
+def metric_render_items(metric_content, metric_key):
+    """节点详情「任务结果」渲染项（S7）：metric 内容 → echart 项。
+
+    合法 JSON → echart（内容即 echart option 原文）；非法 JSON → 显式错误项（不静默回退示例）；
+    空内容 → []（调用方维持既有示例分支）。
+    """
+    if not metric_content:
+        return []
+    try:
+        json.loads(metric_content)
+    except (TypeError, ValueError) as e:
+        return [{
+            'groupName': '任务结果',
+            'groupContent': {
+                'value': '任务结果解析失败（%s），metric 路径: %s' % (e, metric_key),
+                'type': 'text',
+            },
+        }]
+    return [{
+        'groupName': '任务结果',
+        'groupContent': {
+            'value': metric_content,
+            'type': 'echart',
+        },
+    }]
+
 conf = app.config
 
 class Workflow_Filter(MyappFilter):
@@ -753,7 +780,7 @@ class Workflow_ModelView_Base():
             }
         ]
 
-        tip = __("提示：仅商业版支持任务结果、模型指标、数据集可视化预览")
+        tip = __("提示：模型指标、数据集可视化预览为商业版能力")
         tab7 = [
             {
                 "tabName": __("结果可视化"),
@@ -771,6 +798,8 @@ class Workflow_ModelView_Base():
                 "bottomButton": []
             },
         ]
+        # 任务结果（metric artifact）非空时渲染为 echart；空内容维持既有示例（S7）
+        tab7[0]['content'].extend(metric_render_items(metric_content, node_detail_config.get('metric_key', '')))
         if not metric_content:
             echart_demos_file = os.listdir('myapp/utils/echart/')
             for file in echart_demos_file:
