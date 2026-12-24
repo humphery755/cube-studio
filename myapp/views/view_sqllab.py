@@ -1,3 +1,4 @@
+import os
 import copy
 import traceback
 
@@ -194,6 +195,41 @@ class Sqllab_Query_View(BaseMyappView):
         res = engine_impl.download_url(qid)
         res_keys = ["err_msg", "download_url"]
         return check_process_res(res_keys, res)
+
+    # 查询结果保存为数据集（D1）
+    @expose_api(description="查询结果保存为数据集",url='/save_dataset/<task_id>', methods=(["POST"]))
+    def save_dataset(self, task_id):
+        """success 任务的结果 CSV 登记为 dataset 行（path 走 /static dataset 语义，
+        打通 explore 探索与数据集导入算子消费）。权限/状态/文件三重显式校验。"""
+        from myapp.models.model_dataset import Dataset
+        q = db.session.query(Sqllab_Query).filter(Sqllab_Query.id == int(task_id)).first()
+        if not q:
+            raise RuntimeError(__("任务异常，数据库记录不存在"))
+        if q.username != g.user.username and not g.user.is_admin():
+            return {'err_msg': 'no permission'}
+        if q.status != 'success':
+            return {'err_msg': '仅查询成功的任务可保存为数据集（当前状态: %s）' % q.status}
+        local_path = '/data/k8s/kubeflow/global/sqllab/result/%s.csv' % q.id
+        if not os.path.exists(local_path):
+            return {'err_msg': '结果文件不存在（%s），可能已被清理' % local_path}
+        req = request.get_json(silent=True) or {}
+        name = (req.get('name') or 'sqllab_%s' % q.id).strip()
+        label = (req.get('label') or name).strip()
+        if db.session.query(Dataset).filter_by(name=name).first():
+            return {'err_msg': '数据集名称「%s」已存在，请换名' % name}
+        row = Dataset(
+            name=name, label=label,
+            describe='sqllab 查询结果: %s' % (q.qsql or '')[:100],
+            version='latest', subdataset=name,
+            path='/static/global/sqllab/result/%s.csv' % q.id,
+            source_type='sqllab', source='sqllab',
+            owner='%s,*' % g.user.username,
+        )
+        row.created_by_fk = g.user.id
+        row.changed_by_fk = g.user.id
+        db.session.add(row)
+        db.session.commit()
+        return {'err_msg': '', 'dataset_id': row.id, 'message': '已保存为数据集（%s），可在数据集列表查看并探索' % name}
 
     # 终止任务（必须）
     @expose_api(description="终止sqllab任务",url='/stop/<task_id>', methods=(["GET"]))
