@@ -117,6 +117,19 @@ class TestSubmit(unittest.TestCase):
             self.assertEqual(dag_json, pipeline.dag_json)
             self.assertEqual(redirect, 'http://airflow.test:8080/tree?dag_id=cs-demo-extract')
 
+    def test_submit_body_has_no_none_logical_date(self):
+        """Airflow 2.9.3 对 logical_date:None 报 400（NoneType 不能转 PyString）——请求体禁带 None 值键。"""
+        with ConfSnapshot() as snapshot:
+            snapshot.configured()
+            pipeline = make_pipeline(nodes=TWO_NODES)
+            with mock.patch.object(client, 'requests') as m_requests:
+                m_requests.post.return_value = mock.Mock(status_code=200)
+                client.submit(pipeline)
+                body = m_requests.post.call_args.kwargs.get('json')
+                self.assertIsInstance(body, dict)
+                for key, value in body.items():
+                    self.assertIsNotNone(value, '请求体键 %s 携带 None 值' % key)
+
     def test_root_failure_raises_with_dag_id(self):
         with ConfSnapshot() as snapshot:
             snapshot.configured()

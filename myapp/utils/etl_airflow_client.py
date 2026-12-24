@@ -81,10 +81,11 @@ def submit(pipeline):
 
     for task_name in roots:
         _id = dag_id(pipeline.name, task_name)
+        # 请求体不带 logical_date：None 值键会被 Airflow 2.9.3 拒 400（省略即用当前时刻）
         response = requests.post(
             '%s/api/v1/dags/%s/dagRuns' % (host, _id),
             auth=_auth(),
-            json={'logical_date': None},
+            json={},
             timeout=TIMEOUT,
         )
         _assert_ok(response, _id, allow_404=False)

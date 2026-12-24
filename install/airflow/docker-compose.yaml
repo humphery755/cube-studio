@@ -1,0 +1,24 @@
+services:
+  airflow:
+    image: apache/airflow:2.9.3
+    container_name: cube-studio-airflow
+    command: standalone
+    ports:
+      - "8081:8080"
+    environment:
+      # 工厂拉取源：平台后端地址与登录态（configs 接口为登录态只读）
+      CUBE_STUDIO_API: http://host.docker.internal:8080
+      CUBE_STUDIO_API_USER: admin
+      CUBE_STUDIO_API_PWD: admin
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
+      # REST API 认证后端：默认 deny_all 会拒绝一切 API 调用（平台 client 走 basic auth）
+      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
+    volumes:
+      # 工厂文件 + 纯函数层进 dags 目录（README 接入步骤 1/2）
+      - ./cube_studio_dag_factory.py:/opt/airflow/dags/cube_studio_dag_factory.py:ro
+      - ./dag_spec.py:/opt/airflow/dags/dag_spec.py:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
