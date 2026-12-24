@@ -24,16 +24,21 @@ def convert(ctx):
 
 
 def load_model_from_file(path):
-    """TorchScript / 完整 nn.Module 直接加载；state_dict 显式拒绝。"""
+    """仅安全加载：TorchScript 优先，其余走 weights_only=True。
+
+    完整 nn.Module 的 pickle 反序列化可执行任意代码（RCE 面）——本算子不提供该路径，
+    请先 `torch.jit.script/save` 转 TorchScript；state_dict 需架构建模，显式拒绝。
+    """
     import torch
     try:
         return torch.jit.load(path, map_location='cpu')
     except Exception:
         pass
-    obj = torch.load(path, map_location='cpu')
+    obj = torch.load(path, map_location='cpu', weights_only=True)
     if isinstance(obj, dict):
-        raise ValueError('state_dict 输入需架构建模（--arch），首版为按需档——请提供 TorchScript 或完整 nn.Module')
-    return obj
+        raise ValueError('state_dict 输入需架构建模（--arch），首版为按需档')
+    raise ValueError('仅支持 TorchScript 或 state_dict：完整 nn.Module 请先 torch.jit.script/save 转 TorchScript'
+                     '（pickle 反序列化有代码执行风险，本算子不加载）')
 
 
 def torch_to_onnx(model, example_input, ctx):
