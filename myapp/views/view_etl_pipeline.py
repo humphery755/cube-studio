@@ -349,13 +349,21 @@ class ETL_Pipeline_ModelView_Base():
 
         params = importlib.import_module('myapp.views.view_etl_pipeline_' + pipeline.workflow)
         etl_pipeline = getattr(params, pipeline.workflow.upper() + '_ETL_PIPELINE')(pipeline)
+        jump_buttons = etl_pipeline.pipeline_jump_button()
+        if pipeline.workflow == 'airflow':
+            # D8：平台内运行实例列表入口（编排界面现有按钮渲染机制，零前端改动）
+            jump_buttons.append({
+                "name": __("运行实例"),
+                "action_url": "/etl_pipeline_modelview/api/web/runs/%s" % pipeline.id,
+                "icon_svg": '<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="200" height="200"><path d="M512 64a448 448 0 1 1 0 896 448 448 0 0 1 0-896z m0 64a384 384 0 1 0 0 768 384 384 0 0 0 0-768z m-96 128l256 192-256 192V256z" fill="#225ed2"/></svg>',
+            })
         config = {
             "id": pipeline.id,
             "name": pipeline.name,
             "label": pipeline.describe,
             "project": pipeline.project.describe,
             "pipeline_ui_config": etl_pipeline.pipeline_config_ui,
-            "pipeline_jump_button": etl_pipeline.pipeline_jump_button(),
+            "pipeline_jump_button": jump_buttons,
             "pipeline_run_button": etl_pipeline.pipeline_run_button(),
             "dag_json": back_dag_json,
             "config": json.loads(pipeline.config),
@@ -525,6 +533,55 @@ class ETL_Pipeline_ModelView_Base():
 
 
 # 添加api
+    @expose_api(description="etl流水线运行实例页面（平台内 web 视图，D8）", url="/web/runs/<etl_pipeline_id>", methods=["GET"])
+    def runs_page(self, etl_pipeline_id):
+        """平台内运行实例列表页（服务端渲染）：状态/耗时/触发时间/触发来源 + Airflow UI 外链。
+
+        Airflow 不可达/REST 失败显式错误页（不静默空白）；非 airflow 引擎显式文案。
+        """
+        pipeline = db.session.query(ETL_Pipeline).filter_by(id=int(etl_pipeline_id)).first()
+        if not pipeline:
+            raise RuntimeError('etl_pipeline 不存在: %s' % etl_pipeline_id)
+        head = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>运行实例</title>'
+                '<style>body{font-family:sans-serif;margin:24px;}table{border-collapse:collapse;width:100%%;}'
+                'th,td{border:1px solid #e0e0e0;padding:6px 10px;font-size:13px;text-align:left;}'
+                'th{background:#f5f7fa;}a{color:#225ed2;text-decoration:none;}'
+                '.ok{color:#52c41a;}.fail{color:#f5222d;}.run{color:#1890ff;}.warn{color:#fa8c16;}</style></head><body>'
+                '<h3>%s · 运行实例</h3>' % pipeline.name)
+        if pipeline.workflow != 'airflow':
+            return head + '<p>该流水线引擎（%s）暂不支持运行实例查询</p></body></html>' % pipeline.workflow
+        try:
+            runs = etl_airflow_client.dag_runs(pipeline)
+        except Exception as e:
+            return head + ('<p style="color:#f5222d">获取运行实例失败：%s</p></body></html>' % str(e)[:500])
+        if not runs:
+            return head + '<p>暂无运行记录（未提交过或运行已清理）</p></body></html>'
+        import datetime as _dt
+
+        def _fmt_dur(run):
+            try:
+                s = _dt.datetime.fromisoformat(run.get('start_date') or '')
+                e = _dt.datetime.fromisoformat(run.get('end_date') or '')
+                if run.get('end_date') is None:
+                    return '运行中'
+                return '%ds' % int((e - s).total_seconds())
+            except (ValueError, TypeError):
+                return '-'
+
+        def _state_class(state):
+            return {'success': 'ok', 'failed': 'fail', 'running': 'run'}.get(state, 'warn')
+
+        rows = []
+        for r in runs:
+            state = r.get('state') or '-'
+            rows.append('<tr><td>%s</td><td>%s</td><td class="%s">%s</td><td>%s</td><td>%s</td><td>%s</td>'
+                        '<td><a href="%s" target="_blank">Airflow UI</a></td></tr>' % (
+                            r.get('task_name') or '-', r.get('dag_id') or '-', _state_class(state), state,
+                            r.get('start_date') or '-', _fmt_dur(r),
+                            '手动' if r.get('external_trigger') else '调度', r.get('ui_url') or '#'))
+        return head + ('<table><tr><th>任务</th><th>DAG</th><th>状态</th><th>触发时间</th><th>耗时</th>'
+                       '<th>来源</th><th>操作</th></tr>%s</table></body></html>' % ''.join(rows))
+
     @expose_api(description="etl流水线运行实例（Airflow dagRuns 聚合，D8）", url="/runs/<etl_pipeline_id>", methods=["GET"])
     def runs(self, etl_pipeline_id):
         pipeline = db.session.query(ETL_Pipeline).filter_by(id=int(etl_pipeline_id)).first()
