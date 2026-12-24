@@ -98,30 +98,42 @@ class RunImportTest(unittest.TestCase):
         self.assertNotEqual(ctx.exception.code, 0)
 
     def test_401_token_invalid_message(self):
+        import contextlib, io
         resp = mock.Mock()
         resp.status_code = 401
         resp.text = 'Invalid token'
+        err = io.StringIO()
         with mock.patch.object(self.m.requests, "post", return_value=resp), \
-                mock.patch.object(self.m, 'build_tasks_from_file', return_value=[{'data': {}}]):
+                mock.patch.object(self.m, 'build_tasks_from_file', return_value=[{'data': {}}]), \
+                contextlib.redirect_stderr(err):
             with self.assertRaises(SystemExit) as ctx:
                 self.m.run_import(self._args())
         self.assertNotEqual(ctx.exception.code, 0)
+        self.assertIn('Token 无效', err.getvalue())
 
     def test_404_project_not_found_exits_nonzero(self):
+        import contextlib, io
         resp = mock.Mock()
         resp.status_code = 404
         resp.text = 'Not found'
+        err = io.StringIO()
         with mock.patch.object(self.m.requests, "post", return_value=resp), \
-                mock.patch.object(self.m, 'build_tasks_from_file', return_value=[{'data': {}}]):
+                mock.patch.object(self.m, 'build_tasks_from_file', return_value=[{'data': {}}]), \
+                contextlib.redirect_stderr(err):
             with self.assertRaises(SystemExit):
                 self.m.run_import(self._args())
+        self.assertIn('项目不存在', err.getvalue())
 
     def test_connection_error_exits_nonzero(self):
+        import contextlib, io
         import requests as _r
+        err = io.StringIO()
         with mock.patch.object(self.m.requests, "post", side_effect=_r.ConnectionError("refused")), \
-                mock.patch.object(self.m, 'build_tasks_from_file', return_value=[{'data': {}}]):
+                mock.patch.object(self.m, 'build_tasks_from_file', return_value=[{'data': {}}]), \
+                contextlib.redirect_stderr(err):
             with self.assertRaises(SystemExit):
                 self.m.run_import(self._args())
+        self.assertIn('不可达', err.getvalue())
 
 
 class RunExportTest(unittest.TestCase):

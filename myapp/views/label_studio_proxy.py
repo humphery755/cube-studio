@@ -77,6 +77,11 @@ def ls_proxy_predict(field, model_type):
     data = request.get_json(silent=True) or {}
     tasks = data.get('tasks', [])
     label_config = data.get('label_config', '')
+    # 单请求任务上限：防无上限 LLM 计费通道（裸端点可被内网任意触达）
+    if len(tasks) > 64:
+        return jsonify({'err_msg': '单次预标注任务数超过上限 64（当前 %d），请分批提交' % len(tasks)}), 400
+    # 访问审计：任务数+字段名（费用溯源）
+    logging.info('ls-proxy predict: field=%s model=%s tasks=%d', field, model_type, len(tasks))
     if not (_llm_conf()[0] and _llm_conf()[1]):
         # 配置缺失属系统错误：显式 500，不静默空应答（铁律 11）
         return jsonify({'err_msg': 'LLM 未配置（LLM_BASE_URL/LLM_API_KEY），无法预标注'}), 500
@@ -100,4 +105,5 @@ def ls_proxy_predict(field, model_type):
             logging.error('LLM 调用失败: %s', e)
             return jsonify({'err_msg': 'LLM 调用失败: %s' % e}), 502
         results.append({'model_version': 'llm-proxy', 'result': result})
-    return jsonify(results)
+    # LS ML backend 契约：响应必须是 dict 带 results（ml/models.py 拒收裸数组并静默空预测）
+    return jsonify({'results': results})

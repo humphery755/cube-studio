@@ -115,12 +115,16 @@ def scenario_proxy_predict_direct():
         resp = client.post('/proxy/labelstudio/text/llm-proxy/predict', json=body)
     assert resp.status_code == 200, '%s %s' % (resp.status_code, resp.get_data(as_text=True)[:200])
     data = resp.get_json()
-    assert isinstance(data, list) and len(data) == 1, data
-    entry = data[0]
+    # LS ML backend 契约：dict 带 results（裸数组被 LS 拒收——终审 C1 修复的回归断言）
+    assert isinstance(data, dict) and 'results' in data, data
+    assert len(data['results']) == 1, data
+    entry = data['results'][0]
     assert entry['model_version'] == 'llm-proxy' and isinstance(entry['result'], list), entry
     if entry['result']:
         item = entry['result'][0]
-        assert item['type'] == 'choices' and item['value']['choices'], item
+        assert item['type'] == 'choices', item
+        # 映射不变量：LLM 输出必被约束到候选域（与具体输出无关，可强断言）
+        assert item['value']['choices'][0] in ('正面', '负面'), item
         print('  LLM 预测: %s' % item['value']['choices'])
     else:
         print('  LLM 输出未命中候选（形态合法，result 空数组）')
