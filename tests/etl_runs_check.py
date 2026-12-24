@@ -83,19 +83,24 @@ def scenario_runs_lifecycle():
         assert exists, 'DAG %s 未在 90s 内出现（工厂拉取未生效）' % dag_id
 
         client.submit(q)
-        runs = []
-        deadline = time.time() + 60
+        # 全任务 DAG 共用同一 logical_date 触发后，下游 ExternalTaskSensor 串联执行：
+        # 等两任务都到终态且 load=success（下游串联实证，终审 #4——sensor 等同 logical_date 的上游 run）
+        terminal = {}
+        deadline = time.time() + 420  # ExternalTaskSensor 默认 poke_interval=300s，窗口须覆盖一个完整间隔
         while time.time() < deadline:
             runs = client.dag_runs(q)
-            if runs:
+            terminal = {r['task_name']: r['state'] for r in runs}
+            if len(terminal) >= 2 and set(terminal.values()) <= {'success', 'failed'}:
                 break
-            time.sleep(3)
-        assert runs, '提交后 60s 内无 dagRun 记录'
+            time.sleep(5)
+        assert 'extract' in terminal and 'load' in terminal, '任务未全部出现 dagRun: %s' % terminal
+        assert terminal['extract'] == 'success', '根任务未成功: %s' % terminal
+        assert terminal['load'] == 'success', '下游未串联成功（sensor 逻辑日期对齐失败）: %s' % terminal
         first = runs[0]
         for field in ('task_name', 'dag_id', 'state', 'start_date', 'external_trigger', 'ui_url'):
             assert field in first, '字段缺失: %s' % field
         assert first['ui_url'].startswith(HOST)
-        print('  dagRuns=%d, 首条: task=%s state=%s' % (len(runs), first['task_name'], first['state']))
+        print('  dagRuns=%d, 终态: %s' % (len(runs), terminal))
 
         # runs 端点与页面（登录态）
         from types import SimpleNamespace

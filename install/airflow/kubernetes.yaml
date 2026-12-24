@@ -1,0 +1,63 @@
+# prod：k8s 部署 Airflow（对接 cube-studio ETL 调度）
+# 用法（对齐 install/kubernetes/argo/ 的原生清单风格，不用 helm）：
+#   kubectl -n cube-studio-system create configmap cube-studio-airflow-dag-factory \
+#     --from-file=cube_studio_dag_factory.py --from-file=dag_spec.py
+#   kubectl -n cube-studio-system create secret generic cube-studio-api-auth \
+#     --from-literal=user=admin --from-literal=pwd=<平台密码>
+#   kubectl apply -f kubernetes.yaml
+# 平台地址按集群内实际 Service 名调整 CUBE_STUDIO_API（示例为 kubeflow-dashboard）。
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: airflow
+  namespace: cube-studio-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: airflow }
+  template:
+    metadata:
+      labels: { app: airflow }
+    spec:
+      containers:
+        - name: airflow
+          image: apache/airflow:2.9.3
+          command: ["standalone"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: CUBE_STUDIO_API
+              value: http://kubeflow-dashboard.cube-studio-system:8080
+            - name: CUBE_STUDIO_API_USER
+              valueFrom: { secretKeyRef: { name: cube-studio-api-auth, key: user } }
+            - name: CUBE_STUDIO_API_PWD
+              valueFrom: { secretKeyRef: { name: cube-studio-api-auth, key: pwd } }
+            - name: AIRFLOW__CORE__LOAD_EXAMPLES
+              value: "False"
+            - name: AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION
+              value: "False"
+          volumeMounts:
+            - name: dag-factory
+              mountPath: /opt/airflow/dags/cube_studio_dag_factory.py
+              subPath: cube_studio_dag_factory.py
+              readOnly: true
+            - name: dag-factory
+              mountPath: /opt/airflow/dags/dag_spec.py
+              subPath: dag_spec.py
+              readOnly: true
+      volumes:
+        - name: dag-factory
+          configMap:
+            name: cube-studio-airflow-dag-factory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: airflow
+  namespace: cube-studio-system
+spec:
+  selector: { app: airflow }
+  ports:
+    - port: 8080
+      targetPort: 8080

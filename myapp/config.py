@@ -299,6 +299,12 @@ WEBDRIVER_CONFIGURATION = {}
 
 # Send user to a link where they can report bugs
 BUG_REPORT_URL = None
+
+# ETL 调度引擎 Airflow 对接（myapp/utils/etl_airflow_client.py 消费）：空 HOST=未接入，ETL 提交按钮不渲染；
+# dev 在 .env.local 加 AIRFLOW_HOST/AIRFLOW_USER/AIRFLOW_PASSWD 即透传（run.sh load_env_file）
+AIRFLOW_HOST=''
+AIRFLOW_USER='admin'
+AIRFLOW_PASSWD=''
 # Send user to a link where they can read more about Myapp
 DOCUMENTATION_URL = None
 

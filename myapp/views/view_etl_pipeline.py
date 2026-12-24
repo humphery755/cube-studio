@@ -9,6 +9,7 @@ import pysnooper
 import urllib.parse
 from sqlalchemy.exc import InvalidRequestError
 import importlib
+import html
 import logging
 from myapp.models.model_etl_pipeline import ETL_Pipeline, ETL_Task
 from myapp.views.view_team import Project_Join_Filter
@@ -533,27 +534,38 @@ class ETL_Pipeline_ModelView_Base():
 
 
 # 添加api
+    @staticmethod
+    def _can_view_pipeline(pipeline):
+        """流水线可见性：与 list API 的项目过滤同源（admin 或项目成员）。"""
+        if g.user.is_admin():
+            return True
+        return pipeline.project.id in security_manager.get_join_projects_id(db.session)
+
     @expose_api(description="etl流水线运行实例页面（平台内 web 视图，D8）", url="/web/runs/<etl_pipeline_id>", methods=["GET"])
     def runs_page(self, etl_pipeline_id):
         """平台内运行实例列表页（服务端渲染）：状态/耗时/触发时间/触发来源 + Airflow UI 外链。
 
         Airflow 不可达/REST 失败显式错误页（不静默空白）；非 airflow 引擎显式文案。
+        全部动态值经 html.escape——pipeline 名/任务名/dag_id 是用户可控串（存储型 XSS）。
         """
         pipeline = db.session.query(ETL_Pipeline).filter_by(id=int(etl_pipeline_id)).first()
         if not pipeline:
             raise RuntimeError('etl_pipeline 不存在: %s' % etl_pipeline_id)
+        if not self._can_view_pipeline(pipeline):
+            return make_response('no perms to view pipeline %s' % etl_pipeline_id, 403)
         head = ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>运行实例</title>'
                 '<style>body{font-family:sans-serif;margin:24px;}table{border-collapse:collapse;width:100%%;}'
                 'th,td{border:1px solid #e0e0e0;padding:6px 10px;font-size:13px;text-align:left;}'
                 'th{background:#f5f7fa;}a{color:#225ed2;text-decoration:none;}'
                 '.ok{color:#52c41a;}.fail{color:#f5222d;}.run{color:#1890ff;}.warn{color:#fa8c16;}</style></head><body>'
-                '<h3>%s · 运行实例</h3>' % pipeline.name)
+                '<h3>%s · 运行实例</h3>' % html.escape(pipeline.name))
         if pipeline.workflow != 'airflow':
-            return head + '<p>该流水线引擎（%s）暂不支持运行实例查询</p></body></html>' % pipeline.workflow
+            return head + '<p>该流水线引擎（%s）暂不支持运行实例查询</p></body></html>' % html.escape(pipeline.workflow)
         try:
             runs = etl_airflow_client.dag_runs(pipeline)
         except Exception as e:
-            return head + ('<p style="color:#f5222d">获取运行实例失败：%s</p></body></html>' % str(e)[:500])
+            return head + ('<p style="color:#f5222d">获取运行实例失败：%s</p></body></html>'
+                           % html.escape(str(e)[:500]))
         if not runs:
             return head + '<p>暂无运行记录（未提交过或运行已清理）</p></body></html>'
         import datetime as _dt
@@ -576,9 +588,10 @@ class ETL_Pipeline_ModelView_Base():
             state = r.get('state') or '-'
             rows.append('<tr><td>%s</td><td>%s</td><td class="%s">%s</td><td>%s</td><td>%s</td><td>%s</td>'
                         '<td><a href="%s" target="_blank">Airflow UI</a></td></tr>' % (
-                            r.get('task_name') or '-', r.get('dag_id') or '-', _state_class(state), state,
-                            r.get('start_date') or '-', _fmt_dur(r),
-                            '手动' if r.get('external_trigger') else '调度', r.get('ui_url') or '#'))
+                            html.escape(r.get('task_name') or '-'), html.escape(r.get('dag_id') or '-'),
+                            _state_class(state), html.escape(state),
+                            html.escape(r.get('start_date') or '-'), _fmt_dur(r),
+                            '手动' if r.get('external_trigger') else '调度', html.escape(r.get('ui_url') or '#')))
         return head + ('<table><tr><th>任务</th><th>DAG</th><th>状态</th><th>触发时间</th><th>耗时</th>'
                        '<th>来源</th><th>操作</th></tr>%s</table></body></html>' % ''.join(rows))
 
@@ -587,6 +600,8 @@ class ETL_Pipeline_ModelView_Base():
         pipeline = db.session.query(ETL_Pipeline).filter_by(id=int(etl_pipeline_id)).first()
         if not pipeline:
             raise RuntimeError('etl_pipeline 不存在: %s' % etl_pipeline_id)
+        if not self._can_view_pipeline(pipeline):
+            return make_response('no perms to view pipeline %s' % etl_pipeline_id, 403)
         if pipeline.workflow != 'airflow':
             # 非 airflow 引擎维持空壳语义：明确文案不放大（D8 验收③）
             return {'err_msg': '该流水线引擎（%s）暂不支持运行实例查询' % pipeline.workflow}
@@ -621,7 +636,10 @@ class ETL_Pipeline_ModelView_Api(ETL_Pipeline_ModelView_Base, MyappModelRestApi)
 
     @expose_api(description="Airflow 侧 DAG 工厂拉取源：全量 airflow 引擎流水线配置", url="/airflow/configs", methods=["GET"])
     def airflow_configs(self):
-        # 供 install/airflow/cube_studio_dag_factory.py 周期拉取生成 DAG（单向拉取，平台 DB 唯一真源）
+        # 供 install/airflow/cube_studio_dag_factory.py 周期拉取生成 DAG（单向拉取，平台 DB 唯一真源）；
+        # 返回体含全量 shell 命令与编排配置——admin 专用（工厂以平台 admin 账号登录），其他用户 403
+        if not g.user.is_admin():
+            return make_response('airflow configs is admin-only', 403)
         pipelines = db.session.query(ETL_Pipeline).filter_by(workflow='airflow').all()
         return jsonify([{
             'pipeline_id': pipeline.id,

@@ -2,16 +2,17 @@ import pysnooper
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp import app, appbuilder, db
+from myapp.utils import etl_airflow_client as airflow_client
 
 conf = app.config
 
 
-# todo： airflow的运行，删除，日志查询
 class AIRFLOW_ETL_PIPELINE():
+    # 提交/删除经 REST 客户端真实对接（配置 AIRFLOW_HOST 后生效）；DAG 结构由 Airflow 侧工厂文件拉取平台 /airflow/configs 生成
 
-    def __init__(self, pipeline, host='http://airflow.oa.com'):
+    def __init__(self, pipeline, host=None):
         self.pipeline = pipeline
-        self.host = host
+        self.host = host or (conf.get('AIRFLOW_HOST') or '').strip().rstrip('/')
 
     # todo: 想要支持的模板列表
     all_template = {
@@ -961,6 +962,9 @@ select * from other_db::other_table partition(p_${YYYYMMDD}) t;
 
     # @property
     def pipeline_run_button(self):
+        # AIRFLOW_HOST 未配置=Airflow 后端不存在，不渲染提交按钮（防假成功入口）
+        if not self.host:
+            return []
         button = [
             {
                 "name": __("提交"),
@@ -971,15 +975,10 @@ select * from other_db::other_table partition(p_${YYYYMMDD}) t;
         # print(button)
         return button
 
-    # todo 任务流编排 运行按钮触发函数
-    # @pysnooper.snoop(watch_explode=())
     def submit_pipeline(self):
-        # todo 检查任务是否存在，提交创建新的任务或修改旧任务，或者删除任务
-        # todo 保存到调度平台，并发起远程调度
-        return "", self.host + "/code?dag_id=%s" % self.pipeline.name
+        # 触发根 DAG 首跑（DAG 结构由 Airflow 侧工厂拉取生成）；返回 (dag_json, redirect) 供调用方落库与跳转
+        return airflow_client.submit(self.pipeline)
 
-    # todo: 删除前先把下面的task删除了
-    # @pysnooper.snoop()
     def delete_pipeline(self):
-        # 删除远程上下游关系和远程任务
-        pass
+        # 逐任务删除远程 DAG（404=已删；失败上抛以中断本地删除，避免半删态）
+        airflow_client.delete(self.pipeline)

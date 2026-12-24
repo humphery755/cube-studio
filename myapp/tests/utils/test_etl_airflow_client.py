@@ -99,7 +99,9 @@ class TestSubmit(unittest.TestCase):
             finally:
                 os.environ.update(env_backup)
 
-    def test_triggers_each_root_dag_and_returns_redirect(self):
+    def test_triggers_every_task_dag_with_same_logical_date(self):
+        """提交=立即运行整条流水线：全部任务 DAG 各触发一次 dagRun 且 logical_date 相同
+        （下游 ExternalTaskSensor 默认等同 logical_date 串联；只触发根则下游永不跑——终审 #4）。"""
         with ConfSnapshot() as snapshot:
             snapshot.configured()
             pipeline = make_pipeline(nodes=TWO_NODES)
@@ -107,13 +109,14 @@ class TestSubmit(unittest.TestCase):
                 m_requests.post.return_value = mock.Mock(status_code=200)
                 dag_json, redirect = client.submit(pipeline)
 
-            # 只对根节点触发 dagRun（非根节点由 sensor 串联）
-            m_requests.post.assert_called_once_with(
+            calls = m_requests.post.call_args_list
+            self.assertEqual([c.args[0] for c in calls], [
                 'http://airflow.test:8080/api/v1/dags/cs-demo-extract/dagRuns',
-                auth=('admin', 'secret'),
-                json=mock.ANY,
-                timeout=mock.ANY,
-            )
+                'http://airflow.test:8080/api/v1/dags/cs-demo-load/dagRuns',
+            ])
+            dates = [c.kwargs['json'].get('logical_date') for c in calls]
+            self.assertTrue(dates[0], 'logical_date 须为合法非空时刻')
+            self.assertEqual(dates[0], dates[1], '全部 DAG 须共用同一 logical_date 供 sensor 对齐')
             self.assertEqual(dag_json, pipeline.dag_json)
             self.assertEqual(redirect, 'http://airflow.test:8080/tree?dag_id=cs-demo-extract')
 

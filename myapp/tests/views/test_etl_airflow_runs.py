@@ -72,6 +72,55 @@ class RunsEndpointTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 view_etl_pipeline.ETL_Pipeline_ModelView_Api().runs(999999)
 
+    def test_runs_denied_for_non_member(self):
+        """跨项目：非 admin 且非项目成员读运行实例 → 403（不泄露编排信息）。"""
+        qid = self._create('airflow')
+        with app.test_request_context():
+            from flask import g
+            g.user = SimpleNamespace(username='stranger', id=1, is_admin=lambda: False)
+            with mock.patch.object(view_etl_pipeline.security_manager,
+                                   'get_join_projects_id', return_value=[]):
+                with mock.patch.object(view_etl_pipeline.etl_airflow_client, 'dag_runs') as m:
+                    resp = view_etl_pipeline.ETL_Pipeline_ModelView_Api().runs(qid)
+        self.assertEqual(resp.status_code, 403)
+        m.assert_not_called()
+
+    def test_runs_allowed_for_project_member(self):
+        """项目成员可读（权限不过度收紧）。"""
+        qid = self._create('airflow')
+        fake = [{'task_name': 't', 'dag_id': 'cs-x-t', 'state': 'success'}]
+        with app.test_request_context():
+            from flask import g
+            g.user = SimpleNamespace(username='member', id=1, is_admin=lambda: False)
+            project_id = db.session.query(ETL_Pipeline.project_id).filter_by(id=qid).scalar()
+            with mock.patch.object(view_etl_pipeline.security_manager,
+                                   'get_join_projects_id', return_value=[project_id]):
+                with mock.patch.object(view_etl_pipeline.etl_airflow_client, 'dag_runs', return_value=fake):
+                    res = view_etl_pipeline.ETL_Pipeline_ModelView_Api().runs(qid)
+        import json as _json
+        data = _json.loads(res.get_data(as_text=True)) if hasattr(res, 'get_data') else res
+        self.assertEqual(data['err_msg'], '')
+        self.assertEqual(data['runs'], fake)
+
+
+class AirflowConfigsAuthTest(unittest.TestCase):
+    def test_airflow_configs_requires_admin(self):
+        """工厂拉取源含全量 shell 命令：非 admin 一律 403（跨项目泄露封堵）。"""
+        with app.test_request_context():
+            from flask import g
+            g.user = SimpleNamespace(username='stranger', id=1, is_admin=lambda: False)
+            resp = view_etl_pipeline.ETL_Pipeline_ModelView_Api().airflow_configs()
+        self.assertEqual(resp.status_code, 403)
+
+    def test_airflow_configs_admin_gets_list(self):
+        with app.test_request_context():
+            from flask import g
+            g.user = SimpleNamespace(username='admin', id=1, is_admin=lambda: True)
+            resp = view_etl_pipeline.ETL_Pipeline_ModelView_Api().airflow_configs()
+        import json as _json
+        data = _json.loads(resp.get_data(as_text=True))
+        self.assertIsInstance(data, list)
+
 
 class RunsPageTest(unittest.TestCase):
     def _create(self, workflow):
@@ -96,6 +145,50 @@ class RunsPageTest(unittest.TestCase):
         with app.test_request_context():
             g.user = SimpleNamespace(username='admin', id=1, is_admin=lambda: True)
             return view_etl_pipeline.ETL_Pipeline_ModelView_Api().runs_page(qid)
+
+    def _page_html(self, page):
+        return page if isinstance(page, str) else page.get_data(as_text=True)
+
+    def test_runs_page_escapes_malicious_pipeline_and_task_names(self):
+        """存储型 XSS：pipeline 名/任务名/dag_id 是用户可控串，服务端渲染必须转义。"""
+        project = db.session.query(Project).first()
+        evil = 'd8-runs-page-<script>alert("name")</script>'
+        q = ETL_Pipeline(name=evil, describe='d8', project_id=project.id,
+                         workflow='airflow', dag_json='{}', config='{}', expand='[]')
+        db.session.add(q)
+        db.session.commit()
+        fake = [{'task_name': '<img src=x onerror=alert("task")>', 'dag_id': 'cs-<b>evil</b>',
+                 'state': '<i>state</i>', 'start_date': '2026-12-24T01:00:00+00:00',
+                 'end_date': '2026-12-24T01:01:00+00:00', 'external_trigger': True,
+                 'ui_url': 'http://af/"><script>alert("url")</script>'}]
+        with mock.patch.object(view_etl_pipeline.etl_airflow_client, 'dag_runs', return_value=fake):
+            html = self._page_html(self._get_page(q.id))
+        self.assertNotIn('<script>alert', html)
+        self.assertNotIn('<img src=x', html)
+        self.assertNotIn('<b>evil</b>', html)
+        self.assertNotIn('<i>state</i>', html)
+        self.assertIn('&lt;script&gt;', html)
+        self.assertIn('&lt;img src=x', html)
+
+    def test_runs_page_error_message_escaped(self):
+        """错误页 str(e) 含用户可控 dag_id，同样不得注入。"""
+        qid = self._create('airflow')
+        with mock.patch.object(view_etl_pipeline.etl_airflow_client, 'dag_runs',
+                               side_effect=RuntimeError('失败：dag=cs-<script>alert(1)</script>')):
+            html = self._page_html(self._get_page(qid))
+        self.assertNotIn('<script>alert(1)</script>', html)
+        self.assertIn('&lt;script&gt;', html)
+
+    def test_runs_page_denied_for_non_member(self):
+        """跨项目：非 admin 且非项目成员打开运行实例页 → 403。"""
+        qid = self._create('airflow')
+        from flask import g
+        with app.test_request_context():
+            g.user = SimpleNamespace(username='stranger', id=1, is_admin=lambda: False)
+            with mock.patch.object(view_etl_pipeline.security_manager,
+                                   'get_join_projects_id', return_value=[]):
+                resp = view_etl_pipeline.ETL_Pipeline_ModelView_Api().runs_page(qid)
+        self.assertEqual(resp.status_code, 403)
 
     def test_runs_page_renders_dag_runs_rows(self):
         qid = self._create('airflow')

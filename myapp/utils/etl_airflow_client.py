@@ -3,12 +3,14 @@
 
 被 myapp/views/view_etl_pipeline_airflow.py 调用（该文件贴 1000 行上限，REST 逻辑外置于此）。
 对接 Airflow 2.x Stable REST API v1：
-- 提交：对 dag_json 的每个根任务触发一次 dagRun（DAG 结构由 Airflow 侧工厂文件拉取 /airflow/configs 生成，不在本模块）
+- 提交：对 dag_json 全部任务各触发一次 dagRun，共用同一 logical_date——下游 ExternalTaskSensor
+  默认等「同 logical_date 的外部 run」，只触发根任务则下游（尤其 schedule=None 的）永远不会跑
 - 删除：对 dag_json 全部任务逐个 DELETE DAG（404=远程已删，业务降级继续）
 dag_json 节点结构与 visionPlus 保存产物同构：节点 key=任务名，字段 task_id/task-config/upstream。
 """
 import json
 import os
+from datetime import datetime, timezone
 
 import requests
 
@@ -69,28 +71,32 @@ def _assert_ok(response, dag_id, allow_404):
 
 
 def submit(pipeline):
-    """提交：触发每个根 DAG 的 dagRun。
+    """提交：立即运行整条流水线——全部任务 DAG 各触发一次 dagRun，共用同一 logical_date。
 
-    返回 (dag_json_str, redirect_url)——dag_json 原样回传供调用方落库（既有语义），
-    redirect 指向首个根 DAG 的 Airflow 树视图。任一根触发失败即抛出（快速失败，不吞）。
+    同一 logical_date 是下游 ExternalTaskSensor 默认串联语义的前提（sensor 等「同 logical_date
+    的外部 run」）；只触发根任务时，schedule=None 的下游 DAG 无人触发永不运行（终审 #4）。
+    返回 (dag_json_str, redirect_url)——redirect 指向首个根 DAG 的 Airflow 树视图。
+    任一触发失败即抛出（快速失败，不吞）。
     """
     host = require_airflow()
-    roots = root_task_names(pipeline)
-    if not roots:
+    nodes = _dag_nodes(pipeline)
+    if not nodes:
         raise RuntimeError('etl_pipeline %s 的 dag_json 无任务节点，无可提交内容' % pipeline.name)
 
-    for task_name in roots:
+    logical_date = datetime.now(timezone.utc).isoformat()
+    for task_name in nodes:
         _id = dag_id(pipeline.name, task_name)
-        # 请求体不带 logical_date：None 值键会被 Airflow 2.9.3 拒 400（省略即用当前时刻）
         response = requests.post(
             '%s/api/v1/dags/%s/dagRuns' % (host, _id),
             auth=_auth(),
-            json={},
+            json={'logical_date': logical_date},
             timeout=TIMEOUT,
         )
         _assert_ok(response, _id, allow_404=False)
 
-    redirect = '%s/tree?dag_id=%s' % (host, dag_id(pipeline.name, roots[0]))
+    roots = root_task_names(pipeline)
+    first = (roots or list(nodes))[0]
+    redirect = '%s/tree?dag_id=%s' % (host, dag_id(pipeline.name, first))
     return pipeline.dag_json, redirect
 
 
