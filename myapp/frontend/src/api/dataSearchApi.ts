@@ -56,6 +56,18 @@ export const getIdexTaskResult = (id: string): Promise<AxiosResponse<{
     return axios.get(`/idex/result/${id}`)
 }
 
+export const saveIndxTaskDataset = (id: string, body: {
+    name?: string
+    label?: string
+    describe?: string
+}): Promise<AxiosResponse<{
+    err_msg: string
+    dataset_id?: number
+    message?: string
+}>> => {
+    return axios.post(`/idex/save_dataset/${id}`, body)
+}
+
 export const stopIndxTask = (id: string): Promise<AxiosResponse<{
     err_msg: string
     result: Array<Array<string | number>>

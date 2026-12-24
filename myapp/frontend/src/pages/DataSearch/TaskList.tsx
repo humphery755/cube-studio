@@ -1,7 +1,9 @@
-import { CaretRightOutlined, CloseCircleOutlined, CloseOutlined, DeleteOutlined, DownloadOutlined, LoadingOutlined, QuestionCircleOutlined, RedoOutlined, StopOutlined } from '@ant-design/icons';
-import { Button, Col, Collapse, message, Modal, Row, Select, Spin, Steps, Tooltip } from 'antd'
+import { CaretRightOutlined, CloseCircleOutlined, CloseOutlined, DeleteOutlined, DownloadOutlined, LoadingOutlined, QuestionCircleOutlined, RedoOutlined, SaveOutlined, StopOutlined } from '@ant-design/icons';
+import { Button, Col, Collapse, Input, message, Modal, Row, Segmented, Select, Spin, Steps, Tooltip } from 'antd'
 import React, { useRef, useState } from 'react'
 import TableBox from '../../components/TableBox/TableBox';
+import SpreadsheetView from './SpreadsheetView';
+import { saveIndxTaskDataset } from '../../api/dataSearchApi';
 import { TTaskStep, IEditorTaskItem, TTaskStatus } from './interface'
 import './DataSearch.less';
 import { getIdexTaskDownloadUrl, getIdexTaskResult, stopIndxTask } from '../../api/dataSearchApi';
@@ -39,6 +41,8 @@ const statusIconMap = (status: TTaskStatus) => {
 export default function TaskList(props: IProps) {
     const [visibleDownload, setVisibleDownload] = useState(false)
     const [visibleResult, setVisibleResult] = useState(false)
+    // D1：结果视图切换（表格/电子表格）
+    const [resultView, setResultView] = useState('表格')
     // const [dataConfig, setDataConfig] = useState<any>([])
     // const [dataResult, setDataResult] = useState<Record<string, any>[]>([])
     const [loadingResult, setLoadingResult] = useState(true)
@@ -345,14 +349,64 @@ export default function TaskList(props: IProps) {
                                                             handleResultData(result)
                                                             const handleData = handleResultData(result)
                                                             // setDataResult(handleData)
+                                                            // D1：结果视图切换（表格/电子表格）+ 保存为数据集
+                                                            const header = result[0] || []
+                                                            const sheetData = result.slice(1)
+                                                            const openSaveModal = () => {
+                                                                let saveName = `sqllab_${item.reqId}`
+                                                                let saveDescribe = ''
+                                                                Modal.confirm({
+                                                                    title: '保存为数据集',
+                                                                    icon: <SaveOutlined />,
+                                                                    content: (
+                                                                        <div>
+                                                                            <Input defaultValue={saveName} placeholder="数据集英文名" onChange={(e) => { saveName = e.target.value }} style={{ marginBottom: 8 }} />
+                                                                            <Input.TextArea rows={2} placeholder="描述（可选）" onChange={(e) => { saveDescribe = e.target.value }} />
+                                                                        </div>
+                                                                    ),
+                                                                    okText: '保存',
+                                                                    cancelText: '取消',
+                                                                    onOk() {
+                                                                        return saveIndxTaskDataset(item.reqId, { name: saveName, describe: saveDescribe }).then((sres) => {
+                                                                            if (sres.data.err_msg) {
+                                                                                message.error(sres.data.err_msg)
+                                                                                return Promise.reject(sres.data.err_msg)
+                                                                            }
+                                                                            message.success(sres.data.message || '已保存为数据集')
+                                                                        }).catch((err: any) => {
+                                                                            if (err && err.response) {
+                                                                                message.error('保存失败：' + ((err.response.data && err.response.data.err_msg) || err.response.status))
+                                                                            }
+                                                                            return Promise.reject(err)
+                                                                        })
+                                                                    },
+                                                                })
+                                                            }
+                                                            const resultToolbar = (
+                                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                                                                    <Segmented size="small" options={['表格', '电子表格']} value={resultView} onChange={(v) => {
+                                                                        setResultView(String(v))
+                                                                    }} />
+                                                                    <Button size="small" icon={<SaveOutlined />} onClick={openSaveModal}>{'保存为数据集'}</Button>
+                                                                </div>
+                                                            )
                                                             Modal.info({
                                                                 title: '结果查看',
+                                                                width: 880,
                                                                 content: (
                                                                     <div>
-                                                                        {/* {(result || [])?.map(item => {
-                                                                            return <div>{item}</div>
-                                                                        })} */}
-                                                                        <TableBox
+                                                                        {resultToolbar}
+                                                                        {resultView === '电子表格' ? (
+                                                                            <SpreadsheetView
+                                                                                header={header}
+                                                                                data={sheetData}
+                                                                                onExport={() => {
+                                                                                    getIdexTaskDownloadUrl(item.reqId, ',').then((dres) => {
+                                                                                        if (dres.data.download_url) window.open(dres.data.download_url, 'bank')
+                                                                                    })
+                                                                                }}
+                                                                            />
+                                                                        ) : <TableBox
 
                                                                             size={"small"}
                                                                             loading={false}
@@ -364,7 +418,7 @@ export default function TaskList(props: IProps) {
                                                                             pagination={false}
                                                                             dataSource={handleData.data}
                                                                             scroll={{ x: 'auto' }}
-                                                                        />
+                                                                        />}
                                                                     </div>
                                                                 ),
                                                                 onOk() { },
