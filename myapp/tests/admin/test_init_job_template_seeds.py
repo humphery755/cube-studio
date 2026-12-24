@@ -78,6 +78,11 @@ ML_ALGORITHMS = {
 # 独立规划功能键（ray/nni 分布式超参搜索与单机搜索是不同功能，占位保留）；
 # 纯键名拼写变体（hyperparam-*、kmean）是冗余入口，已删除——不减功能≠保留冗余
 RESTORED_KEYS = {'hyperparameter-search-ray', 'hyperparameter-search-nni'}
+# S3 落地后指向真实算子的键（其余恢复键仍借 ml-process 单机版占位）
+REAL_OPERATOR_KEYS = {
+    'hyperparameter-search-nni': ('/job-template/job/hyperparameter-search-nni',
+                                  'ccr.ccs.tencentyun.com/cube-studio/hyperparameter-search-nni:20261224'),
+}
 DUPLICATE_KEYS_REMOVED = {'hyperparam-search-ray', 'hyperparam-search-nni', 'kmean'}
 
 
@@ -226,9 +231,15 @@ class JobTemplateSeedsTest(unittest.TestCase):
             self.assertIn(key, self.seeds, '%s 应存在（独立规划功能的占位不清理）' % key)
             entry = self.seeds[key]
             self.assertTrue(entry.get('force_update'), key)
-            self.assertEqual(entry['gitpath'], ML_PROCESS_GITPATH, key)
-            self.assertEqual(entry['image_name'], ML_PROCESS_IMAGE, key)
-            self.assertEqual(entry['job_template_command'], 'python3 launcher.py --mode search', key)
+            if key in REAL_OPERATOR_KEYS:
+                gitpath, image = REAL_OPERATOR_KEYS[key]
+                self.assertEqual(entry['gitpath'], gitpath, key)
+                self.assertEqual(entry['image_name'], image, key)
+                self.assertEqual(entry['job_template_command'], 'python3 launcher.py', key)
+            else:
+                self.assertEqual(entry['gitpath'], ML_PROCESS_GITPATH, key)
+                self.assertEqual(entry['image_name'], ML_PROCESS_IMAGE, key)
+                self.assertEqual(entry['job_template_command'], 'python3 launcher.py --mode search', key)
 
     def test_duplicate_key_variants_removed(self):
         for key in DUPLICATE_KEYS_REMOVED:

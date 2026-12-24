@@ -10051,7 +10051,7 @@
           "editable": 1
         },
         "--objective_type": {
-          "type": "str",
+          "type": "enum",
           "item_type": "str",
           "label": "目标方向",
           "require": 0,
