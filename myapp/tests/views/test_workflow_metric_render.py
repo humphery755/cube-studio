@@ -13,6 +13,22 @@ from phase1_env import ensure_mysql_service
 ensure_mysql_service()
 
 from myapp.views.view_workflow import metric_render_items
+from myapp.views.view_workflow import node_port_url
+
+
+class NodePortUrlTest(unittest.TestCase):
+    """S4 节点访问入口：hostIP + 首个 hostPort；未调度/未开端口显式文案不造假 URL。"""
+
+    def test_url_composed_from_host_ip_and_port(self):
+        ports = [{'containerPort': 41234, 'hostPort': 41234}, {'containerPort': 41235, 'hostPort': 41235}]
+        self.assertEqual(node_port_url('10.0.0.5', ports), 'http://10.0.0.5:41234')
+
+    def test_no_ports_means_disabled(self):
+        self.assertEqual(node_port_url('10.0.0.5', []), '未开启端口')
+
+    def test_no_host_ip_means_unscheduled(self):
+        self.assertEqual(node_port_url('', [{'hostPort': 41234}]), '未调度')
+        self.assertEqual(node_port_url(None, [{'hostPort': 41234}]), '未调度')
 
 
 class MetricRenderItemsTest(unittest.TestCase):

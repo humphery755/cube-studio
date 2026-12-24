@@ -64,6 +64,15 @@ def metric_render_items(metric_content, metric_key):
         },
     }]
 
+
+def node_port_url(host_ip, ports):
+    """HostNetwork 节点的访问入口（S4）：hostIP + 首个 hostPort；未调度/未开端口显式文案。"""
+    if not ports:
+        return '未开启端口'
+    if not host_ip:
+        return '未调度'
+    return 'http://%s:%s' % (host_ip, ports[0].get('hostPort'))
+
 conf = app.config
 
 class Workflow_Filter(MyappFilter):
@@ -479,6 +488,8 @@ class Workflow_ModelView_Base():
                             "s3_key": s3_key,
                             "metric_key": metric_key,
                             "output_key":output_key,
+                            "port_url": node_port_url(status_more['nodes'][child].get('hostIP'),
+                                                      nodes_spec[task_name].get('container', {}).get('ports', [])),
                             "retry": retry,
                             "resource_cpu": str(nodes_spec[task_name].get('container', {}).get("resources", {}).get("requests", {}).get("cpu", '0')),
                             "resource_memory": str(nodes_spec[task_name].get('container', {}).get("resources", {}).get("requests", {}).get("memory", '0')),
@@ -714,6 +725,7 @@ class Workflow_ModelView_Base():
                                 "pod name": node_detail_config['pod'],
                                 "log path": node_detail_config['s3_key'],
                                 "metric path": node_detail_config['metric_key'],
+                                "port url": node_detail_config['port_url'],
                                 "retry": node_detail_config['retry'],
                                 "node selector": node_detail_config['node_selector'],
                                 "resource cpu": node_detail_config['resource_cpu'],

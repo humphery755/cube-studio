@@ -8,6 +8,7 @@ from myapp.views.baseSQLA import MyappSQLAInterface as SQLAInterface
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 import uuid
+import hashlib
 import logging
 import urllib.parse
 from sqlalchemy.exc import InvalidRequestError
@@ -71,6 +72,22 @@ def build_output_artifacts(outputs_json, task_name):
             raise ValueError('task %s 的 outputs 声明 artifact %s 的路径非法: %r' % (task_name, name, path))
         artifacts.append({'name': name, 'path': path.strip()})
     return artifacts
+
+
+def alloc_host_ports(workflow_name, task_name, taken):
+    """HostNetwork 节点的 hostPort 分配（S4）：哈希基 + 冲突显式报错。
+
+    基址与取位对齐 view_task.run_pod 先例：40000 + 2*(sha256 % 1000)，取 get_not_black_port 第 2/3 个。
+    同流水线内端口重叠 → RuntimeError（不静默共用，由用户调整任务布局）。
+    """
+    seed = '%s-%s' % (workflow_name, task_name)
+    base = 40000 + 2 * (int(hashlib.sha256(seed.encode('utf-8')).hexdigest(), 16) % 1000)
+    candidates = core.get_not_black_port(base)
+    p1, p2 = candidates[1], candidates[2]
+    clash = {p1, p2} & set(taken or ())
+    if clash:
+        raise RuntimeError('端口分配冲突: 节点 %s 的端口 %s 与同流水线已分配端口重叠' % (seed, sorted(clash)))
+    return p1, p2
 import pysnooper
 from kubernetes import client
 from .base import MyappFilter,json_response
@@ -152,6 +169,8 @@ def make_workflow_yaml(pipeline,workflow_label,hubsecret_list,dag_templates,cont
 # 转化为worfklow的yaml
 # @pysnooper.snoop()
 def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
+    # 同流水线内 HostNetwork 节点的已分配端口登记（S4：碰撞显式报错不静默共用）
+    allocated_host_ports = set()
     dag_json = pipeline.fix_dag_json(dbsession)
     pipeline.dag_json=dag_json
     dbsession.commit()
@@ -223,6 +242,13 @@ def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
         task = all_tasks[task_name]
         ops_args = []
         task_args = json.loads(task.args)
+        # HostNetwork（帕斯卡键，对齐 view_task 先例）：true 时分配 hostPort 并注入 PORT1/PORT2（S4）
+        host_network = bool(json.loads(task.job_template.expand or '{}').get('HostNetwork', False))
+        host_ports = []
+        if host_network:
+            p1, p2 = alloc_host_ports(pipeline.name, task.name, allocated_host_ports)
+            allocated_host_ports.update((p1, p2))
+            host_ports = [{'containerPort': p1, 'hostPort': p1}, {'containerPort': p2, 'hostPort': p2}]
         for task_attr_name in task_args:
             # 布尔型只添加参数名
             if type(task_args[task_attr_name]) == bool:
@@ -421,7 +447,7 @@ def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
             },
             "container": {
                 "name": task.name + "-" + uuid.uuid4().hex[:4],
-                "ports": [],
+                "ports": host_ports,
 
                 "command": command,
                 "args": arguments,
@@ -479,6 +505,9 @@ def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
         }
 
         # 统一添加一些固定环境变量，比如hostip，podip等
+        if host_network:
+            task_template['container']['env'].append({"name": "PORT1", "value": str(host_ports[0]['hostPort'])})
+            task_template['container']['env'].append({"name": "PORT2", "value": str(host_ports[1]['hostPort'])})
         task_template['container']['env'].append({
             "name":"K8S_NODE_NAME",
             "valueFrom":{
