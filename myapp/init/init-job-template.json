@@ -5540,12 +5540,12 @@
   },
   "model-convert": {
     "project_name": "模型处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/model-convert:20261224",
     "gitpath": "/job-template/job/model_convert",
     "image_describe": "模型转换",
     "job_template_name": "model-convert",
-    "job_template_describe": "模型转换(商业版)",
-    "job_template_command": "python3 transformer2onnx.py",
+    "job_template_describe": "PyTorch/YOLO → ONNX(基线) → INT8量化/OpenVINO/TensorRT；单 backend 失败不影响其它，有失败退出码 2；NCNN/MNN/TFLite/RKNN/lib 为按需档（未构建，显式失败）",
+    "job_template_command": "python3 start.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -5554,7 +5554,192 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/model_convert"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "模型转换": {
+        "--model_type": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入模型类型",
+          "require": 1,
+          "choice": [
+            "torch",
+            "yolo"
+          ],
+          "range": "",
+          "default": "torch",
+          "placeholder": "",
+          "describe": "yolo 走 ultralytics export；torch 走 TorchScript/nn.Module 导出",
+          "editable": 1
+        },
+        "--model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "待转换模型",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/model-convert/resnet18.pth",
+          "placeholder": "",
+          "describe": ".pt/.pth 文件路径",
+          "editable": 1
+        },
+        "--export_model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "导出 ONNX 路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/model-convert/export/export.onnx",
+          "placeholder": "",
+          "describe": "其它产物落同目录同前缀",
+          "editable": 1
+        },
+        "--export_format": {
+          "type": "str",
+          "item_type": "str",
+          "label": "导出格式",
+          "require": 1,
+          "choice": [
+            "onnx",
+            "openvino",
+            "ncnn",
+            "mnn",
+            "tflite",
+            "rknn",
+            "engine",
+            "lib"
+          ],
+          "range": "",
+          "default": "onnx",
+          "placeholder": "",
+          "describe": "逗号分隔；onnx 自动包含；ncnn/mnn/tflite/rknn/lib 为按需档（显式失败）",
+          "editable": 1
+        },
+        "--arch": {
+          "type": "str",
+          "item_type": "str",
+          "label": "torch 架构",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "留空自动推断；state_dict 输入必填（首版按需档）",
+          "editable": 1
+        },
+        "--input_name": {
+          "type": "str",
+          "item_type": "str",
+          "label": "ONNX 输入名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "none",
+          "placeholder": "",
+          "describe": "逗号分隔，none 自动推断",
+          "editable": 1
+        },
+        "--output_name": {
+          "type": "str",
+          "item_type": "str",
+          "label": "ONNX 输出名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "none",
+          "placeholder": "",
+          "describe": "逗号分隔，none 自动推断",
+          "editable": 1
+        },
+        "--do_quantize": {
+          "type": "str",
+          "item_type": "str",
+          "label": "INT8 动态量化",
+          "require": 0,
+          "choice": [
+            "false",
+            "true"
+          ],
+          "range": "",
+          "default": "false",
+          "placeholder": "",
+          "describe": "true/false，生成 BASE-int8.onnx",
+          "editable": 1
+        },
+        "--onnx2engine": {
+          "type": "str",
+          "item_type": "str",
+          "label": "TensorRT engine",
+          "require": 0,
+          "choice": [
+            "false",
+            "true"
+          ],
+          "range": "",
+          "default": "false",
+          "placeholder": "",
+          "describe": "true/false，需 GPU；等价把 engine 加入导出格式",
+          "editable": 1
+        },
+        "--rknn_target_platform": {
+          "type": "str",
+          "item_type": "str",
+          "label": "rknn 平台",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "rk3588",
+          "placeholder": "",
+          "describe": "按需档：rk3566/rk3568/rk3588/rk3399pro/rv1103/rv1106",
+          "editable": 1
+        },
+        "--lib_target": {
+          "type": "str",
+          "item_type": "str",
+          "label": "lib 目标",
+          "require": 0,
+          "choice": [
+            "linux",
+            "windows",
+            "both"
+          ],
+          "range": "",
+          "default": "linux",
+          "placeholder": "",
+          "describe": "按需档：linux/windows/both",
+          "editable": 1
+        },
+        "--lib_precision": {
+          "type": "str",
+          "item_type": "str",
+          "label": "lib 精度",
+          "require": 0,
+          "choice": [
+            "fp32",
+            "fp16"
+          ],
+          "range": "",
+          "default": "fp32",
+          "placeholder": "",
+          "describe": "按需档：fp32/fp16",
+          "editable": 1
+        },
+        "--lib_name": {
+          "type": "str",
+          "item_type": "str",
+          "label": "lib 库名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "model_inference",
+          "placeholder": "",
+          "describe": "按需档：输出库基础名",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "model-register": {
     "project_name": "模型服务化",
