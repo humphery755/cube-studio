@@ -72,7 +72,7 @@ class SaveDatasetTest(unittest.TestCase):
         self.dataset_ids.append(res['dataset_id'])
         row = db.session.query(Dataset).filter_by(id=res['dataset_id']).first()
         db.session.rollback()
-        self.assertEqual(row.path, '/static/global/sqllab/result/%s.csv' % qid)
+        self.assertEqual(row.path, '/data/k8s/kubeflow/global/sqllab/result/%s.csv' % qid)
         self.assertEqual(row.name, 'sqllab_%s' % qid)
         self.assertIn('select 1', row.describe)
         self.assertEqual(row.source_type, 'sqllab')

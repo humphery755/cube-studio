@@ -221,7 +221,7 @@ class Sqllab_Query_View(BaseMyappView):
             name=name, label=label,
             describe='sqllab 查询结果: %s' % (q.qsql or '')[:100],
             version='latest', subdataset=name,
-            path='/static/global/sqllab/result/%s.csv' % q.id,
+            path='/data/k8s/kubeflow/global/sqllab/result/%s.csv' % q.id,
             source_type='sqllab', source='sqllab',
             owner='%s,*' % g.user.username,
         )
