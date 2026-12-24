@@ -503,16 +503,16 @@ class CeleryConfig(object):
             'task': 'task.delete_old_data',   # 定时删除旧数据
             'schedule': crontab(minute='1', hour='1'),
         },
-        # 'task_delete_notebook': {
-        #     'task': 'task.delete_notebook',  # 定时停止notebook
-        #     # 'schedule': 10.0,
-        #     'schedule': crontab(minute='1', hour='4'),
-        # },
-        # 'task_push_workspace_size': {
-        #     'task': 'task.push_workspace_size',   # 定时推送用户文件大小
-        #     # 'schedule': 10.0,
-        #     'schedule': crontab(minute='10', hour='10'),
-        # },
+        'task_delete_notebook': {
+            'task': 'task.delete_notebook',  # 定时停止notebook
+            # 'schedule': 10.0,
+            'schedule': crontab(minute='1', hour='4'),
+        },
+        'task_push_workspace_size': {
+            'task': 'task.push_workspace_size',   # 定时推送用户文件大小
+            # 'schedule': 10.0,
+            'schedule': crontab(minute='10', hour='10'),
+        },
         'task_check_pipeline_run':{
             'task':"task.check_pipeline_run",   # 定时检查pipeline的运行时长
             'schedule': crontab(minute='10', hour='11'),
@@ -526,10 +526,10 @@ class CeleryConfig(object):
             'task': 'task.watch_gpu',   # 定时推送gpu的使用情况
             'schedule': crontab(minute='10',hour='8-23/2'),
         },
-        # 'task_adjust_node_resource': {
-        #     'task': 'task.adjust_node_resource',  # 定时在多项目组间进行资源均衡
-        #     'schedule': crontab(minute='*/10'),
-        # },
+        'task_adjust_node_resource': {
+            'task': 'task.adjust_node_resource',  # 定时在多项目组间进行资源均衡
+            'schedule': crontab(minute='*/10'),
+        },
         'task_watch_pod_utilization': {
             'task': 'task.watch_pod_utilization',   # 定时推送低负载利用率的pod
             'schedule': crontab(minute='10',hour='11'),
