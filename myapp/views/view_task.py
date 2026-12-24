@@ -308,6 +308,7 @@ class Task_ModelView_Base():
                 item.volume_mount = item.job_template.volume_mount
         item.resource_memory = core.check_resource_memory(item.resource_memory)
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu)
+        item.resource_gpu = core.check_resource_gpu(item.resource_gpu)
         if not item.args:
             item.args = '{}'
         self.task_args_check(item)
@@ -382,6 +383,7 @@ class Task_ModelView_Base():
 
         item.resource_memory = core.check_resource_memory(item.resource_memory, self.src_item_json.get('resource_memory', None))
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu, self.src_item_json.get('resource_cpu', None))
+        item.resource_gpu = core.check_resource_gpu(item.resource_gpu, self.src_item_json.get('resource_gpu', None))
         # item.resource_memory=core.check_resource_memory(item.resource_memory,self.src_resource_memory)
         # item.resource_cpu = core.check_resource_cpu(item.resource_cpu,self.src_resource_cpu)
 

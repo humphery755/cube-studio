@@ -546,11 +546,18 @@ BUG_REPORT_URL = 'https://github.com/data-infra/cube-studio/issues/new'
 GIT_URL = 'https://github.com/data-infra/cube-studio/tree/main'
 AI_ASSISTANT_URL=''
 
+# ETL 调度引擎 Airflow 对接（myapp/utils/etl_airflow_client.py 消费）：空 HOST=未接入，ETL 提交按钮不渲染；
+# dev 在 .env.local 加 AIRFLOW_HOST/AIRFLOW_USER/AIRFLOW_PASSWD 即透传（run.sh load_env_file）
+AIRFLOW_HOST=''
+AIRFLOW_USER='admin'
+AIRFLOW_PASSWD=''
+
 ROBOT_PERMISSION_ROLES=[]   # 角色黑名单
 
 FAB_API_MAX_PAGE_SIZE=2000    # 最大翻页数目，不设置的话就会是20
 MAX_TASK_CPU=50  # 最大任务cpu申请值
 MAX_TASK_MEM=100  # 最大任务内存申请值
+MAX_TASK_GPU=8  # 平台单任务 GPU 申请上限，非 admin 超限自动收敛（消费方 utils/core.py check_resource_gpu）
 ENABLE_TASK_APPROVE=False   # 是否启动任务申请授权，需要重写推送通知，由推送通知进行对接授权接口
 
 CELERY_CONFIG = CeleryConfig

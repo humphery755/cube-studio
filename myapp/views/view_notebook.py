@@ -202,6 +202,7 @@ class Notebook_ModelView_Base():
 
         item.resource_memory=core.check_resource_memory(item.resource_memory,self.src_item_json.get('resource_memory',None))
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu,self.src_item_json.get('resource_cpu',None))
+        item.resource_gpu = core.check_resource_gpu(item.resource_gpu,self.src_item_json.get('resource_gpu',None))
         if not item.namespace:
             item.namespace = item.project.notebook_namespace
 

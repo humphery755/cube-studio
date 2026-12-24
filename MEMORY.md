@@ -50,4 +50,25 @@
 - **sqllab 引擎依赖**：venv 已装 presto-python-client（PyHive presto dialect 需要）与 clickhouse-sqlalchemy（`clickhouse+native` 方言）；requirements.txt 已同步。无这些包时 create_engine 报 NoSuchModuleError 属预期。
 - **db.session 读并发提交的坑**：应用代码经独立 session（如 celery `session_scope(nullpool=True)`）提交后，`db.session` 若已开启快照事务（如读过对象属性）会读到旧值；测试/脚本需先 `db.session.rollback()` 再读。
 - **Redis MISCONF 对 chat 的影响**：chat() 末尾的历史上下文 `cache.set` 仍是上游的 try/except print（吞错）——成功的对话在 Redis 故障时会得到无历史续聊而非报错；是否改为快速失败留待裁决（见会话最终报告）。
-- **测试入口**：单测 `.venv/bin/python myapp/test_*.py`（chat_prompt 需先 `source .env.local`）；算子 `cd job-template && PYTHONPATH=job/<名字> ../.venv/bin/python -m unittest discover -s job/<名字>/tests`；三档集成 `bash -c 'set -a; source .env.local; set +a; .venv/bin/python tests/phase1_{dataset,sqllab,chat}_check.py'`。
+- **测试入口**：单测 `.venv/bin/python myapp/tests/<域>/test_*.py`（chat_prompt 需先 `source .env.local`；全域收集 `PYTHONPATH=. .venv/bin/python -m unittest discover -s myapp/tests/<域> -t myapp/tests/<域>`）；算子 `cd job-template && PYTHONPATH=job/<名字> ../.venv/bin/python -m unittest discover -s job/<名字>/tests`；三档集成 `bash -c 'set -a; source .env.local; set +a; .venv/bin/python tests/phase1_{dataset,sqllab,chat}_check.py'`。
+- **run_sh_test 两个前提**：不要 source .env.local 跑（「缺 MYSQL_USER 时报错」用例要求环境无该变量）；宿主机正跑真实 dev server 时 dev 用例会撞 3001/3002——已用 free_port 隔离（run.sh 三端口 env 优先可覆盖）。
+
+## ETL × Airflow 真实对接（2026-12-16，用户裁决 Airflow 路线，工作树未提交）
+
+- **架构**：一个 ETL_Task = 一个 Airflow DAG（任务级 crontab/selfDepend 语义只能在 DAG 级承载）；DAG 结构由 Airflow 侧**工厂文件**拉取平台 `/etl_pipeline_modelview/api/airflow/configs` 生成（单向拉取，配置唯一真源在平台 DB，无文件同步基础设施）。设计/计划：`docs/superpowers/{specs,plans}/2026-12-16-etl-airflow-integration*`。
+- **新文件**：`myapp/utils/etl_airflow_client.py`（REST 客户端，submit/delete/jump 真实化）、`install/airflow/{dag_spec.py,cube_studio_dag_factory.py,docker-compose.yaml,kubernetes.yaml,README.md}`；测试 4 个 19 用例全绿（client 12/engine 6/configs 2/factory 5）。
+- **AIRFLOW_HOST 空时 ETL 提交按钮不渲染**（`view_etl_pipeline_airflow.py` run_button 判空）——无后端不提供假入口；配置后（dev 加 .env.local，run.sh load_env_file 全量透传零改动）按钮出现。
+- **dolphinscheduler/azkaban 两引擎仍是空壳**（submit 返回假链接、delete pass）——用户裁决 Airflow 先行，两者维持现状不放大，落地验证后评估同模式补齐或裁撤。
+- **工厂容错边界**：平台不可达时工厂产出空集不抛（Airflow 侧组件对外的业务降级，防平台宕机连坐 Airflow 解析）——与平台自身快速失败铁律分属两个组件，边界记在设计 §3.4。
+- **未验证项**：Airflow 运行时交互（dagRun 真实触发/DAG 消失）需 `docker compose up -d` 起真集群走查（README 三步接入）；本机未起，契约层全部 mock 验证。
+- `view_etl_pipeline_airflow.py` 984 行（贴 1000 上限），后续改它优先外置逻辑到 utils（本批 etl_airflow_client 即此模式）。
+
+## ETL × Airflow 集成验收补完（2026-12-24，D8 终验）
+
+- **standalone down/up 密码漂移**：`docker compose down && up -d` 重建会重新生成 `/opt/airflow/standalone_admin_password.txt`，`.env.local` 旧值立即 403（GET 也 403，易误判权限）——比对密码文件与 .env.local 是否一致再查别的。
+- **sqlite 锁可静默打死 scheduler**：standalone 初始化期多进程争 sqlite 锁会把 scheduler 打死（`database is locked` → shutdown），webserver 仍 200 响应——**就绪判据必须查进程表有 `airflow scheduler`，不能只 curl webserver**。初始化完成后重启争用窗口小得多。
+- **单测 discover 跑法**：`bash -c 'set -a; source .env.local; set +a; PYTHONPATH=. .venv/bin/python -m unittest discover -s myapp/tests/utils -t myapp/tests/utils'`——`-t` 指向目录本身（模块裸名，测试头部的 ensure_mysql_service 先于 myapp 包 init 执行）；从仓库根 `-t .` 会在 ensure 前 import myapp 包导致 URI 空崩。test_sqllab_kill.py 直跑静默 exit 0（已知现象）也必须走 discover。
+- **DAG 工厂只调度 shell 算子**：`task-config.command` 是 Airflow 侧唯一执行体（BashOperator 直跑）；模板算子（cos导入hdfs/SQL/pyspark 等平台算子）无 command 不生成 DAG——假执行零容忍判据，勿"补全"。
+- **Airflow 2.9.3 dagRuns POST 请求体禁带 None 值键**：`{'logical_date': None}` 报 400（NoneType 不能转 PyString）——省略键即用当前时刻。
+- **ETL 提交=全任务 DAG 同一 logical_date 触发**（终审 #4 修复）：ExternalTaskSensor 默认等「同 logical_date 的外部 run」，只触发根则 schedule=None 的下游永不跑。手动提交与 crontab 调度并存时下游会被双触发（已记档的取舍）。
+- **服务端渲染页动态值必须 html.escape**（runs_page 教训）：pipeline 名/任务名/dag_id 都是用户可控串，`%` 拼 HTML 即存储型 XSS；FAB API csrf_exempt + browser cookie 使其可带会话调任意接口。
