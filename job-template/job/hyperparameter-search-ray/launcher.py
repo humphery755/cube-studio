@@ -7,6 +7,7 @@ trial：拼 `cd {workdir} && {command}` + 逐超参 `--{key} {value}` → 执行
 """
 import argparse
 import json
+import math
 import os
 import random
 import shlex
@@ -71,6 +72,17 @@ def parse_params(raw, tune):
     return space
 
 
+def _sanitize(obj):
+    """递归把非有限数值（nan/inf）转 None——json.dump 默认会写 NaN/Infinity，前端 JSON.parse 拒收。"""
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    if isinstance(obj, dict):
+        return {k: _sanitize(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize(v) for v in obj]
+    return obj
+
+
 def build_trial_argv(command, config):
     """训练命令 argv（shlex.split）+ 本 trial 采样到的每个超参逐个追加为 --key value。
 
@@ -114,6 +126,8 @@ def write_outputs(analysis, ctx):
         raise ValueError('Ray Tune 无结果（results_df 为空），不产出空 CSV')
     df.to_csv(ctx.result_save_path, index=False)
 
+    if df[ctx.metric].isna().all():
+        raise ValueError('metric 列全为 NaN，无有效结果可选最佳')
     best_row = df.loc[df[ctx.metric].idxmax()] if ctx.mode == 'max' else df.loc[df[ctx.metric].idxmin()]
     best = {
         'config': {c[len('config/'):]: best_row[c] for c in df.columns if c.startswith('config/')},
@@ -123,7 +137,7 @@ def write_outputs(analysis, ctx):
             else ctx.result_save_path)
     best_path = '%s_best.json' % stem
     with open(best_path, 'w', encoding='utf-8') as f:
-        json.dump(best, f, ensure_ascii=False, indent=2, default=str)
+        json.dump(_sanitize(best), f, ensure_ascii=False, indent=2, default=str, allow_nan=False)
 
     option = {
         'metric_type': 'echart-parallel',
@@ -132,7 +146,7 @@ def write_outputs(analysis, ctx):
         'series': [{'type': 'parallel', 'data': df.values.tolist()}],
     }
     with open(ctx.metric_path, 'w', encoding='utf-8') as f:
-        json.dump(option, f, ensure_ascii=False, indent=2, default=str)
+        json.dump(_sanitize(option), f, ensure_ascii=False, indent=2, default=str, allow_nan=False)
     return best_path
 
 

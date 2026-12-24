@@ -67,6 +67,15 @@ class CollectResultsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'FINAL'):
             launcher.collect_results(db, self.tmp, os.path.join(self.tmp, 'm.json'))
 
+    def test_nan_metric_sanitized(self):
+        db = os.path.join(self.tmp, 'nni.sqlite')
+        _make_db(db, [({'lr': 0.001}, {'acc': float('nan')})])
+        metric_path = os.path.join(self.tmp, 'metric.json')
+        launcher.collect_results(db, self.tmp, metric_path)
+        raw = open(metric_path, encoding='utf-8').read()
+        self.assertNotIn('NaN', raw)
+        json.loads(raw, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+
     def test_missing_db_raises(self):
         with self.assertRaisesRegex(ValueError, '不存在'):
             launcher.collect_results(os.path.join(self.tmp, 'nope.sqlite'), self.tmp,

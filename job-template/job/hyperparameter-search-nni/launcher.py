@@ -8,12 +8,24 @@ sqlite 汇总 nni-result.csv + /metric.json（平台 S7 渲染平行坐标图）
 import argparse
 import csv
 import json
+import math
 import os
 import sqlite3
 import subprocess
 import sys
 
 NNI_DEFAULT_DB = '/root/nni-experiments/_latest/db/nni.sqlite'
+
+
+def _sanitize(obj):
+    """递归把非有限数值（nan/inf）转 None——json.dump 默认会写 NaN/Infinity，前端 JSON.parse 拒收。"""
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    if isinstance(obj, dict):
+        return {k: _sanitize(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize(v) for v in obj]
+    return obj
 
 
 def _gpu_number(env):
@@ -121,7 +133,7 @@ def collect_results(db_path, workdir, metric_path='/metric.json'):
         'series': [{'type': 'parallel', 'data': [[row.get(k, '') for k in fieldnames] for row in rows]}],
     }
     with open(metric_path, 'w', encoding='utf-8') as f:
-        json.dump(option, f, ensure_ascii=False, indent=2)
+        json.dump(_sanitize(option), f, ensure_ascii=False, indent=2, allow_nan=False)
     return len(rows)
 
 

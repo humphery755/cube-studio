@@ -144,6 +144,22 @@ class OutputsTest(unittest.TestCase):
         self.assertEqual(option['metric_type'], 'echart-parallel')
         self.assertEqual(option['file_path'], ctx.result_save_path)
 
+    def test_nan_values_sanitized_in_outputs(self):
+        import pandas as pd
+        df = pd.DataFrame([{'config/max_depth': 3, 'test_auc': float('nan')},
+                           {'config/max_depth': 5, 'test_auc': 0.9}])
+        ctx = self._ctx()
+        launcher.write_outputs(SimpleNamespace(results_df=df), ctx)
+        for path in (ctx.metric_path, os.path.join(self.tmp, 'automl_result_best.json')):
+            raw = open(path, encoding='utf-8').read()
+            self.assertNotIn('NaN', raw, path)
+
+    def test_all_nan_metric_raises(self):
+        import pandas as pd
+        df = pd.DataFrame([{'config/max_depth': 3, 'test_auc': float('nan')}])
+        with self.assertRaisesRegex(ValueError, 'NaN'):
+            launcher.write_outputs(SimpleNamespace(results_df=df), self._ctx())
+
     def test_empty_results_raise(self):
         import pandas as pd
         with self.assertRaisesRegex(ValueError, '结果'):
