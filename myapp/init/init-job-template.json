@@ -6631,14 +6631,14 @@
   },
   "vision-quality-assessment": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-quality-assessment",
-    "job_template_describe": "图片质量评估(商业版)",
+    "job_template_describe": "图片质量评估：基础指标(分辨率/亮度/清晰度/对比度/过曝欠曝/熵/RGB均值/边缘密度)+近似重复+全参考PSNR/SSIM；按需档 BRISQUE/NIQE/LPIPS/CLIP 未随首版镜像构建",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python image-data-check.py",
+    "job_template_command": "python3 image-data-check.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6647,18 +6647,82 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "质量评估": {
+        "--images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "待评估图片目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/images",
+          "placeholder": "",
+          "describe": "递归扫描；空目录显式报错",
+          "editable": 1
+        },
+        "--reference": {
+          "type": "str",
+          "item_type": "str",
+          "label": "参考图",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "给出后计算全参考 PSNR/SSIM",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/image-quality-check",
+          "placeholder": "",
+          "describe": "产出 quality_report.json / quality_metrics.csv / plots/",
+          "editable": 1
+        },
+        "--hash-dup": {
+          "type": "str",
+          "item_type": "str",
+          "label": "近似重复检测",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "false",
+          "placeholder": "",
+          "describe": "true/false（aHash 汉明距离≤5 分组）",
+          "editable": 1
+        },
+        "--plots": {
+          "type": "str",
+          "item_type": "str",
+          "label": "生成图表",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（每指标直方图+箱线图）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-blur": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-blur",
-    "job_template_describe": "图片去噪声(商业版)",
+    "job_template_describe": "图片高斯模糊（高斯核直径 px）",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type blur",
+    "job_template_command": "python3 launcher.py --deal_type blur",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6667,18 +6731,70 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "5",
+          "placeholder": "",
+          "describe": "高斯核直径 px",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-resize": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-resize",
-    "job_template_describe": "图片缩放(商业版)",
+    "job_template_describe": "图片缩放（目标短边（保持比例）或 WxH 精确尺寸；kwarg keep_ratio=true 时按框内等比）",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type resize",
+    "job_template_command": "python3 launcher.py --deal_type resize",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6687,18 +6803,70 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "640",
+          "placeholder": "",
+          "describe": "目标短边（保持比例）或 WxH 精确尺寸；kwarg keep_ratio=true 时按框内等比",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-normalize": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-normalize",
-    "job_template_describe": "图片标准化(商业版)",
+    "job_template_describe": "像素归一（值域拉伸目标上限（固定 255）；kwarg per_channel=true/false）",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type normalize",
+    "job_template_command": "python3 launcher.py --deal_type normalize",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6707,18 +6875,70 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "255",
+          "placeholder": "",
+          "describe": "值域拉伸目标上限（固定 255）；kwarg per_channel=true/false",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-cropping": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-cropping",
-    "job_template_describe": "图片裁剪(商业版)",
+    "job_template_describe": "图片裁剪（WxH 或比例(0-1]；kwarg anchor=center/random）",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type cropping",
+    "job_template_command": "python3 launcher.py --deal_type cropping",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6727,18 +6947,70 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "0.5",
+          "placeholder": "",
+          "describe": "WxH 或比例(0-1]；kwarg anchor=center/random",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-equalize": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-equalize",
-    "job_template_describe": "图片均衡化，增强对比度(商业版)",
+    "job_template_describe": "直方图均衡（无一级参数）",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type equalize",
+    "job_template_command": "python3 launcher.py --deal_type equalize",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6747,18 +7019,70 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "无一级参数",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-cvtcolor": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-cvtcolor",
-    "job_template_describe": "图片的空间转换(商业版)",
+    "job_template_describe": "色彩空间转换（目标空间 gray/rgb/hsv（bgr 无图像容器，显式报错））",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type cvtcolor",
+    "job_template_command": "python3 launcher.py --deal_type cvtcolor",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6767,18 +7091,70 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "gray",
+          "placeholder": "",
+          "describe": "目标空间 gray/rgb/hsv（bgr 无图像容器，显式报错）",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-image-augmentation": {
     "project_name": "图像处理",
-    "image_name": "python:3.9",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261224",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-augmentation",
-    "job_template_describe": "图片变换，图像增强(商业版)",
+    "job_template_describe": "图片增强（flip/rotate/brightness；kwarg direction/degree/factor）",
     "job_template_version": "Release",
     "job_template_workdir": "",
-    "job_template_command": "python launcher.py --deal_type augmentation",
+    "job_template_command": "python3 launcher.py --deal_type augmentation",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6787,7 +7163,59 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/vision-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "图像处理": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入图像目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/coco_data_sample/images/train2014/",
+          "placeholder": "",
+          "describe": "递归扫描图像（jpg/png/bmp/webp）；空目录显式报错",
+          "editable": 1
+        },
+        "--save_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vision-process/processed/",
+          "placeholder": "",
+          "describe": "输出目录，保持输入相对目录结构",
+          "editable": 1
+        },
+        "--deal_arg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "一级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "flip",
+          "placeholder": "",
+          "describe": "flip/rotate/brightness；kwarg direction/degree/factor",
+          "editable": 1
+        },
+        "--deal_kwarg": {
+          "type": "str",
+          "item_type": "str",
+          "label": "二级参数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "k=v,k=v 形态（各 deal_type 支持的键见 README 参数表）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "audio-augment": {
     "project_name": "音频处理",
