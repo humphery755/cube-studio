@@ -42,9 +42,9 @@ VENV_DIR="$ROOT_DIR/.venv"
 DEV_PYTHON_VERSION=3.11
 DEV_RUNTIME_DIR="${TMPDIR:-/tmp}/cubestudio-dev"
 BACKEND_PORT="${BACKEND_PORT:-8080}"
-FRONTEND_DEV_PORT=3000
-VISION_DEV_PORT=3001
-VISION_PLUS_DEV_PORT=3002
+FRONTEND_DEV_PORT="${FRONTEND_DEV_PORT:-3000}"
+VISION_DEV_PORT="${VISION_DEV_PORT:-3001}"
+VISION_PLUS_DEV_PORT="${VISION_PLUS_DEV_PORT:-3002}"
 
 # 后端代码把下面三个路径写死了，宿主机上要与容器一致（dev install 会检查并给出命令）。
 HOST_DATA_DIR=/data/k8s/kubeflow
@@ -377,7 +377,30 @@ run_in_repo() {
 
 # ---------- 本地开发：install / build ----------
 
+# 只准备缺的部分；已经就绪就不再 sudo。sudo 要交互输入密码，没有终端时会失败。
+prepare_host_paths() {
+  local d missing=0
+  for d in "$HOST_DATA_DIR/pipeline/workspace" "$HOST_DATA_DIR/dataset" "$HOST_DATA_DIR/global"; do
+    { [ -d "$d" ] && [ -w "$d" ]; } || missing=1
+  done
+  [ "$(readlink -f "$HOST_MYAPP_HOME/myapp" 2>/dev/null)" = "$(readlink -f "$ROOT_DIR")" ] || missing=1
+  [ -d "$HOST_MYAPP_HOME/kubeconfig" ] || missing=1
+  [ "$(readlink -f "$HOST_CUBE_HOME/aihub" 2>/dev/null)" = "$(readlink -f "$ROOT_DIR/aihub")" ] || missing=1
+  if [ "$missing" = 0 ]; then
+    return 0
+  fi
+
+  log "宿主机路径需要一次性准备（需要 root）"
+  sudo mkdir -p "$HOST_MYAPP_HOME" "$HOST_CUBE_HOME" \
+    "$HOST_DATA_DIR/pipeline/workspace" "$HOST_DATA_DIR/dataset" "$HOST_DATA_DIR/global"
+  sudo ln -sfn "$ROOT_DIR" "$HOST_MYAPP_HOME/myapp"
+  sudo ln -sfn "$ROOT_DIR/install/docker/kubeconfig" "$HOST_MYAPP_HOME/kubeconfig"
+  sudo ln -sfn "$ROOT_DIR/aihub" "$HOST_CUBE_HOME/aihub"
+  sudo chown -R "$USER" "$HOST_DATA_DIR/pipeline/workspace" "$HOST_DATA_DIR/dataset" "$HOST_DATA_DIR/global"
+}
+
 dev_install() {
+  prepare_host_paths
   ensure_venv
   verify_venv_deps
   mkdir -p "$ROOT_DIR/install/docker/kubeconfig"
@@ -438,6 +461,9 @@ dev_service_pid() {
 start_dev_service() {
   local name=$1 dir=$2 logfile="$DEV_RUNTIME_DIR/$1.log"
   shift 2
+  # 后端启动时会打印数据库连接串（含口令），日志文件只给属主读写。
+  (umask 077 && : > "$logfile")
+  chmod 600 "$logfile"
   setsid bash -c 'cd "$1" && shift && exec "$@"' _ "$dir" "$@" > "$logfile" 2>&1 &
   printf '%s\n' "$!" > "$DEV_RUNTIME_DIR/$name.pid"
   log "$name 已启动（pid $!），日志: $logfile"

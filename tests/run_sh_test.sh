@@ -343,6 +343,49 @@ expect_code "myapp 符号链接不对时报错并给出命令" 1 "sudo ln"
 run_snippet 'ROOT_DIR="$TMP_ROOT/kube-root-empty"; warn_if_kubeconfig_empty'
 expect_code "dev-kubeconfig 为空时警告需要 k8s 的功能不可用" 0 "dev-kubeconfig 为空"
 
+# --- 宿主路径准备：只补缺的 ---
+# sudo 换成记录调用的桩；路径齐全时不该调用 sudo。
+: > "$TMP_ROOT/sudo-calls"
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/repo"
+  HOST_DATA_DIR="$TMP_ROOT/host/data"
+  HOST_MYAPP_HOME="$TMP_ROOT/host/home"
+  HOST_CUBE_HOME="$TMP_ROOT/host/cube"
+  sudo() { printf "%s\n" "$*" >> "$TMP_ROOT/sudo-calls"; }
+  prepare_host_paths
+'
+expect_code "宿主路径已就绪时准备步骤通过" 0
+expect_file_equals "宿主路径已就绪时没有 sudo 调用" "$TMP_ROOT/sudo-calls" ""
+
+: > "$TMP_ROOT/sudo-calls"
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/repo"
+  HOST_DATA_DIR="$TMP_ROOT/host-missing/data"
+  HOST_MYAPP_HOME="$TMP_ROOT/host/home"
+  HOST_CUBE_HOME="$TMP_ROOT/host/cube"
+  sudo() { printf "%s\n" "$*" >> "$TMP_ROOT/sudo-calls"; }
+  prepare_host_paths
+'
+expect_code "宿主路径缺失时用 sudo 补齐" 0
+expect_file_equals "sudo 命令用 ROOT_DIR，且只 chown 三个叶子目录" "$TMP_ROOT/sudo-calls" \
+  "$(printf 'mkdir -p %s %s %s/pipeline/workspace %s/dataset %s/global\nln -sfn %s %s/myapp\nln -sfn %s/install/docker/kubeconfig %s/kubeconfig\nln -sfn %s/aihub %s/aihub\nchown -R %s %s/pipeline/workspace %s/dataset %s/global' \
+    "$TMP_ROOT/host/home" "$TMP_ROOT/host/cube" \
+    "$TMP_ROOT/host-missing/data" "$TMP_ROOT/host-missing/data" "$TMP_ROOT/host-missing/data" \
+    "$TMP_ROOT/repo" "$TMP_ROOT/host/home" \
+    "$TMP_ROOT/repo" "$TMP_ROOT/host/home" \
+    "$TMP_ROOT/repo" "$TMP_ROOT/host/cube" \
+    "$USER" "$TMP_ROOT/host-missing/data" "$TMP_ROOT/host-missing/data" "$TMP_ROOT/host-missing/data")"
+
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/repo"
+  HOST_DATA_DIR="$TMP_ROOT/host-missing/data"
+  HOST_MYAPP_HOME="$TMP_ROOT/host/home"
+  HOST_CUBE_HOME="$TMP_ROOT/host/cube"
+  sudo() { return 1; }
+  prepare_host_paths
+'
+expect_code "sudo 失败时准备步骤中止" 1
+
 mkdir -p "$TMP_ROOT/kube-root-full/install/docker/kubeconfig"
 echo "apiVersion: v1" > "$TMP_ROOT/kube-root-full/install/docker/kubeconfig/dev-kubeconfig"
 run_snippet 'ROOT_DIR="$TMP_ROOT/kube-root-full"; warn_if_kubeconfig_empty'
@@ -377,6 +420,7 @@ run_snippet '
   VENV_DIR="$TMP_ROOT/fake-venv"
   ENV_LOCAL_FILE="$TMP_ROOT/env-dsn"
   REQUIREMENTS_FILE="$TMP_ROOT/req.txt"
+  prepare_host_paths() { :; }
   verify_host_paths() { :; }
   warn_if_kubeconfig_empty() { :; }
   dev_install
@@ -454,6 +498,11 @@ EOF
 chmod +x "$TMP_ROOT/fakebin-npm/npm"
 DEV_BACKEND_PORT=$(free_port)
 export DEV_BACKEND_PORT
+# vision/visionPlus 端口同样隔离：宿主机可能正跑着真实 dev server（3001/3002 被占），假服务撞真实端口会挂
+VISION_DEV_PORT=$(free_port)
+export VISION_DEV_PORT
+VISION_PLUS_DEV_PORT=$(free_port)
+export VISION_PLUS_DEV_PORT
 DEV_COMMON='
   PATH="$TMP_ROOT/fakebin-npm:$PATH"
   ROOT_DIR="$TMP_ROOT/repo"
@@ -461,6 +510,8 @@ DEV_COMMON='
   ENV_LOCAL_FILE="$TMP_ROOT/env-dsn"
   DEV_RUNTIME_DIR="$TMP_ROOT/runtime"
   BACKEND_PORT="$DEV_BACKEND_PORT"
+  VISION_DEV_PORT="$VISION_DEV_PORT"
+  VISION_PLUS_DEV_PORT="$VISION_PLUS_DEV_PORT"
   verify_host_paths() { :; }
   warn_if_kubeconfig_empty() { :; }
   curl() { return 0; }
@@ -477,6 +528,13 @@ else
   bad "后端进程在后台运行" "pid 文件内容：${BACKEND_PID:-空}"
 fi
 
+# 后端启动时会打印数据库连接串（含口令），日志文件不能是全员可读。
+if [ "$(ls -l "$TMP_ROOT/runtime/backend.log" 2>/dev/null | cut -c1-10)" = "-rw-------" ]; then
+  ok "后端日志文件只有属主可读写"
+else
+  bad "后端日志文件只有属主可读写" "权限：$(ls -l "$TMP_ROOT/runtime/backend.log" 2>/dev/null | cut -c1-10)"
+fi
+
 run_snippet "$DEV_COMMON"$'\n  dev_start --no-frontend'
 expect_code "后端已在运行时重复启动不报错" 0 "后端已在运行"
 expect_file_equals "重复启动没有换进程" "$TMP_ROOT/runtime/backend.pid" "$BACKEND_PID"
@@ -485,7 +543,7 @@ expect_file_equals "重复启动没有换进程" "$TMP_ROOT/runtime/backend.pid"
 run_snippet "$DEV_COMMON"$'\n  dev_start --no-frontend --with-vision'
 expect_code "dev start --with-vision 起两个流水线 dev server" 0
 expect_file_equals "流水线 dev server 的端口与代理目标" "$TMP_ROOT/npm-calls" \
-  "$(printf 'npm run dev @ vision PORT=3001 PROXY_TARGET=http://localhost:%s\nnpm run dev @ visionPlus PORT=3002 PROXY_TARGET=http://localhost:%s' "$DEV_BACKEND_PORT" "$DEV_BACKEND_PORT")"
+  "$(printf 'npm run dev @ vision PORT=%s PROXY_TARGET=http://localhost:%s\nnpm run dev @ visionPlus PORT=%s PROXY_TARGET=http://localhost:%s' "$VISION_DEV_PORT" "$DEV_BACKEND_PORT" "$VISION_PLUS_DEV_PORT" "$DEV_BACKEND_PORT")"
 VISION_PID=$(cat "$TMP_ROOT/vision.pid" 2>/dev/null)
 VISION_PLUS_PID=$(cat "$TMP_ROOT/visionPlus.pid" 2>/dev/null)
 if [ -n "$VISION_PID" ] && [ -n "$VISION_PLUS_PID" ] \

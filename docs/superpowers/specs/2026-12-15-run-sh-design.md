@@ -44,7 +44,7 @@
 ```
 
 - **`dev install`**：`uv venv --python 3.11 .venv` → `uv pip install -r install/docker/requirements.txt` → 与 requirements 逐条核对 → 宿主路径预检 → 读 `.env.local` → `create_db.py`、`myapp db upgrade`、`myapp fab create-admin`、`myapp init`（建库、20 个迁移、admin、13 份种子），数据写进 `.env.local` 指向的已有库。
-- **宿主路径**：后端写死的路径要与容器一致，一次性准备（run.sh 只检查并打印命令，不自己 sudo）：
+- **宿主路径**：后端写死的路径要与容器一致。`dev install` 发现缺项时用 sudo 一次性补齐（已就绪则不再 sudo；sudo 需要交互输入密码），随后 `verify_host_paths` 复核：
   ```
   sudo mkdir -p /home/myapp /cube-studio /data/k8s/kubeflow/{pipeline/workspace,dataset,global}
   sudo ln -sfn "$PWD" /home/myapp/myapp
@@ -75,7 +75,7 @@
 ## 已知限制
 
 - 真实镜像构建、品牌化、`prod push` 尚未执行过（权限阻塞）。
-- 宿主路径准备需要 root，run.sh 不会代为执行。
+- 宿主路径准备需要 root；`dev install` 会调用 sudo，没有终端时这一步会失败。
 - 前端构建失败时，`myapp/static/appbuilder` 下入库的 bundle 会被删掉，成功构建会重新生成。
 - vision 构建偶发失败（见约束），所以强制校验产物。
 
