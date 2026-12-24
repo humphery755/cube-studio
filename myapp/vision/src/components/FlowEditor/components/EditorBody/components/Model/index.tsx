@@ -110,6 +110,18 @@ const Model: React.FC<ModelProps> = props => {
   const [templateArgs, setTemplateArgs] = useState<any>({});
   const [taskArgs, setTaskArgs] = useState<any>({});
   const [message, setMessage] = useState('clear');
+  // S5：item_type=project 的选项源（项目组列表），组件层一次性拉取（map 回调内不可用 hooks）
+  const [orgOptions, setOrgOptions] = useState<{ key: string; text: string }[]>([]);
+  const [orgLoadError, setOrgLoadError] = useState(false);
+  useEffect(() => {
+    api
+      .project_modelview()
+      .then((res: any) => {
+        const rows = res?.data?.result || [];
+        setOrgOptions(rows.map((r: any) => ({ key: r.name, text: r.name })));
+      })
+      .catch(() => setOrgLoadError(true));
+  }, []);
   const _overflowItems: ICommandBarItemProps[] = [
     {
       key: 'debug',
@@ -569,6 +581,63 @@ const Model: React.FC<ModelProps> = props => {
               }
               // 后面都是针对字符串类型来的
               // 可选可填，这个有点问题
+
+              // S5：select2 多选（choice 为选项源，逗号分隔提交）；project 项目组单选（值=项目组 name）
+              if (args.item_type === 'select2') {
+                const selected: string[] = (typeof keyValue === 'string' ? keyValue : args.default || '')
+                  .split(',')
+                  .map((s: string) => s.trim())
+                  .filter(Boolean);
+                return (
+                  <React.Fragment key={key}>
+                    <>
+                      <Dropdown
+                        label={`${key}`}
+                        multiSelect
+                        selectedKeys={selected}
+                        options={options}
+                        required={args.require === 1}
+                        disabled={args.editable !== 1}
+                        onChange={(event: FormEvent, option?: IDropdownOption) => {
+                          const picked = `${option?.key}` || '';
+                          const next = option?.selected
+                            ? Array.from(new Set([...selected, picked]))
+                            : selected.filter((k: string) => k !== picked);
+                          handleOnChange(key, next.join(','), args.type);
+                        }}
+                      />
+                      <div className={style.argsDescription}>
+                        <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
+                        {args.tip ? tip_tooltip : null}
+                      </div>
+                    </>
+                  </React.Fragment>
+                )
+              }
+
+              if (args.item_type === 'project') {
+                return (
+                  <React.Fragment key={key}>
+                    <>
+                      <Dropdown
+                        label={`${key}`}
+                        selectedKey={keyValue || args.default || null}
+                        options={orgOptions}
+                        placeholder={orgLoadError ? '项目组加载失败' : '选择项目组'}
+                        required={args.require === 1}
+                        disabled={args.editable !== 1}
+                        onChange={(event: FormEvent, option?: IDropdownOption) => {
+                          handleOnChange(key, `${option?.key}` || '', args.type);
+                        }}
+                      />
+                      <div className={style.argsDescription}>
+                        <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
+                        {args.tip ? tip_tooltip : null}
+                      </div>
+                    </>
+                  </React.Fragment>
+                )
+              }
 
               if (options.length > 0 && args.item_type === 'select-input'){
                 return (
