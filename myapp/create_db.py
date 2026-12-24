@@ -16,7 +16,11 @@ def init_db():
         cursor = conn.cursor()
 
         # 创建数据库的sql(如果数据库存在就不创建，防止异常)
-        sql = "CREATE DATABASE IF NOT EXISTS %s DEFAULT   CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;" % uri.database
+        if not uri.database:
+            raise ValueError('MYSQL_SERVICE 里没有库名: %s' % SQLALCHEMY_DATABASE_URI)
+        # 库名是标识符，要用反引号包住（库名可能带连字符），库名里的反引号写成两个
+        database = uri.database.replace('`', '``')
+        sql = "CREATE DATABASE IF NOT EXISTS `%s` DEFAULT   CHARACTER SET utf8 DEFAULT COLLATE utf8_general_ci;" % database
         print(sql)
         # 执行创建数据库的sql
         cursor.execute(sql)
