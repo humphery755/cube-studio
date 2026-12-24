@@ -17,6 +17,8 @@ from scipy import ndimage
 
 IMAGE_EXTS = ('.jpg', '.jpeg', '.png', '.bmp', '.webp')
 DUP_HAMMING = 5
+MAX_PIXELS = 8192 * 8192  # 单图像素上限（防图像炸弹）
+HIGH_BIT_DEPTH_MODES = ('I;16', 'I;16B', 'I;16L', 'I', 'F')  # convert('L') 会静默截断，显式拒绝
 
 
 def collect_images(images_dir):
@@ -33,13 +35,20 @@ def collect_images(images_dir):
 
 
 def basic_metrics(img):
-    """单图基础指标（官方列名）。"""
+    """单图基础指标（官方列名）。高位深/超限像素显式拒绝（不产出失真报告）。"""
+    if img.mode in HIGH_BIT_DEPTH_MODES:
+        raise ValueError('不支持位深模式 %s（convert 会静默截断）——请先转 8bit' % img.mode)
+    if img.size[0] * img.size[1] > MAX_PIXELS:
+        raise ValueError('图像 %dx%d 超像素上限 %d' % (img.size[0], img.size[1], MAX_PIXELS))
     rgb = np.asarray(img.convert('RGB'), dtype=np.float64)
     gray = np.asarray(img.convert('L'), dtype=np.float64)
     h, w = gray.shape
     hist = np.histogram(gray, bins=256, range=(0, 256))[0] / gray.size
     nonzero = hist[hist > 0]
-    edges = ndimage.sobel(gray)
+    # 两轴梯度幅值（单轴 sobel 对另一朝向的边缘失明）
+    gx = ndimage.sobel(gray, axis=1)
+    gy = ndimage.sobel(gray, axis=0)
+    edges = np.hypot(gx, gy)
     return {
         'img_w': int(w),
         'img_h': int(h),

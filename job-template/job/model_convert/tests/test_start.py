@@ -2,8 +2,10 @@
 
 运行：cd job-template && PYTHONPATH=job/model_convert ../.venv/bin/python -m unittest discover -s job/model_convert/tests
 """
+import sys
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 import start
 
@@ -93,6 +95,26 @@ class MainExitCodeTest(unittest.TestCase):
                       'engine': lambda ctx: seen.append('engine') or ['/out/x-FP32.engine']})
         self.assertEqual(code, 0)
         self.assertEqual(seen, ['onnx', 'engine'])
+
+
+class RegistryLoadTest(unittest.TestCase):
+    """I2：backends 导入失败必须显式报错（不静默空表）。"""
+
+    def test_import_error_raises(self):
+        with mock.patch.dict(sys.modules, {'backends': None}):
+            with self.assertRaisesRegex(RuntimeError, 'backends'):
+                start.load_registry()
+
+
+class TracebackTest(unittest.TestCase):
+    """I3：失败清单保留 traceback（可定位文件/行号）。"""
+
+    def test_failure_records_traceback(self):
+        def boom(ctx):
+            raise RuntimeError('导出失败')
+
+        _ok, fail_list = start.run_backends(['onnx'], _ctx(), registry={'onnx': boom})
+        self.assertIn('Traceback', fail_list[0][1])
 
 
 if __name__ == '__main__':

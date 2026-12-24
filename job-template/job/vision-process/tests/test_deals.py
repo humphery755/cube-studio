@@ -130,5 +130,74 @@ class IterImagesTest(unittest.TestCase):
                 launcher.iter_images(d)
 
 
+class NormalizeEdgeTest(unittest.TestCase):
+    """C1：灰度图与 per_channel=false 不得输出全黑（np.min(axis=()) 不归约）。"""
+
+    def test_grayscale_image_not_black(self):
+        arr = np.tile(np.arange(32, dtype=np.uint8), (8, 1))
+        out = launcher.apply_deal(Image.fromarray(arr), 'normalize', '255', {})
+        o = np.asarray(out)
+        self.assertLess(int(o.min()), int(o.max()))
+
+    def test_per_channel_false_not_black(self):
+        out = launcher.apply_deal(_gradient(), 'normalize', '255', {'per_channel': 'false'})
+        o = np.asarray(out)
+        self.assertLess(int(o.min()), int(o.max()))
+
+
+class KwargValidationTest(unittest.TestCase):
+    """I6/I7：未知键、非法布尔/浮点值显式报错（不静默忽略）。"""
+
+    def test_unknown_key_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'foo'):
+            launcher.apply_deal(_gradient(), 'cropping', '0.5', {'foo': 'bar'})
+
+    def test_invalid_bool_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'keep_ratio'):
+            launcher.apply_deal(_gradient(), 'resize', '10x10', {'keep_ratio': 'maybe'})
+
+    def test_invalid_float_rejected_with_key(self):
+        with self.assertRaisesRegex(ValueError, 'degree'):
+            launcher.apply_deal(_gradient(), 'augmentation', 'rotate', {'degree': 'abc'})
+        with self.assertRaisesRegex(ValueError, 'factor'):
+            launcher.apply_deal(_gradient(), 'augmentation', 'brightness', {'factor': 'abc'})
+
+    def test_blur_sigma_validated(self):
+        with self.assertRaisesRegex(ValueError, 'sigma'):
+            launcher.apply_deal(_gradient(), 'blur', '5', {'sigma': 'abc'})
+
+
+class CvtcolorHsvTest(unittest.TestCase):
+    """I8：HSV 无图像容器，显式拒绝（与 bgr 同理）。"""
+
+    def test_hsv_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'hsv'):
+            launcher.apply_deal(_gradient(), 'cvtcolor', 'hsv', {})
+
+
+class SizeLimitTest(unittest.TestCase):
+    """I10：输出尺寸上限（防内存炸弹）。"""
+
+    def test_resize_beyond_limit_rejected(self):
+        with self.assertRaisesRegex(ValueError, '上限'):
+            launcher.apply_deal(_gradient(), 'resize', '20000x20000', {})
+
+
+class SaveDirGuardTest(unittest.TestCase):
+    """C2：save_dir 等于或嵌在 input_dir 内 → 拒绝（防就地覆盖原始数据/二次处理）。"""
+
+    def test_same_dir_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            _gradient(4, 4).save(os.path.join(d, 'a.png'))
+            with self.assertRaisesRegex(ValueError, 'save_dir'):
+                launcher.main(['--input_dir', d, '--save_dir', d, '--deal_type', 'blur'])
+
+    def test_nested_save_dir_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            _gradient(4, 4).save(os.path.join(d, 'a.png'))
+            with self.assertRaisesRegex(ValueError, 'save_dir'):
+                launcher.main(['--input_dir', d, '--save_dir', os.path.join(d, 'out'), '--deal_type', 'blur'])
+
+
 if __name__ == '__main__':
     unittest.main()

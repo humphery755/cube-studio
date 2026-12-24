@@ -2,6 +2,7 @@
 
 运行：cd job-template && PYTHONPATH=job/model_convert ../.venv/bin/python -m unittest discover -s job/model_convert/tests
 """
+import os
 import shutil
 import sys
 import tempfile
@@ -85,15 +86,27 @@ class EngineTest(unittest.TestCase):
 
 
 class OnnxExportTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
     def test_yolo_mode_uses_ultralytics_export_with_fixed_args(self):
+        model = os.path.join(self.tmp, 'x.pt')
+        open(model, 'wb').write(b'w')
+        produced = os.path.join(self.tmp, 'x.onnx')
+        open(produced, 'wb').write(b'onnx')
+        declared = os.path.join(self.tmp, 'out', 'export.onnx')
         fake_ultra = types.ModuleType('ultralytics')
         exported = mock.Mock()
-        exported.export.return_value = '/out/x.onnx'
+        exported.export.return_value = produced
         fake_ultra.YOLO = mock.Mock(return_value=exported)
         with mock.patch.dict(sys.modules, {'ultralytics': fake_ultra}):
             from backends import onnx_export
-            outputs = onnx_export.convert(_ctx(model_type='yolo'))
-        fake_ultra.YOLO.assert_called_once_with('/m/x.pth')
+            outputs = onnx_export.convert(_ctx(model_type='yolo', model_path=model,
+                                               export_model_path=declared))
+        fake_ultra.YOLO.assert_called_once_with(model)
         kwargs = exported.export.call_args.kwargs
         self.assertEqual(kwargs.get('format'), 'onnx')
         self.assertEqual(kwargs.get('imgsz'), 640)
@@ -101,7 +114,7 @@ class OnnxExportTest(unittest.TestCase):
         self.assertTrue(kwargs.get('dynamic'))
         self.assertTrue(kwargs.get('simplify'))
         self.assertTrue(kwargs.get('nms'))
-        self.assertEqual(outputs, ['/out/x.onnx'])
+        self.assertEqual(outputs, [declared])
 
 
 class VerifyTest(unittest.TestCase):
@@ -113,6 +126,107 @@ class VerifyTest(unittest.TestCase):
         from verify import numeric_check
         with self.assertRaisesRegex(ValueError, '数值校验'):
             numeric_check.assert_close([1.0, 2.0], [1.5, 2.0], tol=1e-3)
+
+
+class YoloArtifactTest(unittest.TestCase):
+    """C3：yolo 导出产物必须落到声明路径并校验存在（不得谎报不存在的路径）。"""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _fake_ultra(self, produced):
+        fake = types.ModuleType('ultralytics')
+        exported = mock.Mock()
+        exported.export.return_value = produced
+        fake.YOLO = mock.Mock(return_value=exported)
+        return fake
+
+    def test_yolo_moves_export_to_declared_path(self):
+        model = os.path.join(self.tmp, 'x.pt')
+        open(model, 'wb').write(b'w')
+        produced = os.path.join(self.tmp, 'x.onnx')
+        open(produced, 'wb').write(b'onnx-bytes')
+        declared = os.path.join(self.tmp, 'out', 'export.onnx')
+        with mock.patch.dict(sys.modules, {'ultralytics': self._fake_ultra(produced)}):
+            from backends import onnx_export
+            outputs = onnx_export.convert(_ctx(model_type='yolo', model_path=model,
+                                               export_model_path=declared))
+        self.assertEqual(outputs, [declared])
+        self.assertTrue(os.path.exists(declared), '声明路径上必须有产物')
+
+    def test_yolo_missing_artifact_raises(self):
+        model = os.path.join(self.tmp, 'x.pt')
+        open(model, 'wb').write(b'w')
+        missing = os.path.join(self.tmp, 'nope.onnx')
+        declared = os.path.join(self.tmp, 'out', 'export.onnx')
+        with mock.patch.dict(sys.modules, {'ultralytics': self._fake_ultra(missing)}):
+            from backends import onnx_export
+            with self.assertRaisesRegex(RuntimeError, '产物'):
+                onnx_export.convert(_ctx(model_type='yolo', model_path=model,
+                                         export_model_path=declared))
+
+
+class SafeLoadTest(unittest.TestCase):
+    """I1：加载失败的原始异常文本必须保留（不 except: pass）。"""
+
+    def test_failure_keeps_cause_text(self):
+        fake_torch = types.ModuleType('torch')
+        fake_torch.jit = mock.Mock()
+        fake_torch.jit.load.side_effect = RuntimeError('corrupt file')
+        fake_torch.load = mock.Mock(side_effect=ValueError('unsupported global'))
+        with mock.patch.dict(sys.modules, {'torch': fake_torch}):
+            from backends import onnx_export
+            with self.assertRaisesRegex(ValueError, 'unsupported global'):
+                onnx_export.load_model_from_file('/m/x.pth')
+
+
+class VerifyNumericTest(unittest.TestCase):
+    """I4：近零值不假失败（atol）+ 多输出支持。"""
+
+    def test_near_zero_no_false_alarm(self):
+        from verify import numeric_check
+        numeric_check.assert_close([1e-9, 1.0], [2e-9, 1.0], tol=1e-3)
+
+    def test_multi_output_lists_supported(self):
+        from verify import numeric_check
+        import numpy as np
+        a = [np.array([1.0, 2.0]), np.array([3.0])]
+        b = [np.array([1.0001, 2.0]), np.array([3.0])]
+        numeric_check.assert_close(a, b, tol=1e-3)
+
+    def test_multi_output_mismatch_raises(self):
+        from verify import numeric_check
+        import numpy as np
+        with self.assertRaisesRegex(ValueError, '数值校验'):
+            numeric_check.assert_close([np.array([1.0])], [np.array([2.0])], tol=1e-3)
+
+
+class TorchExportIoNamesTest(unittest.TestCase):
+    """I5：--input_name/--output_name 生效（none/空走默认）。"""
+
+    def _run_export(self, **kw):
+        kw.setdefault('export_model_path', os.path.join(tempfile.mkdtemp(), 'x.onnx'))
+        fake_torch = types.ModuleType('torch')
+        fake_torch.randn = mock.Mock(return_value='example')
+        fake_torch.onnx = mock.Mock()
+        fake_torch.onnx.export = mock.Mock()
+        with mock.patch.dict(sys.modules, {'torch': fake_torch}):
+            from backends import onnx_export
+            onnx_export.torch_to_onnx(mock.Mock(), 'example', _ctx(**kw))
+        return fake_torch.onnx.export.call_args.kwargs
+
+    def test_custom_io_names_used(self):
+        kwargs = self._run_export(input_name='a,b', output_name='c')
+        self.assertEqual(kwargs['input_names'], ['a', 'b'])
+        self.assertEqual(kwargs['output_names'], ['c'])
+
+    def test_none_falls_back_to_default(self):
+        kwargs = self._run_export(input_name='none', output_name=None)
+        self.assertEqual(kwargs['input_names'], ['input'])
+        self.assertEqual(kwargs['output_names'], ['output'])
 
 
 if __name__ == '__main__':

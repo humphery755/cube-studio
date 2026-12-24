@@ -7,6 +7,7 @@ backend 错误隔离：单个失败不影响其它格式；只要有失败，进
 """
 import argparse
 import sys
+import traceback
 from types import SimpleNamespace
 
 ALL_FORMATS = ('onnx', 'openvino', 'ncnn', 'mnn', 'tflite', 'rknn', 'engine', 'lib')
@@ -45,8 +46,8 @@ def load_registry():
     try:
         from backends import BACKENDS
         return dict(BACKENDS)
-    except ImportError:
-        return {}
+    except ImportError as e:
+        raise RuntimeError('backends 包导入失败（算子目录不完整?）: %s' % e) from e
 
 
 def run_backends(formats, ctx, registry=None):
@@ -63,8 +64,8 @@ def run_backends(formats, ctx, registry=None):
             continue
         try:
             outputs = convert(ctx) or []
-        except Exception as e:  # backend 错误隔离：记录并继续其它格式
-            failed.append((fmt, '%s: %s' % (type(e).__name__, e)))
+        except Exception as e:  # backend 错误隔离：记录（含 traceback）并继续其它格式
+            failed.append((fmt, '%s: %s\n%s' % (type(e).__name__, e, traceback.format_exc())))
             continue
         succeeded.append((fmt, outputs))
     return succeeded, failed

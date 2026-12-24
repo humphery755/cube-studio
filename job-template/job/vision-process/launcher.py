@@ -13,6 +13,18 @@ import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 IMAGE_EXTS = ('.jpg', '.jpeg', '.png', '.bmp', '.webp')
+MAX_OUTPUT_PIXELS = 8192 * 8192  # 单图输出像素上限（防内存炸弹）
+
+# 各 deal_type 支持的二级参数键（未知键显式报错，不静默忽略）
+ALLOWED_KWARGS = {
+    'blur': {'sigma'},
+    'resize': {'keep_ratio'},
+    'normalize': {'per_channel'},
+    'equalize': set(),
+    'cvtcolor': set(),
+    'cropping': {'anchor'},
+    'augmentation': {'direction', 'degree', 'factor'},
+}
 
 
 def parse_kwarg(raw):
@@ -44,6 +56,20 @@ def iter_images(input_dir):
     return found
 
 
+def _bool(value, key):
+    v = str(value).lower()
+    if v not in ('true', 'false'):
+        raise ValueError('%s 期望 true/false，当前: %r' % (key, value))
+    return v == 'true'
+
+
+def _float(value, key):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ValueError('%s 期望浮点数，当前: %r' % (key, value))
+
+
 def _int(value, what):
     try:
         return int(value)
@@ -54,31 +80,47 @@ def _int(value, what):
 def apply_deal(img, deal_type, deal_arg, kwargs):
     """单图处理。deal_arg 语义随 deal_type 变（见 README 参数表）；非法值显式报错。"""
     arg = (deal_arg or '').strip()
+    allowed = ALLOWED_KWARGS.get(deal_type)
+    if allowed is None:
+        raise ValueError('未支持的 deal_type %r（可用 %s）' % (deal_type, '/'.join(ALLOWED_KWARGS)))
+    unknown = set(kwargs) - allowed
+    if unknown:
+        raise ValueError('deal_type=%s 不支持 kwarg 键 %s（可用: %s）'
+                         % (deal_type, sorted(unknown), sorted(allowed) or '无'))
 
     if deal_type == 'blur':
         diameter = _int(arg or '5', 'blur')
-        return img.filter(ImageFilter.GaussianBlur(radius=max(1, diameter) / 2.0))
+        radius = max(1, diameter) / 2.0
+        if 'sigma' in kwargs:
+            return img.filter(ImageFilter.GaussianBlur(radius=radius, sigma=_float(kwargs['sigma'], 'sigma')))
+        return img.filter(ImageFilter.GaussianBlur(radius=radius))
 
     if deal_type == 'resize':
         w, h = img.size
-        keep_ratio = (kwargs.get('keep_ratio', 'false').lower() == 'true')
+        keep_ratio = _bool(kwargs.get('keep_ratio', 'false'), 'keep_ratio')
         if 'x' in arg.lower():
             tw_s, th_s = arg.lower().split('x', 1)
             tw, th = _int(tw_s, 'resize'), _int(th_s, 'resize')
             if keep_ratio:
                 scale = min(tw / w, th / h)
                 return img.resize((max(1, int(w * scale)), max(1, int(h * scale))))
-            return img.resize((tw, th))
-        short = _int(arg or '640', 'resize')
-        if w <= h:
-            return img.resize((short, max(1, int(h * short / w))))
-        return img.resize((max(1, int(w * short / h)), short))
+            target = (tw, th)
+        else:
+            short = _int(arg or '640', 'resize')
+            if w <= h:
+                target = (short, max(1, int(h * short / w)))
+            else:
+                target = (max(1, int(w * short / h)), short)
+        if target[0] * target[1] > MAX_OUTPUT_PIXELS:
+            raise ValueError('resize 输出尺寸 %dx%d 超上限 %d 像素' % (target[0], target[1], MAX_OUTPUT_PIXELS))
+        return img.resize(target)
 
     if deal_type == 'normalize':
         # 值域线性拉伸到 [0,255]（deal_arg 为目标上限占位，当前固定 255）；per_channel 逐通道
         arr = np.asarray(img).astype(np.float32)
-        per_channel = (kwargs.get('per_channel', 'true').lower() == 'true')
-        axes = (0, 1) if per_channel and arr.ndim == 3 else ()
+        per_channel = _bool(kwargs.get('per_channel', 'true'), 'per_channel')
+        # axis=None 才是全局归约（axis=() 不归约会产出全黑）；逐通道仅对 3D 有效
+        axes = (0, 1) if per_channel and arr.ndim == 3 else None
         lo = arr.min(axis=axes, keepdims=True)
         hi = arr.max(axis=axes, keepdims=True)
         span = np.where(hi > lo, hi - lo, 1.0)
@@ -94,9 +136,7 @@ def apply_deal(img, deal_type, deal_arg, kwargs):
             return img.convert('L')
         if space == 'rgb':
             return img.convert('RGB')
-        if space == 'hsv':
-            return img.convert('HSV')
-        raise ValueError('cvtcolor 暂不支持色彩空间 %r（PNG/JPG 无 BGR 类容器，可用 gray/rgb/hsv）' % arg)
+        raise ValueError('cvtcolor 暂不支持色彩空间 %r（PNG/JPG 无 bgr/hsv 容器，可用 gray/rgb）' % arg)
 
     if deal_type == 'cropping':
         w, h = img.size
@@ -130,14 +170,14 @@ def apply_deal(img, deal_type, deal_arg, kwargs):
                 return img.transpose(Image.FLIP_TOP_BOTTOM)
             raise ValueError('flip 的 direction 期望 horizontal/vertical，当前: %r' % direction)
         if kind == 'rotate':
-            degree = float(kwargs.get('degree', '90'))
+            degree = _float(kwargs.get('degree', '90'), 'degree')
             return img.rotate(degree)
         if kind == 'brightness':
-            factor = float(kwargs.get('factor', '1.0'))
+            factor = _float(kwargs.get('factor', '1.0'), 'factor')
             return ImageEnhance.Brightness(img).enhance(factor)
         raise ValueError('augmentation 暂不支持类型 %r（可用 flip/rotate/brightness）' % kind)
 
-    raise ValueError('未支持的 deal_type %r（可用 blur/resize/normalize/equalize/cvtcolor/cropping/augmentation）' % deal_type)
+    raise ValueError('未支持的 deal_type %r' % deal_type)
 
 
 def main(argv=None):
@@ -152,6 +192,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     kwargs = parse_kwarg(args.deal_kwarg)
+    # 守卫：save_dir 不得等于或位于 input_dir 内（防就地覆盖原始数据 / 产物被二次处理）
+    in_real = os.path.realpath(args.input_dir)
+    out_real = os.path.realpath(args.save_dir)
+    if out_real == in_real or out_real.startswith(in_real + os.sep):
+        raise ValueError('save_dir 不得等于或位于 input_dir 内（防覆盖原始数据/二次处理）: %s' % args.save_dir)
     images = iter_images(args.input_dir)
     for src in images:
         rel = os.path.relpath(src, args.input_dir)

@@ -12,7 +12,7 @@ DL/CV 训练数据制备：质量评估筛图 → 批处理归一 → yolo 族�
 | resize | 目标短边 int（保持比例，默认 640）或 `WxH` 精确尺寸 | `keep_ratio=true` 时 WxH 按框内等比 |
 | normalize | 值域拉伸目标上限（占位，固定 255） | `per_channel=true/false`（默认 true） |
 | equalize | — | — |
-| cvtcolor | `gray` / `rgb` / `hsv`（bgr 显式报错：PNG/JPG 无 BGR 容器） | — |
+| cvtcolor | `gray` / `rgb`（`bgr`/`hsv` 显式报错：PNG/JPG 无该容器） | — |
 | cropping | `WxH` 或比例（0-1]） | `anchor=center/random` |
 | augmentation | `flip` / `rotate` / `brightness` | `direction=horizontal/vertical`、`degree=`、`factor=` |
 

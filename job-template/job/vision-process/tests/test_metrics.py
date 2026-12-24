@@ -6,6 +6,7 @@ import importlib.util
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -109,6 +110,34 @@ class NoImagesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaisesRegex(ValueError, '未找到'):
                 check.collect_images(d)
+
+
+class EdgeOrientationTest(unittest.TestCase):
+    """I9：两轴梯度幅值——水平硬边必须检出（单轴 sobel 对其失明）。"""
+
+    def test_horizontal_edge_detected(self):
+        hard = np.zeros((16, 16, 3), dtype=np.uint8)
+        hard[8:, :] = 255
+        m = check.basic_metrics(Image.fromarray(hard, 'RGB'))
+        self.assertGreater(m['edge_density'], 0.05)
+
+
+class HighBitDepthTest(unittest.TestCase):
+    """I11：高位深（I;16）显式拒绝——convert('L') 会静默截断产出失真报告。"""
+
+    def test_16bit_rejected(self):
+        arr = (np.arange(16 * 16, dtype=np.uint16).reshape(16, 16) * 100)
+        with self.assertRaisesRegex(ValueError, '位深'):
+            check.basic_metrics(Image.fromarray(arr))
+
+
+class PixelLimitTest(unittest.TestCase):
+    """I10：单图像素数上限（防图像炸弹）。"""
+
+    def test_oversized_image_rejected(self):
+        with mock.patch.object(check, 'MAX_PIXELS', 10):
+            with self.assertRaisesRegex(ValueError, '像素'):
+                check.basic_metrics(_gradient(32, 24))
 
 
 if __name__ == '__main__':
