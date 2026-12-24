@@ -5,8 +5,8 @@ import unittest
 
 def _load_view_chat():
     # view_chat 属于应用视图，导入需要数据库连接（.env.local 的 MYSQL_* 经 phase1_env 构造）
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tests'))
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), 'tests'))
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
     from phase1_env import ensure_mysql_service
     ensure_mysql_service()
     from myapp.views import view_chat

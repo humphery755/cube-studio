@@ -5,9 +5,14 @@ import sys
 import threading
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'utils'))
+# 轻量加载 chat_media（不 import myapp 包）；用 importlib 直载而不是插 sys.path——
+# 插 myapp/utils 会遮蔽真实 celery 包，让 discover 全域收集时其他测试 import myapp 循环导入
+import importlib.util
 
-import chat_media
+_utils_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), 'myapp', 'utils')
+_chat_media_spec = importlib.util.spec_from_file_location('chat_media', os.path.join(_utils_dir, 'chat_media.py'))
+chat_media = importlib.util.module_from_spec(_chat_media_spec)
+_chat_media_spec.loader.exec_module(chat_media)
 
 
 class MockOpenAIServer(http.server.BaseHTTPRequestHandler):

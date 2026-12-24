@@ -4,10 +4,10 @@ import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'tests'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), 'tests'))
 from phase1_env import ensure_mysql_service
 
-MODULE_PATH = os.path.join(HERE, 'utils', 'sqllab', 'query_exec.py')
+MODULE_PATH = os.path.join(HERE, '..', '..', 'utils', 'sqllab', 'query_exec.py')
 
 
 def load_module():

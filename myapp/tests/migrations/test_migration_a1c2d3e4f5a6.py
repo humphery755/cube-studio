@@ -7,7 +7,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MIGRATION_PATH = os.path.join(HERE, 'migrations', 'versions', 'a1c2d3e4f5a6_.py')
+MIGRATION_PATH = os.path.join(HERE, '..', '..', 'migrations', 'versions', 'a1c2d3e4f5a6_.py')
 
 
 def load_migration():

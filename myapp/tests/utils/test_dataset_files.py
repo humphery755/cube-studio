@@ -9,7 +9,7 @@ import unittest
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODULE_PATH = os.path.join(HERE, 'utils', 'dataset_files.py')
+MODULE_PATH = os.path.join(HERE, '..', '..', 'utils', 'dataset_files.py')
 
 
 def load_module():
