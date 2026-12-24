@@ -163,5 +163,13 @@ appbuilder.add_api(Aihub_common_Api)
 class Aihub_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/all/api'
 
+    # 全部应用菜单（home.py model_all）以卡片形态渲染，对齐五个分类市场
+    def add_more_info(self, response, **kwargs):
+        response['list_ui_type'] = 'card'
+        response['list_ui_args'] = {
+            "card_width": '23%',
+            "card_heigh": '250px'
+        }
+
 
 appbuilder.add_api(Aihub_Api)
