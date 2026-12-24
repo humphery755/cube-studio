@@ -1,5 +1,5 @@
-import React, {useState, useEffect, FormEvent, useMemo} from 'react';
-import {IconButton, Dropdown, IDropdownOption, TextField, ITextFieldProps} from '@fluentui/react';
+import React, { useState, useEffect, FormEvent, useMemo } from 'react';
+import { IconButton, Dropdown, IDropdownOption, TextField, ITextFieldProps } from '@fluentui/react';
 import { isEdge } from 'react-flow-renderer';
 import api from '@src/api';
 import { useAppDispatch, useAppSelector } from '@src/models/hooks';
@@ -11,7 +11,6 @@ import { DatePicker, Select, Switch } from 'antd';
 import 'moment/locale/zh-cn';
 import locale from 'antd/es/date-picker/locale/zh_CN';
 import moment from 'moment';
-
 
 interface RegexValidatedTextFieldProps extends ITextFieldProps {
   regex?: RegExp | string;
@@ -49,10 +48,7 @@ function RegexValidatedTextField({
   };
 
   // 处理值变化
-  const handleChange = (
-    event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>,
-    newValue?: string
-  ) => {
+  const handleChange = (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>, newValue?: string) => {
     const value = newValue || '';
     setInternalValue(value);
 
@@ -66,16 +62,8 @@ function RegexValidatedTextField({
   // 合并错误信息（优先显示外部传入的错误）
   const errorMessage = propErrorMessage || internalError;
 
-  return (
-    <TextField
-      {...props}
-      value={internalValue}
-      onChange={handleChange}
-      errorMessage={errorMessage}
-    />
-  );
+  return <TextField {...props} value={internalValue} onChange={handleChange} errorMessage={errorMessage} />;
 }
-
 
 const Setting: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -232,14 +220,13 @@ const Setting: React.FC = () => {
           <Dropdown
             label={'调度优先级'}
             options={[
-              { key: "high", text: 'high' },
-              { key: "low", text: 'low' },
+              { key: 'high', text: 'high' },
+              { key: 'low', text: 'low' },
             ]}
-            selectedKey={current?.priority || "high"}
+            selectedKey={current?.priority || 'high'}
             onChange={(event: FormEvent, option?: IDropdownOption) => {
               handleOnChange('priority', `${option?.text}` || '');
             }}
-            disabled
           />
           <div className={style.splitLine}></div>
           <Dropdown
@@ -282,7 +269,8 @@ const Setting: React.FC = () => {
               { label: 'Unknown', value: 'Unknown' },
               { label: 'Waiting', value: 'Waiting' },
               { label: 'Terminated', value: 'Terminated' },
-            ]} />
+            ]}
+          />
           {/* <Dropdown
             label="监控状态"
             options={[
@@ -330,11 +318,12 @@ const Setting: React.FC = () => {
               // console.log(date, dateString)
               handleOnChange('cronjob_start_time', dateString);
             }}
-            disabledDate={(current) => {
+            disabledDate={current => {
               return current && current > moment().endOf('day');
-            }} />
+            }}
+          />
 
-{/*
+          {/*
           <div className={style.splitLine}></div>
           <Dropdown
             label="镜像拉取策略"

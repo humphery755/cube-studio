@@ -115,6 +115,8 @@ class Pipeline_Filter(MyappFilter):
 
 
 
+# 任务流调度优先级 → Argo Workflow spec.priority（int，越大越优先）；值域外 KeyError 直接上抛（fail-fast）
+PRIORITY_MAP = {'high': 100, 'low': 10}
 
 
 def make_workflow_yaml(pipeline,workflow_label,hubsecret_list,dag_templates,containers_templates,dbsession=db.session):
@@ -153,6 +155,7 @@ def make_workflow_yaml(pipeline,workflow_label,hubsecret_list,dag_templates,cont
             },
             "serviceAccountName": "pipeline-runner",
             "parallelism": int(pipeline.parallelism),
+            "priority": PRIORITY_MAP[pipeline.priority],
             "imagePullSecrets": [
                 {
                     "name": hubsecret
@@ -634,7 +637,7 @@ class Pipeline_ModelView_Base():
     }
     add_columns = ['project', 'name', 'describe']
     edit_columns = ['project', 'name', 'describe', 'schedule_type', 'cron_time', 'depends_on_past', 'max_active_runs',
-                    'expired_limit', 'parallelism', 'global_env', 'alert_status', 'alert_user', 'parameter',
+                    'expired_limit', 'parallelism', 'priority', 'global_env', 'alert_status', 'alert_user', 'parameter',
                     'cronjob_start_time']
     show_columns = ['project', 'name', 'describe', 'schedule_type', 'cron_time', 'depends_on_past', 'max_active_runs',
                     'expired_limit', 'parallelism', 'global_env', 'dag_json', 'pipeline_file', 'pipeline_argo_id',
@@ -648,6 +651,13 @@ class Pipeline_ModelView_Base():
 
     add_form_extra_fields = {
 
+        "priority": SelectField(
+            _('调度优先级'),
+            description=_("任务流优先级，high 优先调度，low 兜底"),
+            widget=Select2Widget(),
+            choices=[['high', 'high'], ['low', 'low']],
+            default='high'
+        ),
         "name": StringField(
             _('名称'),
             description= _("英文名(小写字母、数字、- 组成)，最长50个字符"),
@@ -915,6 +925,10 @@ class Pipeline_ModelView_Base():
             parameter = json.loads(src_item.parameter)
             if parameter.get("demo", 'false').lower() == 'true':
                 raise MyappException(__("示例pipeline，不允许修改，请复制后编辑"))
+        # REST PUT 走 marshmallow 不经 WTForms SelectField；且 baseApi.put 的 schema.load 先改库、
+        # pre_update 在后（错误路径无 rollback 会脏 session 泄漏）——值域校验必须在改动前（pre_update_req）拦截
+        if req_json and 'priority' in req_json and req_json.get('priority') not in ('high', 'low'):
+            raise MyappException('priority 必须为 high 或 low，当前值: %s' % req_json.get('priority'))
 
         core.validate_json(req_json.get('expand','{}'))
 
@@ -922,6 +936,9 @@ class Pipeline_ModelView_Base():
 
     # @pysnooper.snoop()
     def pre_update(self, item):
+        # REST PUT 走 marshmallow 不经 WTForms SelectField，写入口统一校验值域（fail-fast）
+        if getattr(item, 'priority', None) is not None and item.priority not in PRIORITY_MAP:
+            raise MyappException('priority 必须为 high 或 low，当前值: %s' % item.priority)
         if item.expand:
             core.validate_json(item.expand)
             item.expand = json.dumps(json.loads(item.expand), indent=4, ensure_ascii=False)
@@ -1361,7 +1378,7 @@ class Pipeline_ModelView_Api(Pipeline_ModelView_Base, MyappModelRestApi):
     list_columns = ['id', 'project', 'pipeline_url', 'creator', 'modified']
     add_columns = ['project', 'name', 'describe']
     edit_columns = ['project', 'name', 'describe', 'schedule_type', 'cron_time', 'depends_on_past', 'max_active_runs',
-                    'expired_limit', 'parallelism', 'dag_json', 'global_env', 'alert_status', 'alert_user', 'expand',
+                    'expired_limit', 'parallelism', 'priority', 'dag_json', 'global_env', 'alert_status', 'alert_user', 'expand',
                     'parameter','cronjob_start_time']
 
     related_views = [Task_ModelView_Api, ]
