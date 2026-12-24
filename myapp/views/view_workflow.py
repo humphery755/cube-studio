@@ -488,8 +488,8 @@ class Workflow_ModelView_Base():
                             "s3_key": s3_key,
                             "metric_key": metric_key,
                             "output_key":output_key,
-                            "port_url": node_port_url(status_more['nodes'][child].get('hostIP'),
-                                                      nodes_spec[task_name].get('container', {}).get('ports', [])),
+                            "port_url": '未调度',
+                            "ports": nodes_spec[task_name].get('container', {}).get('ports', []),
                             "retry": retry,
                             "resource_cpu": str(nodes_spec[task_name].get('container', {}).get("resources", {}).get("requests", {}).get("cpu", '0')),
                             "resource_memory": str(nodes_spec[task_name].get('container', {}).get("resources", {}).get("requests", {}).get("memory", '0')),
@@ -620,6 +620,9 @@ class Workflow_ModelView_Base():
             pod = k8s_client.get_pod_humanized(namespace=namespace, pod_name=pod_name)
             if pod:
                 pod_status = pod.get("status", {}).get('phase', 'Unknown')
+                # hostIP 在下方 status 清理（del pod['status']）前提取（S4 访问入口）
+                node_detail_config['port_url'] = node_port_url(
+                    pod.get('status', {}).get('hostIP', ''), node_detail_config.get('ports', []))
                 # 去除一些比好看的，没必要的信息
                 for key in copy.deepcopy(pod['metadata'].get('annotations',{})):
                     if 'cni' in key or 'kubectl' in key:

@@ -86,20 +86,26 @@ class ContainerTemplateIntegrationTest(unittest.TestCase):
         image = db.session.query(Images).first()
         admin_id = db.session.execute(text('select id from ab_user where username=:u'), {'u': 'admin'}).scalar()
         assert image, '库中无镜像行，无法构造模板'
-        jt = Job_Template(name='%s-jt' % self.NAME, describe='sa s4 集成',
-                          images_id=image.id, expand=_json.dumps(expand),
-                          workdir='', entrypoint='echo', args='{}')
-        pipeline = Pipeline(name=self.NAME, describe='sa s4 集成', project_id=project.id,
-                            dag_json='{"%s-task": {"task_id": "1"}}' % self.NAME,
-                            expand='[]', parameter='{}', created_by_fk=admin_id)
-        db.session.add(jt)
-        db.session.add(pipeline)
-        db.session.commit()
-        task = Task(name='%s-task' % self.NAME, label='sa-s4', job_template_id=jt.id,
-                    pipeline_id=pipeline.id, args='{}',
-                    outputs='{"metric": "/metric.json"}')
-        db.session.add(task)
-        db.session.commit()
+        pipeline = db.session.query(Pipeline).filter_by(name=self.NAME).first()
+        if pipeline is None:
+            jt = Job_Template(name='%s-jt' % self.NAME, describe='sa s4 集成',
+                              images_id=image.id, expand=_json.dumps(expand),
+                              workdir='', entrypoint='echo', args='{}')
+            pipeline = Pipeline(name=self.NAME, describe='sa s4 集成', project_id=project.id,
+                                dag_json='{"%s-task": {"task_id": "1"}}' % self.NAME,
+                                expand='[]', parameter='{}', created_by_fk=admin_id)
+            db.session.add(jt)
+            db.session.add(pipeline)
+            db.session.commit()
+            task = Task(name='%s-task' % self.NAME, label='sa-s4', job_template_id=jt.id,
+                        pipeline_id=pipeline.id, args='{}',
+                        outputs='{"metric": "/metric.json"}')
+            db.session.add(task)
+            db.session.commit()
+        else:
+            db.session.query(Job_Template).filter(Job_Template.name == '%s-jt' % self.NAME).update(
+                {'expand': _json.dumps(expand)})
+            db.session.commit()
         try:
             from types import SimpleNamespace
             with app.test_request_context():
@@ -142,6 +148,16 @@ class ContainerTemplateIntegrationTest(unittest.TestCase):
         self.assertNotIn('PORT1', envs)
         # outputs 声明与 HostNetwork 无关，仍接线
         self.assertEqual(tpl['outputs']['artifacts'], [{'name': 'metric', 'path': '/metric.json'}])
+
+    def test_concurrent_renders_get_different_ports(self):
+        """F5：同流水线并发实例（每次渲染）各得不同 hostPort 对——种子掺渲染唯一量，同节点不互斥。"""
+        port_sets = set()
+        for _ in range(2):
+            wf_json = self._render({'HostNetwork': True})
+            tpl = self._container_template(wf_json, '%s-task' % self.NAME)
+            envs = {e['name']: e.get('value') for e in tpl['container']['env'] if 'value' in e}
+            port_sets.add(int(envs['PORT1']))
+        self.assertEqual(len(port_sets), 2, '两次渲染应分得不同端口: %s' % port_sets)
 
 
 if __name__ == '__main__':

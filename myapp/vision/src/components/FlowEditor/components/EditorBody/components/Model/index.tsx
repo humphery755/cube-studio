@@ -18,7 +18,7 @@ import {
   SpinButton,
   ComboBox,
   IComboBox,
-  IComboBoxOption
+  IComboBoxOption,
 } from '@fluentui/react';
 import api from '@src/api';
 import { updateErrMsg } from '@src/models/app';
@@ -28,7 +28,7 @@ import { useAppDispatch, useAppSelector } from '@src/models/hooks';
 import { updateTaskList, updateTaskId, selectTaskId } from '@src/models/task';
 import style from './style';
 import { Switch, Tooltip } from 'antd';
-import { marked } from 'marked'
+import { marked } from 'marked';
 import './editorbody.less';
 
 interface RegexValidatedTextFieldProps extends ITextFieldProps {
@@ -67,10 +67,7 @@ function RegexValidatedTextField({
   };
 
   // 处理值变化
-  const handleChange = (
-    event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>,
-    newValue?: string
-  ) => {
+  const handleChange = (event: React.FormEvent<HTMLInputElement | HTMLTextAreaElement>, newValue?: string) => {
     const value = newValue || '';
     setInternalValue(value);
 
@@ -84,14 +81,7 @@ function RegexValidatedTextField({
   // 合并错误信息（优先显示外部传入的错误）
   const errorMessage = propErrorMessage || internalError;
 
-  return (
-    <TextField
-      {...props}
-      value={internalValue}
-      onChange={handleChange}
-      errorMessage={errorMessage}
-    />
-  );
+  return <TextField {...props} value={internalValue} onChange={handleChange} errorMessage={errorMessage} />;
 }
 
 interface ModelProps {
@@ -117,7 +107,8 @@ const Model: React.FC<ModelProps> = props => {
     api
       .project_modelview()
       .then((res: any) => {
-        const rows = res?.data?.result || [];
+        // 响应体形态 {status, message, result: {count, data: [...]}}（ajax 已拆 axios 的 data 层）
+        const rows = res?.result?.data || [];
         setOrgOptions(rows.map((r: any) => ({ key: r.name, text: r.name })));
       })
       .catch(() => setOrgLoadError(true));
@@ -166,7 +157,7 @@ const Model: React.FC<ModelProps> = props => {
       setMessage('cleaning');
       api.task_modelview_clear(props.model.id).then((res: any) => {
         setMessage('cleared');
-      })
+      });
     }
   };
   // 配置变化事件
@@ -275,8 +266,6 @@ const Model: React.FC<ModelProps> = props => {
     }
   }, [jsonEditorValue]);
 
-
-
   return (
     <div
       className={style.modelContainer}
@@ -327,7 +316,15 @@ const Model: React.FC<ModelProps> = props => {
           />
           <div className={style.splitLine}></div>
           <Tooltip title={jobTemplate?.describe || ''} className="mr8" placement="bottom">
-            <span><TextField label={'模板描述'} value={jobTemplate?.describe || ''} disabled readOnly style={{ pointerEvents: 'none' }} /></span>
+            <span>
+              <TextField
+                label={'模板描述'}
+                value={jobTemplate?.describe || ''}
+                disabled
+                readOnly
+                style={{ pointerEvents: 'none' }}
+              />
+            </span>
           </Tooltip>
           <div className={style.splitLine}></div>
           <TextField
@@ -374,7 +371,9 @@ const Model: React.FC<ModelProps> = props => {
           <RegexValidatedTextField
             label={'GPU申请'}
             regex={/^[0-9a-zA-Z\-\(\)（）]*$/}
-            description={'gpu的资源使用配置(单位卡)，示例:1，2，训练任务每个容器独占整卡。申请具体的卡型号，可以类似 1(V100)'}
+            description={
+              'gpu的资源使用配置(单位卡)，示例:1，2，训练任务每个容器独占整卡。申请具体的卡型号，可以类似 1(V100)'
+            }
             onChange={(event: FormEvent, value?: string) => {
               handleOnChange('resource_gpu', value ? value : '');
             }}
@@ -404,9 +403,14 @@ const Model: React.FC<ModelProps> = props => {
 
           <div style={{ fontWeight: 600, padding: '5px 0px' }}>{'是否跳过'}</div>
 
-          <Switch checkedChildren={'是'} unCheckedChildren={'否'} checked={!!task?.skip} onChange={(checked) => {
-            handleOnChange('skip', checked);
-          }} />
+          <Switch
+            checkedChildren={'是'}
+            unCheckedChildren={'否'}
+            checked={!!task?.skip}
+            onChange={checked => {
+              handleOnChange('skip', checked);
+            }}
+          />
 
           {/* 模板的参数动态渲染 */}
           {Object.keys(templateArgs).reduce((acc, cur) => {
@@ -414,14 +418,16 @@ const Model: React.FC<ModelProps> = props => {
 
             const mapCurrent = Object.keys(current).map(key => {
               const args = current[key];
-              const tip = marked(args.tip||'',{async: false})
+              const tip = marked(args.tip || '', { async: false });
               const tip_tooltip = (
-                <Tooltip overlayClassName={style.tipStyle}
-                         // placement="bottom"
-                         title={<span className="cube-tip" dangerouslySetInnerHTML={{__html: tip}}></span>}>
-                  <span style={{fontWeight: 'bold', color: '#0078d4', marginLeft: '10px'}}>{'详情'}</span>
+                <Tooltip
+                  overlayClassName={style.tipStyle}
+                  // placement="bottom"
+                  title={<span className="cube-tip" dangerouslySetInnerHTML={{ __html: tip }}></span>}
+                >
+                  <span style={{ fontWeight: 'bold', color: '#0078d4', marginLeft: '10px' }}>{'详情'}</span>
                 </Tooltip>
-              )
+              );
 
               const { choice } = args;
               type Option = {
@@ -429,77 +435,76 @@ const Model: React.FC<ModelProps> = props => {
                 text: string;
               };
               let options: Option[] = [];
-              if(Array.isArray(choice)) {
+              if (Array.isArray(choice)) {
                 // 如果 a 是字符串数组
-                  options= choice.map(option => ({ key: option,text: option }));
-
+                options = choice.map(option => ({ key: option, text: option }));
               } else if (typeof choice === 'object' && choice !== null) {
                 // 如果 a 是字典
-                  options=Object.keys(choice).map(key => ({ key:key, text: choice[key] }));
+                options = Object.keys(choice).map(key => ({ key: key, text: choice[key] }));
               }
-              console.log(options)
+              console.log(options);
               const keyArgs = taskArgs && taskArgs[key];
               const keyValue = args.type === 'json' ? JSON.stringify(keyArgs, undefined, 4) : keyArgs;
 
-              if(args.type==='float'){
+              if (args.type === 'float') {
                 const range = typeof args.range === 'string' ? args.range.split(',') : args.range;
 
-                return (<React.Fragment key={key}>
-                  {
-                    <>
-                    <Slider
-                        styles={{ valueLabel: { margin: '0', width: 'auto' } }}
-                        label={`${key}`}
-                        min={range[0] || 0}
-                        max={range[1] || 1}
-                        step= {args.step || 0.1 }
-                        onChange={(value?: number) => {
-                          handleOnChange(key, value ? value : 0, args.type);
-                        }}
-                        value={keyValue}
-                        disabled={args.editable !== 1}
-                        showValue
-                      />
-                      <div className={style.argsDescription}>
-                        <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
-                        {args.tip ? tip_tooltip : null}
-                      </div>
-                    </>
-                  }
+                return (
+                  <React.Fragment key={key}>
+                    {
+                      <>
+                        <Slider
+                          styles={{ valueLabel: { margin: '0', width: 'auto' } }}
+                          label={`${key}`}
+                          min={range[0] || 0}
+                          max={range[1] || 1}
+                          step={args.step || 0.1}
+                          onChange={(value?: number) => {
+                            handleOnChange(key, value ? value : 0, args.type);
+                          }}
+                          value={keyValue}
+                          disabled={args.editable !== 1}
+                          showValue
+                        />
+                        <div className={style.argsDescription}>
+                          <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
+                          {args.tip ? tip_tooltip : null}
+                        </div>
+                      </>
+                    }
                   </React.Fragment>
-                )
+                );
               }
-              if(args.type==='int'){
+              if (args.type === 'int') {
                 const range = typeof args.range === 'string' ? args.range.split(',') : args.range;
-                return (<React.Fragment key={key}>
-                  {
-                    <div style={{ width: '100%' }}>
-                      <SpinButton
-                          styles={
-                            {
-                                root: {
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'flex-start',
-                                  width: "100%"
-                                },
-                                spinButtonWrapper: {
-                                  width: '100%',
-                                },
-                                labelWrapper: {
-                                  marginBottom: '4px', // 调整标签与输入框之间的间距
-                                },
-                              }
-                          }
+                return (
+                  <React.Fragment key={key}>
+                    {
+                      <div style={{ width: '100%' }}>
+                        <SpinButton
+                          styles={{
+                            root: {
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'flex-start',
+                              width: '100%',
+                            },
+                            spinButtonWrapper: {
+                              width: '100%',
+                            },
+                            labelWrapper: {
+                              marginBottom: '4px', // 调整标签与输入框之间的间距
+                            },
+                          }}
                           label={`${key}`}
                           min={range || 0}
                           max={range || 100}
-                          step= {args.step || 1 }
+                          step={args.step || 1}
                           onIncrement={(value?: string) => {
-                            handleOnChange(key, value ? parseInt(value,10)+1 : 1, args.type);
+                            handleOnChange(key, value ? parseInt(value, 10) + 1 : 1, args.type);
                           }}
                           onDecrement={(value?: string) => {
-                            handleOnChange(key, value ? parseInt(value,10)-1 : -1, args.type);
+                            handleOnChange(key, value ? parseInt(value, 10) - 1 : -1, args.type);
                           }}
                           value={keyValue}
                           disabled={args.editable !== 1}
@@ -508,76 +513,77 @@ const Model: React.FC<ModelProps> = props => {
                           <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
                           {args.tip ? tip_tooltip : null}
                         </div>
-
-                    </div>
-
-                  }
-                  </React.Fragment>
-                )
-              }
-              if(args.type==='bool'){
-                return (<React.Fragment key={key}>
-                  {
-                    <>
-                    <Toggle
-                        label={`${key}`}
-                        checked={keyValue}
-                        onChange={(event: FormEvent, value?: boolean) => {
-                          handleOnChange(key, value ? value : false, args.type);
-                        }}
-                        onText="On"
-                        offText="Off"
-                        disabled={args.editable !== 1}
-
-                      />
-                      <div className={style.argsDescription}>
-                        <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
-                        {args.tip ? tip_tooltip : null}
                       </div>
-                    </>
-                  }
+                    }
                   </React.Fragment>
-                )
+                );
+              }
+              if (args.type === 'bool') {
+                return (
+                  <React.Fragment key={key}>
+                    {
+                      <>
+                        <Toggle
+                          label={`${key}`}
+                          checked={keyValue}
+                          onChange={(event: FormEvent, value?: boolean) => {
+                            handleOnChange(key, value ? value : false, args.type);
+                          }}
+                          onText="On"
+                          offText="Off"
+                          disabled={args.editable !== 1}
+                        />
+                        <div className={style.argsDescription}>
+                          <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
+                          {args.tip ? tip_tooltip : null}
+                        </div>
+                      </>
+                    }
+                  </React.Fragment>
+                );
               }
 
-              if(args.type==='list'){
+              if (args.type === 'list') {
                 const selectedKeys = (typeof keyValue === 'string' ? keyValue : args.default).split(',');
 
-                return (<React.Fragment key={key}>
-                  {
-                    <>
-                      <Dropdown
-                        label={`${key}`}
-                        onChange={(event: FormEvent, option?: IDropdownOption) => {
-                          let currentSelectedKeys =  (typeof keyValue === 'string' ? keyValue : args.default).split(',');
-                          // 去除空白字符串
-                          currentSelectedKeys = currentSelectedKeys.filter((str: string) => str.trim() !== '');
-                          let newSelectedKeys=currentSelectedKeys
-                          if(option?.selected){
-                            // 去重
-                            if(!currentSelectedKeys.includes(option.key)){
-                              newSelectedKeys = [...currentSelectedKeys, option.key as string]
+                return (
+                  <React.Fragment key={key}>
+                    {
+                      <>
+                        <Dropdown
+                          label={`${key}`}
+                          onChange={(event: FormEvent, option?: IDropdownOption) => {
+                            let currentSelectedKeys = (typeof keyValue === 'string' ? keyValue : args.default).split(
+                              ',',
+                            );
+                            // 去除空白字符串
+                            currentSelectedKeys = currentSelectedKeys.filter((str: string) => str.trim() !== '');
+                            let newSelectedKeys = currentSelectedKeys;
+                            if (option?.selected) {
+                              // 去重
+                              if (!currentSelectedKeys.includes(option.key)) {
+                                newSelectedKeys = [...currentSelectedKeys, option.key as string];
+                              }
+                            } else {
+                              newSelectedKeys = currentSelectedKeys.filter((key: string) => key !== option?.key);
                             }
-                          }else{
-                             newSelectedKeys = currentSelectedKeys.filter((key: string)=> key !== option?.key)
-                          }
-                          const newSelectedKeys_str = newSelectedKeys?.join(',');
-                          handleOnChange(key, newSelectedKeys_str || '', args.type);
-                        }}
-                        selectedKeys={selectedKeys}  // 这里有bug，无效
-                        options={options}
-                        required={args.require === 1}
-                        disabled={args.editable !== 1}
-                        multiSelect
-                      />
-                      <div className={style.argsDescription}>
-                        <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
-                        {args.tip ? tip_tooltip : null}
-                      </div>
-                    </>
-                  }
+                            const newSelectedKeys_str = newSelectedKeys?.join(',');
+                            handleOnChange(key, newSelectedKeys_str || '', args.type);
+                          }}
+                          selectedKeys={selectedKeys} // 这里有bug，无效
+                          options={options}
+                          required={args.require === 1}
+                          disabled={args.editable !== 1}
+                          multiSelect
+                        />
+                        <div className={style.argsDescription}>
+                          <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
+                          {args.tip ? tip_tooltip : null}
+                        </div>
+                      </>
+                    }
                   </React.Fragment>
-                )
+                );
               }
               // 后面都是针对字符串类型来的
               // 可选可填，这个有点问题
@@ -612,7 +618,7 @@ const Model: React.FC<ModelProps> = props => {
                       </div>
                     </>
                   </React.Fragment>
-                )
+                );
               }
 
               if (args.item_type === 'project') {
@@ -636,63 +642,67 @@ const Model: React.FC<ModelProps> = props => {
                       </div>
                     </>
                   </React.Fragment>
-                )
+                );
               }
 
-              if (options.length > 0 && args.item_type === 'select-input'){
+              if (options.length > 0 && args.item_type === 'select-input') {
                 return (
                   <React.Fragment key={key}>
                     {
-                       <>
-                          <ComboBox
-                            label={`${key}`}
-                            onChange={(event: React.FormEvent<IComboBox>, option?: IComboBoxOption, index?: number, value?: string) => {
-                                // 如果用户选择已有选项，`option` 会有值
-                                const newValue = value !== undefined ? value : (option ? option.text : '');
-                                if (newValue !== undefined) {
-                                  handleOnChange(key, newValue, args.type);
-                                }
-                            }}
-                            // 失焦的时候保留值
-                            onBlur={(event: React.FormEvent<IComboBox>) => {
-                              const inputValue = (event.target as HTMLInputElement).value;
-                              if (inputValue !== undefined) {
-                                handleOnChange(key, inputValue, args.type);
-                              }
-                            }}
-                            selectedKey={keyValue || args.default}
-                            text={keyValue || args.default}
-                            options={options}
-                            allowFreeform={true}  // 允许自由输入
-                            autoComplete="on"     // 可选：启用自动补全
-                            openOnKeyboardFocus={true}
-                            required={args.require === 1}
-                            disabled={args.editable !== 1}
-                            styles={{
-                              root: {
-                                width: '100%', // 确保ComboBox本身宽度正确
-                              },
-                              callout: {
-                                width: '300px', // 使弹出层宽度与输入框一致
-                                minWidth: 'unset', // 移除默认最小宽度
-                              },
-                              optionsContainer: {
-                                width: '100%', // 选项容器宽度
-                              }
-                            }}
-                            />
-                            <div className={style.argsDescription}>
-                              <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
-                              {args.tip ? tip_tooltip : null}
-                            </div>
-                       </>
+                      <>
+                        <ComboBox
+                          label={`${key}`}
+                          onChange={(
+                            event: React.FormEvent<IComboBox>,
+                            option?: IComboBoxOption,
+                            index?: number,
+                            value?: string,
+                          ) => {
+                            // 如果用户选择已有选项，`option` 会有值
+                            const newValue = value !== undefined ? value : option ? option.text : '';
+                            if (newValue !== undefined) {
+                              handleOnChange(key, newValue, args.type);
+                            }
+                          }}
+                          // 失焦的时候保留值
+                          onBlur={(event: React.FormEvent<IComboBox>) => {
+                            const inputValue = (event.target as HTMLInputElement).value;
+                            if (inputValue !== undefined) {
+                              handleOnChange(key, inputValue, args.type);
+                            }
+                          }}
+                          selectedKey={keyValue || args.default}
+                          text={keyValue || args.default}
+                          options={options}
+                          allowFreeform={true} // 允许自由输入
+                          autoComplete="on" // 可选：启用自动补全
+                          openOnKeyboardFocus={true}
+                          required={args.require === 1}
+                          disabled={args.editable !== 1}
+                          styles={{
+                            root: {
+                              width: '100%', // 确保ComboBox本身宽度正确
+                            },
+                            callout: {
+                              width: '300px', // 使弹出层宽度与输入框一致
+                              minWidth: 'unset', // 移除默认最小宽度
+                            },
+                            optionsContainer: {
+                              width: '100%', // 选项容器宽度
+                            },
+                          }}
+                        />
+                        <div className={style.argsDescription}>
+                          <span dangerouslySetInnerHTML={{ __html: args.describe }}></span>
+                          {args.tip ? tip_tooltip : null}
+                        </div>
+                      </>
                     }
-
                   </React.Fragment>
-                )
+                );
               }
 
-              if (options.length > 0){
+              if (options.length > 0) {
                 return (
                   <React.Fragment key={key}>
                     {
@@ -713,15 +723,14 @@ const Model: React.FC<ModelProps> = props => {
                         </div>
                       </>
                     }
-
                   </React.Fragment>
-                )
+                );
               }
 
               return (
                 <React.Fragment key={key}>
-                   {
-                      <>
+                  {
+                    <>
                       <RegexValidatedTextField
                         onRenderLabel={() => {
                           return (
@@ -735,7 +744,7 @@ const Model: React.FC<ModelProps> = props => {
                                       updateKeyValue({
                                         key,
                                         value: keyValue,
-                                        type: args.type ==='json'?'json':(args.item_type || 'str')
+                                        type: args.type === 'json' ? 'json' : args.item_type || 'str',
                                       }),
                                     );
                                     dispatch(updateShowEditor(true));
@@ -746,16 +755,25 @@ const Model: React.FC<ModelProps> = props => {
                               ) : (args.item_type || 'str') === 'workdir' ? (
                                 <ActionButton
                                   iconProps={{ iconName: 'FabricFolder' }}
-                                  onClick={() => {window.open('/notebook_modelview/api/entry/jupyter?file_path='+keyValue, '_blank')}}>
+                                  onClick={() => {
+                                    window.open(
+                                      '/notebook_modelview/api/entry/jupyter?file_path=' + keyValue,
+                                      '_blank',
+                                    );
+                                  }}
+                                >
                                   {'打开目录'}
                                 </ActionButton>
-                              ):(args.item_type || 'str') === 'image' ? (
+                              ) : (args.item_type || 'str') === 'image' ? (
                                 <ActionButton
                                   iconProps={{ iconName: 'Bug' }}
-                                  onClick={() => {window.open('/docker_modelview/api/entry/docker?image='+keyValue, '_blank')}}>
+                                  onClick={() => {
+                                    window.open('/docker_modelview/api/entry/docker?image=' + keyValue, '_blank');
+                                  }}
+                                >
                                   {'调试镜像'}
                                 </ActionButton>
-                              ):null}
+                              ) : null}
                             </div>
                           );
                         }}
@@ -778,7 +796,7 @@ const Model: React.FC<ModelProps> = props => {
                         disabled={args.editable !== 1 || args.type === 'json'}
                       />
                     </>
-                    }
+                  }
                 </React.Fragment>
               );
             });
@@ -786,7 +804,9 @@ const Model: React.FC<ModelProps> = props => {
             acc.push(
               (
                 <React.Fragment key={cur}>
-                  <Label>{'参数'} {cur}</Label>
+                  <Label>
+                    {'参数'} {cur}
+                  </Label>
                   {mapCurrent.flat()}
                   <div className={style.splitLine}></div>
                 </React.Fragment>

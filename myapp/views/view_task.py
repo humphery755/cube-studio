@@ -21,13 +21,26 @@ from myapp.exceptions import MyappException
 from myapp.models.model_team import Project
 
 
+def _iter_arg_schemas(job_args):
+    """job_template.args 真实形态是 {分组: {参数名: {type, item_type,...}}} 两层嵌套；兼容平铺形态。"""
+    for key, value in (job_args or {}).items():
+        if not isinstance(value, dict):
+            continue
+        if 'type' in value or 'item_type' in value:
+            yield key, value
+        else:
+            for name, schema in value.items():
+                if isinstance(schema, dict):
+                    yield name, schema
+
+
 def validate_project_args(task_args, job_args, org_names):
     """project 子类型参数的存在性校验（S5）：值必须是已存在的项目组（Project.type='org' 的 name）。
 
     可选参数留空不强制；schema 无 project 子类型恒通过；非法值显式报错（含参数名与值）。
     """
-    for name, schema in (job_args or {}).items():
-        if not isinstance(schema, dict) or schema.get('item_type') != 'project':
+    for name, schema in _iter_arg_schemas(job_args):
+        if schema.get('item_type') != 'project':
             continue
         value = (task_args or {}).get(name, '')
         if not isinstance(value, str):
@@ -295,7 +308,6 @@ class Task_ModelView_Base():
                 item.volume_mount = item.job_template.volume_mount
         item.resource_memory = core.check_resource_memory(item.resource_memory)
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu)
-        item.resource_gpu = core.check_resource_gpu(item.resource_gpu)
         if not item.args:
             item.args = '{}'
         self.task_args_check(item)
@@ -370,7 +382,6 @@ class Task_ModelView_Base():
 
         item.resource_memory = core.check_resource_memory(item.resource_memory, self.src_item_json.get('resource_memory', None))
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu, self.src_item_json.get('resource_cpu', None))
-        item.resource_gpu = core.check_resource_gpu(item.resource_gpu, self.src_item_json.get('resource_gpu', None))
         # item.resource_memory=core.check_resource_memory(item.resource_memory,self.src_resource_memory)
         # item.resource_cpu = core.check_resource_cpu(item.resource_cpu,self.src_resource_cpu)
 

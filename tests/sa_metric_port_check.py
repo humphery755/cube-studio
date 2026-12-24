@@ -33,7 +33,10 @@ results = []
 def check(name, fn):
     try:
         detail = fn()
-        results.append((name, 'PASS', detail or ''))
+        if isinstance(detail, str) and detail.startswith('SKIP:'):
+            results.append((name, 'SKIP', detail))
+        else:
+            results.append((name, 'PASS', detail or ''))
     except AssertionError as e:
         results.append((name, 'FAIL', str(e)))
     except Exception:
@@ -164,11 +167,13 @@ def main():
     check('L1 模板契约: ports/env/artifacts/回归', scenario_l1_template_contract)
     check('L2/L3 Argo 端到端（探测分级）', scenario_l2_l3_end_to_end)
     print()
-    failed = sum(1 for _, s, _ in results if s != 'PASS')
+    passed = sum(1 for _, s, _ in results if s == 'PASS')
+    skipped = sum(1 for _, s, _ in results if s == 'SKIP')
+    failed = sum(1 for _, s, _ in results if s not in ('PASS', 'SKIP'))
     for name, status, detail in results:
         print('%-6s %s%s' % (status, name, ('  — %s' % detail) if detail else ''))
-    print('\n结果: %d 通过 / %d 非通过' % (len(results) - failed, failed))
-    sys.exit(1 if any(s == 'FAIL' for _, s, _ in results) else 0)
+    print('\n结果: %d 通过 / %d 跳过 / %d 失败' % (passed, skipped, failed))
+    sys.exit(1 if any(s in ('FAIL', 'ERROR') for _, s, _ in results) else 0)
 
 
 if __name__ == '__main__':
