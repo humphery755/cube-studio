@@ -47,3 +47,4 @@ compile.py
 /.superpowers/
 **/LC_MESSAGES/*.mo
 /images/ai-doc/
+/.env-usql
