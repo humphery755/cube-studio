@@ -1485,9 +1485,9 @@ AI:
                     return response
                 except Exception as e:
                     logging.error('chatgpt 流式调用失败: %s', e, exc_info=True)
-                    # 连接类系统错误（不可达/连接超时）：快速中止，不做无意义重试
-                    connect_failed = isinstance(e, requests.exceptions.ConnectionError)
-                    if connect_failed or max_retry-1==i:
+                    # 连接/超时类系统错误（不可达、连接或响应超时）：快速中止，不做无意义重试
+                    fast_fail = isinstance(e, (requests.exceptions.ConnectionError, requests.exceptions.Timeout))
+                    if fast_fail or max_retry-1==i:
                         # 流式失败：问答记录写成失败终态
                         close_chatlog(chatlog_id, answer_status='失败', err_msg=str(e))
                         def generate():
