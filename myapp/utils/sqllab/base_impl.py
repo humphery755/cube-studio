@@ -1,4 +1,4 @@
-import os, sys
+import os, sys, re
 import logging
 import pandas as pd
 from io import StringIO
@@ -51,7 +51,7 @@ def handle_task(qid, username=""):
 
             if not username:
                 raise RuntimeError(__("无法识别账号"))
-            if not 'limit' in q.qsql:
+            if not re.search(r'\blimit\b', q.qsql, re.IGNORECASE):
                 raise RuntimeError(__("查询sql必须包含limit"))
 
             # 排队期间被远程终止的任务不再执行（stop 已把状态标为终态；

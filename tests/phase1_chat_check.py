@@ -16,7 +16,7 @@ from phase1_env import ensure_mysql_service
 
 ensure_mysql_service()
 
-from flask import g
+from flask import Response, g
 
 from myapp import app, db
 from myapp.models.model_chat import Chat, ChatLog
@@ -102,6 +102,33 @@ def scenario_openai_unreachable():
     assert '失败' in ((log.err_msg or '') + (log.answer or '')), (log.err_msg or '')[:100]
 
 
+def scenario_openai_stream_unreachable():
+    # issue #4：流式链路在连接类系统错误下必须快速返回失败块（finish:true），
+    # 否则前端一直「思考中」；且不因连接错误做无意义重试无限等待
+    from myapp.views import view_chat as vc
+    view = Chat_View_Api()
+    chat = upsert_chat('phase1-stream', 'openai',
+                       '{"llm_url": "http://127.0.0.1:1/v1/", "stream": "true", "llm_data": {"model": "gpt-test"}}')
+    before = fresh_log_ids(chat)
+    original_post = vc.requests.post
+
+    def boom(*args, **kwargs):
+        raise vc.requests.exceptions.ConnectionError('llm 服务不可达')
+
+    vc.requests.post = boom
+    try:
+        resp = call_chat(view, 'phase1-stream', {'search_text': '你好', 'stream': 'true'})
+    finally:
+        vc.requests.post = original_post
+    assert isinstance(resp, Response), type(resp)
+    body = resp.get_data(as_text=True)
+    assert '模型服务接口访问失败' in body, body
+    assert '"finish": true' in body, body
+    # 失败分支落终态：answer_status=失败（err_msg 即连接错误，不强制含「失败」字样）
+    log = assert_logs_finalized(chat, before, require_query=True)
+    assert log.answer_status == '失败', log.answer_status
+
+
 def assert_logs_finalized(chat, before, require_query=False):
     """每次调用新增 1 行 ChatLog，且全部写成终态（成功/失败），无 created 悬挂行"""
     after = fresh_log_ids(chat)
@@ -132,13 +159,15 @@ def scenario_feedback_and_filter(log):
         return
     with app.test_request_context('/chatlog_modelview/api/', method='GET'):
         g.user = other
-        visible = {row.id for row in ChatLog_Filter().apply(db.session.query(ChatLog), 'filter').all()}
+        # BaseFilter 构造必需 (column_name, datamodel)；此前无参实例化会 TypeError
+        visible = {row.id for row in
+                   ChatLog_Filter('id', ChatLog_ModelView_Api.datamodel).apply(db.session.query(ChatLog), 'filter').all()}
         assert log.id not in visible, 'admin 的记录不应出现在 %s 的结果里' % other.username
 
 
 def cleanup():
     db.session.rollback()
-    for name in (TEST_CHAT_MM, TEST_CHAT_OAI, 'phase1-bad'):
+    for name in (TEST_CHAT_MM, TEST_CHAT_OAI, 'phase1-bad', 'phase1-stream'):
         chat = db.session.query(Chat).filter_by(name=name).first()
         if chat:
             db.session.query(ChatLog).filter_by(chat_id=chat.id).delete()
@@ -186,6 +215,7 @@ def main():
         check('图文音未配置 asr → 明确报错 + ChatLog 终态', scenario_mm_asr_not_configured)
         check('图文音未配置 image_to_text → 明确报错 + ChatLog 终态', scenario_mm_image_not_configured)
         check('openai 不可达 → 失败文本（非 500）+ ChatLog 终态', scenario_openai_unreachable)
+        check('openai 流式不可达 → 失败块收尾 + ChatLog 终态（issue #4）', scenario_openai_stream_unreachable)
         check('service_config 非法 JSON → 前置失败且不落库', scenario_bad_service_config)
         check('图文音 chatgpt 抛异常 → 失败文本 + ChatLog 终态', scenario_mm_chatgpt_raise)
 

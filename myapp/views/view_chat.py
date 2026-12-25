@@ -60,6 +60,11 @@ from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp import app, appbuilder, db
 from flask_appbuilder import expose
+
+# LLM 请求超时（秒）：连接阶段不可达时快速失败，避免无超时挂起导致前端一直「思考中」。
+# connect 超时用于连接不可达；read 超时用于首字节/分块间隔，防止对端静默不返回。
+LLM_CONNECT_TIMEOUT = 10
+LLM_READ_TIMEOUT = 300
 import threading
 import queue
 from .base import (
@@ -1391,6 +1396,7 @@ AI:
                         headers=headers,
                         json=data,
                         stream=stream,
+                        timeout=(LLM_CONNECT_TIMEOUT, LLM_READ_TIMEOUT),
                         verify=False
                     )
                     if res.status_code != 200:
@@ -1479,7 +1485,9 @@ AI:
                     return response
                 except Exception as e:
                     logging.error('chatgpt 流式调用失败: %s', e, exc_info=True)
-                    if max_retry-1==i:
+                    # 连接类系统错误（不可达/连接超时）：快速中止，不做无意义重试
+                    connect_failed = isinstance(e, requests.exceptions.ConnectionError)
+                    if connect_failed or max_retry-1==i:
                         # 流式失败：问答记录写成失败终态
                         close_chatlog(chatlog_id, answer_status='失败', err_msg=str(e))
                         def generate():
@@ -1505,6 +1513,7 @@ AI:
                     url,
                     headers=headers,
                     json=data,
+                    timeout=(LLM_CONNECT_TIMEOUT, LLM_READ_TIMEOUT),
                     verify=False
                 )
                 if res.status_code != 200 and i < (max_retry - 1):

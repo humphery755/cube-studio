@@ -182,6 +182,15 @@ triton-server：框架:地址。onnx:模型文件地址model.onnx，pytorch:torc
                 item.metrics = json.dumps(metric,indent=4,ensure_ascii=False)
         except:
             pass
+        # 同名同版本必须唯一：已存在即拒绝（同名不同版本允许多版本登记）
+        dup_q = db.session.query(Training_Model).filter(
+            Training_Model.name == item.name,
+            Training_Model.version == item.version,
+        )
+        if getattr(item, 'id', None):
+            dup_q = dup_q.filter(Training_Model.id != item.id)
+        if dup_q.first():
+            raise RuntimeError(__('同名同版本模型已存在：%s / %s') % (item.name, item.version))
 
     def pre_update(self, item):
         if not item.path:

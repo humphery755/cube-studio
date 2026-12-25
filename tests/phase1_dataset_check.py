@@ -19,8 +19,10 @@ ensure_mysql_service()
 
 from myapp import app, db
 from myapp.models.model_dataset import Dataset
+from myapp.models.model_train_model import Training_Model
 from myapp.security import MyUser
 from myapp.views.view_dataset import Dataset_ModelView_Api
+from myapp.views.view_train_model import Training_Model_ModelView_Api
 
 STATIC_ROOT = os.path.join(app.root_path, 'static')
 CSV_CONTENT = b'id,name,score\n1,alpha,10\n2,beta,\n3,gamma,30\n'
@@ -52,6 +54,7 @@ def get_admin():
 
 uploaded_paths = []
 dataset_ids = []
+model_ids = []
 
 
 def scenario_upload_ok():
@@ -128,12 +131,73 @@ def scenario_preview_real_rows():
     assert row['truncated_cells'] == [], row
 
 
+def _pre_add_dataset(view_cls, **kwargs):
+    """按 API post 同路径调用 pre_add（pre_add 不依赖 self）"""
+    item = Dataset(**kwargs)
+    with make_request(method='POST'):
+        from flask import g
+        g.user = get_admin()
+        view_cls.pre_add(None, item)
+    return item
+
+
+def scenario_pre_add_keeps_existing_path():
+    # issue #2：dev 宿主机 /mnt 上传产物路径应被保留（原硬编码 /home/myapp/myapp/static 在宿主失效被静默剔除）
+    path = uploaded_paths[0]
+    item = _pre_add_dataset(Dataset_ModelView_Api, name='phase1-keep', label='keep',
+                            version='latest', path=path, owner='*', describe='x', features='{}')
+    assert path in (item.path or '').split('\n'), item.path
+
+
+def scenario_pre_add_strips_missing_path():
+    item = _pre_add_dataset(Dataset_ModelView_Api, name='phase1-missing', label='m',
+                            version='latest', path='/mnt/nobody/not-exist.csv', owner='*',
+                            describe='x', features='{}')
+    assert (item.path or '').strip() == '', item.path
+
+
+def scenario_dup_dataset_rejected():
+    _create_dataset('phase1-dupds', uploaded_paths[0])
+    item = Dataset(name='phase1-dupds', label='x', version='latest', path=uploaded_paths[0],
+                   owner='*', describe='x', features='{}')
+    with make_request(method='POST'):
+        from flask import g
+        g.user = get_admin()
+        try:
+            Dataset_ModelView_Api.pre_add(None, item)
+        except RuntimeError as e:
+            assert '同名同版本数据集已存在' in str(e), e
+            return
+    raise AssertionError('同名同版本数据集未被拒绝')
+
+
+def scenario_dup_model_rejected():
+    existing = Training_Model(name='phase1-dupmodel', version='v1', run_id='phase1-run-1')
+    db.session.add(existing)
+    db.session.commit()
+    model_ids.append(existing.id)
+    item = Training_Model(name='phase1-dupmodel', version='v1', run_id='phase1-run-2')
+    with make_request(method='POST'):
+        from flask import g
+        g.user = get_admin()
+        try:
+            Training_Model_ModelView_Api.pre_add(None, item)
+        except RuntimeError as e:
+            assert '同名同版本模型已存在' in str(e), e
+            return
+    raise AssertionError('同名同版本模型未被拒绝')
+
+
 def cleanup():
     # 删除验证产生的数据集记录与上传文件，保持 dev 环境干净
     for dataset_id in dataset_ids:
         dataset = db.session.query(Dataset).filter_by(id=dataset_id).first()
         if dataset:
             db.session.delete(dataset)
+    for model_id in model_ids:
+        model = db.session.query(Training_Model).filter_by(id=model_id).first()
+        if model:
+            db.session.delete(model)
     db.session.commit()
     for path in uploaded_paths:
         local = os.path.join(STATIC_ROOT, path.lstrip('/'))
@@ -151,6 +215,11 @@ def main():
             check('explore 返回真实列统计与预览', scenario_explore_real_profile)
             check('explore 对非表格数据集明确报错', scenario_explore_non_table_dataset)
             check('preview 按 name 返回真实行', scenario_preview_real_rows)
+        if uploaded_paths:
+            check('pre_add 保留上传产物路径（issue #2）', scenario_pre_add_keeps_existing_path)
+            check('pre_add 剔除不存在的 /mnt 路径', scenario_pre_add_strips_missing_path)
+            check('同名同版本数据集拒绝（issue #3）', scenario_dup_dataset_rejected)
+        check('同名同版本模型拒绝（issue #3）', scenario_dup_model_rejected)
         cleanup()
     failed = [r for r in results if r[1] != 'PASS']
     for name, status, detail in results:

@@ -51,3 +51,9 @@
 - **db.session 读并发提交的坑**：应用代码经独立 session（如 celery `session_scope(nullpool=True)`）提交后，`db.session` 若已开启快照事务（如读过对象属性）会读到旧值；测试/脚本需先 `db.session.rollback()` 再读。
 - **Redis MISCONF 对 chat 的影响**：chat() 末尾的历史上下文 `cache.set` 仍是上游的 try/except print（吞错）——成功的对话在 Redis 故障时会得到无历史续聊而非报错；是否改为快速失败留待裁决（见会话最终报告）。
 - **测试入口**：单测 `.venv/bin/python myapp/test_*.py`（chat_prompt 需先 `source .env.local`）；算子 `cd job-template && PYTHONPATH=job/<名字> ../.venv/bin/python -m unittest discover -s job/<名字>/tests`；三档集成 `bash -c 'set -a; source .env.local; set +a; .venv/bin/python tests/phase1_{dataset,sqllab,chat}_check.py'`。
+
+## 2026-12-25 issue 修复（#1–#4）踩坑
+
+- dev 库 `alembic_version` 当前为 `c3d4e5f6a7b8`，不在仓库 `myapp/migrations/versions/` 的迁移链内（仓库 head 为 `a1c2d3e4f5a6`），`myapp db upgrade` 无法自动跑通。本次 `dataset`/`model` 的 (name,version) 唯一约束（迁移文件 `d4e5f6a7b8c9`）改为直接在 dev 库用 ALTER 应用到现有库，同时保留了模型 `__table_args__` 与迁移文件/单测。
+- `.env-usql`（usql DB 配置，含密码）已加入 `.gitignore`。
+- 本工作区（orca 独立 worktree）不带 `.venv`/`.env.local`，跑测试时需临时软链主工作区 `/home/humphery/workspace/humphery755-dev/cube-studio` 的对应文件。
