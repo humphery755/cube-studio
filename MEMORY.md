@@ -72,3 +72,14 @@
 - **Airflow 2.9.3 dagRuns POST 请求体禁带 None 值键**：`{'logical_date': None}` 报 400（NoneType 不能转 PyString）——省略键即用当前时刻。
 - **ETL 提交=全任务 DAG 同一 logical_date 触发**（终审 #4 修复）：ExternalTaskSensor 默认等「同 logical_date 的外部 run」，只触发根则 schedule=None 的下游永不跑。手动提交与 crontab 调度并存时下游会被双触发（已记档的取舍）。
 - **服务端渲染页动态值必须 html.escape**（runs_page 教训）：pipeline 名/任务名/dag_id 都是用户可控串，`%` 拼 HTML 即存储型 XSS；FAB API csrf_exempt + browser cookie 使其可带会话调任意接口。
+
+## 全生命周期业务用例 web 测试（2026-12-24/25，AI+浏览器执行）
+
+- **k3s 已纳管进平台 dev 集群**（用户授权）：`install/docker/kubeconfig/dev-kubeconfig` 已填 k3s.yaml（server 127.0.0.1:6443），`myapp/config.py` CLUSTERS.dev.HOST 改为 `127.0.0.1`（HOST 只用于拼接 web 入口 URL，不是集群连接地址）。集群管理页探活「可达 1/1 节点，CPU 12 核/内存 30GB/GPU 0 卡」。注意 `~/.kube/config` 的 token 是过期的（401），别用它。
+- **测试报告**：`docs/测试用例/AI数据全生命周期-执行记录-2026-12-24.md`（44 用例逐条结论 + 失败明细 + 清理记录）。
+- **测试发现 4 个问题已提 issue**（humphery755/cube-studio 已启用 issues）：#1 sqllab limit 校验大小写敏感（`'limit' in q.qsql`，大写 LIMIT 误拒）；#2 数据集登记容器内路径被 pre_add 静默剔除（`view_dataset.py:320` 硬编码 `/home/myapp/myapp/static/`，宿主机符号链接 `/home/myapp/myapp`→项目根 少一层 myapp，与上传侧 resolve_local_path 用 app.root_path 不一致）；#3 同名同版本数据集/模型重复登记未拒绝（DB 无 (name,version) 唯一约束，折叠进 children 隐藏）；#4 chat 流式接口 LLM 连接失败时前端无限「思考中」无错误反馈（后端直连 api.openai.com 网络不可达）。
+- **ETL 任务流遗留测试数据已清理（2026-12-25）**：「Airflow 对接走查」pipeline 已删（无关联 ETL_Task、Airflow 容器内无 DAG，系孤立记录）；任务流页仅剩 dau计算 种子。
+- **自建镜像统一走 tydic 仓库（2026-12-25 用户指示）**：`.env.local` 已加 `IMAGE_REGISTRY=registry.tydic.com/cube-studio`；**源镜像**（Dockerfile FROM 的地址）保持不动，**目标镜像**（本机构建产物）tag/push 用 tydic。tydic HTTPS 证书有效（无需 insecure 配置）、docker 登录态存在、平台已注册 tydic 仓库（hubsecret `registry-tydic-com`）；horovod 基础镜像由用户切到 `registry.tydic.com/horovod/horovod`。**已推 20 个**：data-process/datax/volcano/dataset/ml-process/vision-process/model_download/model_register/model_convert/deploy-service/hyperparameter-search-nni/paddle/model_offline_predict/mxnet/spark/tf_model_offline_predict/tf/pytorch/horovod/label-studio-import。构建修复 7 处上游 Dockerfile 失效（get-pip.py 按 Python 版本用专用 URL：datax 3.9/spark 3.8；datax 补装 python3.9-distutils；wget github 的 4 个 Dockerfile 加 ARG HTTP_PROXY 代理透传；model_convert 的 pip 加 --timeout 60 --retries 5 防断流挂死；tf_model_offline_predict 的 sklearn→scikit-learn；label-studio-import 以算子目录为构建上下文而非 job-template 根）。教训：**pip 下载断流无超时会无限挂起**（流量采样判断卡死有效）；**docker build 上下文=cwd**（目录漂移会 build 立即失败且 tail 管道看不到错误）；**各算子 build.sh 的构建上下文不统一**（多数以 job-template 根，label-studio-import 以自身目录）。k3s 是空集群（无平台 ns），集群侧 secret/平台组件未部署，运行侧另议。
+- **sqllab 数据源机制**：数据库字段是用户手填的 SQLAlchemy URI（input-select），30 天内成功过的 URI 自动回填下拉；dev 无已注册数据源时默认显示无效占位文本 `mysql+pymysql`（提交即报 URL 解析错误，属预期显式报错）。
+- **算子镜像缺口（本次实测）**：本机仅 `ray-va-base:latest`；datax/data-process/volcano/download/model-convert 等均未构建——k8s 已通但训练/推理/制备类用例仍环境阻断（+GPU 0 卡）。
+- **sqllab 查询记录无删除接口**（前端「删除」只清本地状态，Sqllab_Query 表是审计数据）。
