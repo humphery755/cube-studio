@@ -1,4 +1,10 @@
 FROM ubuntu:18.04
+
+# 构建期网络代理透传（宿主 127.0.0.1:10086 等），不传构建参数时为空、行为不变
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ENV http_proxy=$HTTP_PROXY https_proxy=$HTTPS_PROXY
+
 RUN apt-get update && apt-get -y install gcc g++ libjpeg-dev zlib1g-dev cmake
 
 # 安装运维工具

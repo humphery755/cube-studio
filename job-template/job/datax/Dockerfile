@@ -2,6 +2,10 @@
 FROM ubuntu:22.04
 ARG TARGETARCH
 ARG PYTHON_VERSION=python3.9
+# 构建期网络代理透传（宿主 127.0.0.1:10086 等），不传构建参数时为空、行为不变
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ENV http_proxy=$HTTP_PROXY https_proxy=$HTTPS_PROXY
 ENV TZ=Asia/Shanghai
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -15,10 +19,10 @@ RUN apt install -y --force-yes --fix-missing --no-install-recommends apt-utils c
 # 安装python
 RUN add-apt-repository -y ppa:deadsnakes/ppa && apt update && apt install -y  libsasl2-dev libpq-dev python3-pip
 
-RUN apt install -y python3.9 python3.9-dev && rm -rf /usr/bin/python3; ln -s /usr/bin/python3.9 /usr/bin/python3 \
+RUN apt install -y python3.9 python3.9-dev python3.9-distutils && rm -rf /usr/bin/python3; ln -s /usr/bin/python3.9 /usr/bin/python3 \
     && rm -rf /usr/bin/python;  ln -s /usr/bin/python3 /usr/bin/python
 
-RUN bash -c "wget https://bootstrap.pypa.io/get-pip.py && python get-pip.py --ignore-installed --force-reinstall" \
+RUN bash -c "wget https://bootstrap.pypa.io/pip/3.9/get-pip.py && python get-pip.py --ignore-installed --force-reinstall" \
     && rm -rf /usr/bin/pip; ln -s /usr/bin/pip3 /usr/bin/pip
 
 RUN rm -rf /usr/bin/python;  ln -s /usr/bin/python3 /usr/bin/python

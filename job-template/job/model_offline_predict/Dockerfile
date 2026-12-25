@@ -1,6 +1,11 @@
 
 FROM python:3.9
 
+# 构建期网络代理透传（宿主 127.0.0.1:10086 等），不传构建参数时为空、行为不变
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ENV http_proxy=$HTTP_PROXY https_proxy=$HTTPS_PROXY
+
 ENV TZ Asia/Shanghai
 ENV DEBIAN_FRONTEND noninteractive
 

@@ -8,7 +8,7 @@ RUN apt install -y --no-install-recommends --fix-missing software-properties-com
 RUN add-apt-repository -y ppa:deadsnakes/ppa && apt update && apt install -y  libsasl2-dev libpq-dev python3-pip python3-distutils
 RUN set -x; rm -rf /usr/bin/python; apt install -y --fix-missing python3.8 python3.8-dev && ln -s /usr/bin/python3.8 /usr/bin/python
 
-RUN bash -c "wget https://bootstrap.pypa.io/get-pip.py && python get-pip.py --ignore-installed" \
+RUN bash -c "wget https://bootstrap.pypa.io/pip/3.8/get-pip.py && python get-pip.py --ignore-installed" \
     && rm -rf /usr/bin/pip && ln -s /usr/bin/pip3 /usr/bin/pip
 
 # 安装中文

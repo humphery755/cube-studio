@@ -1,5 +1,6 @@
 # FROM ubuntu:18.04
-FROM horovod/horovod:nightly
+#FROM horovod/horovod:nightly
+FROM registry.tydic.com/horovod/horovod
 
 USER root
 RUN apt update && apt install -y --force-yes --no-install-recommends vim apt-transport-https gnupg2 ca-certificates-java rsync jq  wget git dnsutils iputils-ping net-tools curl mysql-client locales zip

@@ -4,7 +4,7 @@ RUN pip uninstall -y protobuf && \
     pip install protobuf -i https://mirrors.tencent.com/pypi/simple && \
     pip install nni -i https://mirrors.tencent.com/pypi/simple && \
     pip install tensorflow_datasets -i https://mirrors.tencent.com/pypi/simple && \
-    pip install sklearn -i https://mirrors.tencent.com/pypi/simple && \
+    pip install scikit-learn -i https://mirrors.tencent.com/pypi/simple && \
     pip install sklearn_pandas -i https://mirrors.tencent.com/pypi/simple && \
     pip install scipy -i https://mirrors.tencent.com/pypi/simple && \
     pip install gensim -i https://mirrors.tencent.com/pypi/simple && \
