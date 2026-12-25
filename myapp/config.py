@@ -848,7 +848,7 @@ CLUSTERS={
         "NAME":"dev",
         "KUBECONFIG":'/home/myapp/kubeconfig/dev-kubeconfig',
         "SERVICE_DOMAIN": 'service.local.com',
-        "HOST": "192.168.0.100"   # 本地调试的时候这里更换为k8s的istio ingressgateway的ip并解开注释
+        "HOST": "127.0.0.1"   # dev 纳管本机 k3s（127.0.0.1:6443），HOST 用于拼接 notebook/推理服务等 web 入口地址
     }
 }
 
