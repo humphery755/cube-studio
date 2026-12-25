@@ -10,6 +10,7 @@ myapp/test
 /myapp/visionPlus/node_modules
 /myapp/frontend/node_modules
 /.env.local
+/.env-usql
 /.venv/
 /myapp/frontendSrc/node_modules
 /myapp/music/node_modules
