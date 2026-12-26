@@ -10,6 +10,7 @@ from flask_appbuilder.baseviews import expose_api
 from myapp.models.model_chat import Chat, ChatLog
 from myapp.utils.celery import session_scope
 from myapp.views.chat_media_mixin import ChatMediaMixin, build_messages
+from myapp.views.chat_switch_mixin import ChatSwitchMixin, ChatSwitchNotConfigured, ChatSwitchServiceError
 
 
 def close_chatlog(chatlog_id, answer='', answer_status='', err_msg='', cost=None):
@@ -166,7 +167,7 @@ prompt_default= __('''
 {{query}}
 '''.strip())
 
-class Chat_View_Base(ChatMediaMixin):
+class Chat_View_Base(ChatSwitchMixin, ChatMediaMixin):
     datamodel = SQLAInterface(Chat)
     route_base = '/chat_modelview/api'
     label_title = _('智能体配置')
@@ -182,7 +183,13 @@ class Chat_View_Base(ChatMediaMixin):
         "service_type": _("接口类型"),
         "service_config": _("接口配置"),
         "session_num": _("上下文条数"),
-        "prompt": _("提示词模板")
+        "prompt": _("提示词模板"),
+        "enabled_upload_file": _("允许上传文件"),
+        "enabled_safety_detection": _("安全围栏"),
+        "enabled_ocr": _("图片OCR"),
+        "enabled_search": _("联网搜索"),
+        "enabled_thinking": _("深度思考"),
+        "enable_asr": _("语音识别"),
     }
 
     list_columns = ['name', 'icon', 'label', 'chat_type', 'service_type', 'owner', 'session_num', 'hello']
@@ -252,6 +259,13 @@ aihub接口类型
     "system_prompt": ""   # 可选，系统提示词
 }
 
+开关依赖配置（配合「扩展能力」开关使用，未配置时开启开关会显式报错）
+{
+    "safety_url": "",   # 安全围栏：M6 llm-safe-stream 网关地址（…/api/v1/safety-check）
+    "search_url": "",   # 联网搜索：外部搜索服务地址（如 SearXNG）
+    "upload_url": "",   # 上传文件：知识库上传服务地址
+}
+
         '''
 
     options_demo={"xAxis":{"type":"category","data":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]},"yAxis":{"type":"value"},"series":[{"data":[150,230,224,218,135,147,260],"type":"line"}]}
@@ -269,6 +283,11 @@ aihub接口类型
         (
             _('提示词配置'),
             {"fields": ['chat_type','hello','tips','knowledge','prompt','session_num'], "expanded": True},
+        ),
+        (
+            _('扩展能力'),
+            {"fields": ['enabled_upload_file','enabled_safety_detection','enabled_ocr',
+                        'enabled_search','enabled_thinking','enable_asr'], "expanded": True},
         ),
         (
             _('模型服务'),
@@ -483,6 +502,13 @@ aihub接口类型
 
     # @pysnooper.snoop(watch_explode=('item',))
     def pre_add(self, item):
+        # M9 enabled_upload_file：开关已开但未配置 service_config.upload_url 时拒绝保存（显式报错，不静默跳过）
+        if item.enabled_upload_file:
+            try:
+                self.upload_destination(item)
+            except ChatSwitchNotConfigured as e:
+                flash(str(e), 'warning')
+                raise
         if not item.knowledge or not item.knowledge.strip():
             item.knowledge = '{}'
         if not item.owner:
@@ -715,6 +741,25 @@ AI:
                 "result": [{"text": '对话场景配置错误（service_config 非法 JSON），请检查场景配置'}],
             })
 
+        # M9 知识库开关：安全围栏（输入先扫，命中即拦明示规则）+ 联网搜索解析（拼 {{search}}）
+        # 未配置所依赖后端时显式报错（业务降级），服务调用失败记 ERROR 上抛（系统错误）
+        try:
+            safety_status, safety_msg = self.safety_scan(chat, search_text)
+            if safety_status:
+                return jsonify({"status": 1, "finish": True, "message": safety_msg,
+                                "result": [{"text": safety_msg}]})
+            search_status, search_ctx = self.resolve_search(chat, search_text)
+            if search_status:
+                return jsonify({"status": 1, "finish": True, "message": search_ctx,
+                                "result": [{"text": search_ctx}]})
+            g.chat_search_context = search_ctx
+        except ChatSwitchNotConfigured as e:
+            # 业务降级：开关已开但后端未配置，返回明确文案
+            return jsonify({"status": 1, "finish": True, "message": str(e), "result": [{"text": str(e)}]})
+        except ChatSwitchServiceError as e:
+            logging.error(e, exc_info=True)
+            return jsonify({"status": 1, "finish": True, "message": str(e), "result": [{"text": str(e)}]})
+
         # 如果超过一定聊天数目，则禁止
         # if username not in conf.get('ADMIN_USER').split(','):
         #     log_num = db.session.query(ChatLog).filter(ChatLog.username==username).filter(ChatLog.answer_status=='成功').filter(ChatLog.created_on>datetime.datetime.now().strftime('%Y-%m-%d')).all()
@@ -824,11 +869,11 @@ AI:
                         text = '模型服务调用失败: %s' % e
                     return_message = __('失败') if return_status else __("成功")
                     answer_status = return_message
-                    return_result = [
-                        {
-                            "text": text
-                        }
-                    ]
+                    reasoning_content = getattr(g, 'chat_reasoning', '')
+                    result_item = {"text": text}
+                    if reasoning_content:
+                        result_item["reasoning_content"] = reasoning_content
+                    return_result = [result_item]
 
         # 仅返回召回列表
         if __('召回列表') in chat.service_type.lower():
@@ -890,6 +935,10 @@ AI:
                 return_result = [{},{}]
                 # 如果没有文字，只有语音，那先asr出来
                 if not search_text and search_audio:
+                    # M9 enable_asr 开关控入口：未开启语音识别时明示文案（业务降级）
+                    asr_entry = self.media_entry_message(chat, 'asr')
+                    if asr_entry:
+                        return 1, asr_entry, []
                     return_status, asr_answer = self.asr(chat=chat, search_audio=search_audio)
 
                     if return_status:
@@ -911,6 +960,10 @@ AI:
                     else:
                         # 有图片先解析出来图片内容
                         if search_image:
+                            # M9 enabled_ocr 开关控入口：未开启图片识别时明示文案（业务降级）
+                            ocr_entry = self.media_entry_message(chat, 'ocr')
+                            if ocr_entry:
+                                return 1, ocr_entry, []
                             return_status, image_describe = self.image_to_text(chat=chat, search_image=search_image)
                             if return_status:
                                 return return_status, 'image_to_text error：' + image_describe, []
@@ -1073,7 +1126,9 @@ AI:
 
 
         service_config = json.loads(chat.service_config)
-        upload_url = knowledge_config.get("upload_url", '')
+        # M9 enabled_upload_file：开关已开时上传地址必须来自 service_config.upload_url；
+        # 未配置由 upload_destination 抛 ChatSwitchNotConfigured（pre_add 前置校验已挡在保存入口）
+        upload_url = self.upload_destination(chat)[1] or knowledge_config.get("upload_url", '')
         if files:
             if '127.0.0.1' in request.host_url:
                 print('发现的知识库文件：',files)
@@ -1242,6 +1297,10 @@ AI:
 
         messages = messages.replace('{{query}}', search_text)
 
+        # 联网搜索：M9 enabled_search 开时在 chat() 前置阶段解析的搜索结果，替换 {{search}} 占位
+        if '{{search}}' in chat.prompt:
+            messages = messages.replace('{{search}}', getattr(g, 'chat_search_context', ''))
+
         # 获取知识库
         if '{{knowledge}}' in chat.prompt:
             knowledge = chat.knowledge  # 直接使用原文作为知识库
@@ -1385,6 +1444,8 @@ AI:
                 'user': 'user',
             }
             data.update(json.loads(chat.service_config).get("llm_data", {}))
+            # M9 enabled_thinking：请求带推理开启参数
+            self.enable_reasoning(chat, data)
 
 
             if stream:
@@ -1520,7 +1581,12 @@ AI:
                     continue
                 if res.status_code == 200 or res.status_code == 201:
                     # print(res.text)
-                    mes = res.json()['choices'][0]['message']['content']
+                    upstream_message = res.json()['choices'][0]['message']
+                    mes = upstream_message.get('content', '')
+                    # M9 enabled_thinking：上游 reasoning_content 透传（前端折叠展示，弱依赖 M8）
+                    reasoning = self.extract_reasoning(chat, upstream_message)
+                    if reasoning:
+                        g.chat_reasoning = reasoning
                     # print(mes)
                     for ops in after:
                         if len(ops)==3 and ops[0]=='replace':
@@ -1591,7 +1657,8 @@ class Chat_View(Chat_View_Base, MyappModelRestApi):
 class Chat_View_Api(Chat_View_Base, MyappModelRestApi):
     datamodel = SQLAInterface(Chat)
     route_base = '/aitalk_modelview/api'
-    list_columns = ['id','name', 'icon', 'label', 'chat_type', 'service_type', 'owner', 'session_num', 'hello', 'tips','knowledge','service_config','expand','prompt']
+    list_columns = ['id','name', 'icon', 'label', 'chat_type', 'service_type', 'owner', 'session_num', 'hello', 'tips','knowledge','service_config','expand','prompt',
+                    'enabled_upload_file','enabled_safety_detection','enabled_ocr','enabled_search','enabled_thinking','enable_asr']
 
     # info接口响应修正
     # @pysnooper.snoop()

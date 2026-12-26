@@ -3,7 +3,7 @@ from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from flask_appbuilder import Model
 from sqlalchemy import Text
-from sqlalchemy import Column, Integer, String, ForeignKey ,Date,DateTime
+from sqlalchemy import Column, Integer, String, ForeignKey ,Date,DateTime, Boolean
 from myapp import app
 from sqlalchemy import Column, Integer, String
 
@@ -32,6 +32,14 @@ class Chat(Model,MyappModelBase):
     service_config = Column(Text, nullable=True, default='{}',comment='推理服务的配置，url  header  json等')  #
     owner = Column(String(2000), nullable=True, default='*',comment='可访问用户，* 表示所有用户')  #
 
+    # 知识库扩展能力开关（官方私有知识库.md 定义的 7 开关，enable_tts 走既有 chat_type/前端约定）
+    enabled_upload_file = Column(Boolean, nullable=True, default=False, comment='允许对话中上传文件')
+    enabled_safety_detection = Column(Boolean, nullable=True, default=False, comment='开启安全围栏（输入/输出内容安全检测）')
+    enabled_ocr = Column(Boolean, nullable=True, default=False, comment='对上传图片做 OCR 识别')
+    enabled_search = Column(Boolean, nullable=True, default=False, comment='开启联网搜索')
+    enabled_thinking = Column(Boolean, nullable=True, default=False, comment='开启深度思考')
+    enable_asr = Column(Boolean, nullable=True, default=False, comment='语音识别')
+
     expand = Column(Text, nullable=True, default='{}',comment='扩展参数')
 
 
@@ -50,7 +58,13 @@ class Chat(Model,MyappModelBase):
             service_type=self.service_type,
             service_config=self.service_config,
             owner=self.owner,
-            expand=self.expand
+            expand=self.expand,
+            enabled_upload_file=self.enabled_upload_file,
+            enabled_safety_detection=self.enabled_safety_detection,
+            enabled_ocr=self.enabled_ocr,
+            enabled_search=self.enabled_search,
+            enabled_thinking=self.enabled_thinking,
+            enable_asr=self.enable_asr
         )
 
 class ChatLog(Model,MyappModelBase):
