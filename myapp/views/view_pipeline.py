@@ -600,17 +600,16 @@ def run_pipeline(pipeline, workflow_json):
     k8s_client = K8s(cluster.get('KUBECONFIG', ''))
     namespace = workflow_json.get('metadata', {}).get("namespace", pipeline.project.pipeline_namespace)
     crd_info = conf.get('CRD_INFO', {}).get('workflow', {})
-    try:
-        workflow_obj = k8s_client.get_one_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=namespace, name=crd_name)
-        if workflow_obj:
-            k8s_client.delete_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=namespace, name=crd_name)
-            time.sleep(1)
+    # k8s 侧创建失败属系统错误，直接上抛：两个调用方（视图渲染错误页、定时调度
+    # logging.error+告警推送）均有错误处理；吞掉只会让 argo_id 回写出「假成功」
+    workflow_obj = k8s_client.get_one_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=namespace, name=crd_name)
+    if workflow_obj:
+        k8s_client.delete_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=namespace, name=crd_name)
+        time.sleep(1)
 
-        crd = k8s_client.create_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=namespace, body=workflow_json)
-        pipeline.namespace=namespace
-        db.session.commit()
-    except Exception as e:
-        print(e)
+    k8s_client.create_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=namespace, body=workflow_json)
+    pipeline.namespace=namespace
+    db.session.commit()
 
     return crd_name
 
