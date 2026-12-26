@@ -94,6 +94,28 @@ def scenario_unknown_engine_fails():
         _cleanup(qid)
 
 
+def scenario_uppercase_limit_ok():
+    # issue #1：SQL 关键字大小写不敏感，大写 LIMIT 不应被误拒（原先子串匹配只认小写 limit）
+    qid = create_query('mysql', os.environ['MYSQL_SERVICE'], 'select 1 as a LIMIT 1')
+    stage, status, err_msg = handle_task(qid, username='admin')
+    q = refresh_query(qid)
+    try:
+        assert status == 'success' and q.status == 'success', (q.status, (err_msg or '')[:200])
+    finally:
+        _cleanup(qid)
+
+
+def scenario_no_limit_rejected():
+    # 确无 limit 关键字的查询仍应被拒（保证放宽后没放过关）
+    qid = create_query('mysql', os.environ['MYSQL_SERVICE'], 'select 1 as a')
+    stage, status, err_msg = handle_task(qid, username='admin')
+    q = refresh_query(qid)
+    try:
+        assert q.status == 'failure' and 'limit' in (q.err_msg or ''), (q.err_msg or '')[:200]
+    finally:
+        _cleanup(qid)
+
+
 def _cleanup(qid):
     q = db.session.query(Sqllab_Query).filter_by(id=qid).first()
     if q:
@@ -109,6 +131,8 @@ def main():
         check('真实执行：mysql select 1 limit 1 → success + 结果 CSV', scenario_execute_success)
         check('坏连接串 → failure + err_msg（假成功消除）', scenario_failure_not_fake_success)
         check('未注册引擎（impala）→ failure + 引擎未实现', scenario_unknown_engine_fails)
+        check('大写 LIMIT 关键字放行（issue #1）', scenario_uppercase_limit_ok)
+        check('确无 limit 仍被拒', scenario_no_limit_rejected)
     failed = [r for r in results if r[1] != 'PASS']
     for name, status, detail in results:
         print('%s  %s' % (status, name))

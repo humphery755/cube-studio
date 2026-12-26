@@ -6,7 +6,7 @@ from sqlalchemy import Text
 import os,time,json
 from myapp.models.helpers import AuditMixinNullable
 from myapp import app
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, Integer, String, UniqueConstraint
 from flask import Markup,request,g
 from myapp.models.base import MyappModelBase
 metadata = Model.metadata
@@ -16,6 +16,7 @@ conf = app.config
 
 class Dataset(Model,AuditMixinNullable,MyappModelBase):
     __tablename__ = 'dataset'
+    __table_args__ = (UniqueConstraint('name', 'version', name='uniq_dataset_name_version'),)
     id = Column(Integer, primary_key=True,comment='id主键')
     name =  Column(String(200), nullable=True,comment='英文名')  #
     label = Column(String(200), nullable=True,comment='中文名')  #

@@ -11,7 +11,7 @@ from .model_team import Project
 from .model_job import Pipeline
 from myapp import app,db
 from myapp.models.base import MyappModelBase
-from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy import Column, Integer, String, ForeignKey, UniqueConstraint
 from flask import Markup
 metadata = Model.metadata
 conf = app.config
@@ -19,6 +19,7 @@ import pysnooper
 
 class Training_Model(Model,AuditMixinNullable,MyappModelBase):
     __tablename__ = 'model'
+    __table_args__ = (UniqueConstraint('name', 'version', name='uniq_model_name_version'),)
     id = Column(Integer, primary_key=True,comment='id主键')
     name = Column(String(100), nullable=False,comment='英文名')
     version = Column(String(100),comment='版本')

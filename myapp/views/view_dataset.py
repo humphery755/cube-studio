@@ -317,12 +317,29 @@ example：
         if not item.subdataset:
             item.subdataset = item.name
         item.features = json.dumps(json.loads(item.features),indent=4,ensure_ascii=False) if item.features else "{}"
-        # 判断文件是否存在
+        # 同名同版本必须唯一：已存在即拒绝，避免重复登记被列表折叠隐藏
+        dup_q = db.session.query(Dataset).filter(
+            Dataset.name == item.name,
+            Dataset.version == item.version,
+        )
+        if item.id:
+            dup_q = dup_q.filter(Dataset.id != item.id)
+        if dup_q.first():
+            raise RuntimeError(__('同名同版本数据集已存在：%s / %s') % (item.name, item.version))
+        # 判断文件是否存在：与样本上传共用一个 static 根解析容器内路径，
+        # 宿主/容器内外一致（避免 dev 宿主机把合法 /mnt、/data/k8s/... 路径误剔）
         if item.path:
+            static_root = os.path.join(app.root_path, 'static')
             new_paths = []
-            paths = item.path.split("\n")
-            for path in paths:
-                local_path = os.path.join('/home/myapp/myapp/static/', path.lstrip('/'))
+            for path in item.path.split("\n"):
+                path = path.strip()
+                if not path:
+                    continue
+                try:
+                    local_path = dataset_files.resolve_local_path(path, static_root)
+                except dataset_files.DatasetFileError as e:
+                    flash(str(e), "error")
+                    continue
                 if os.path.exists(local_path):
                     new_paths.append(path)
                 else:
