@@ -6538,11 +6538,11 @@
   },
   "paddleocr-vl": {
     "project_name": "文本处理",
-    "image_name": "python3.9",
+    "image_name": "registry.tydic.com/cube-studio/paddleocr-vl:20261226",
     "gitpath": "/job-template/job/paddleocr-vl",
     "image_describe": "文件图片内容提取",
     "job_template_name": "paddleocr-vl",
-    "job_template_describe": "文件图片内容提取(商业版)",
+    "job_template_describe": "PaddleOCR-VL 把 PDF/图片/DOCX/HTML 转 Markdown（含版面/表格/公式）；防 OOM 自动缩放重试，多页拼接为一份。镜像需先执行 build.sh 构建推仓",
     "job_template_version": "Release",
     "job_template_workdir": "/app",
     "job_template_command": "python start.py",
@@ -6552,20 +6552,71 @@
     "job_template_expand": {
       "index": 0,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/paddleocr-vl",
-      "enterprise": true
+      "help_url": "/job-template/job/paddleocr-vl"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "文档识别": {
+        "--input_file_or_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "待识别文件/目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddleocr",
+          "placeholder": "",
+          "describe": "多个用英文逗号分隔（中文逗号自动替换）；目录递归 docx/pdf/png/jpg/jpeg/html",
+          "editable": 1
+        },
+        "--output_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "结果保存目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddleocr",
+          "placeholder": "",
+          "describe": "实际在其下 paddleocr-vl-result/",
+          "editable": 1
+        },
+        "--max_image_height": {
+          "type": "int",
+          "item_type": "int",
+          "label": "图片最大高度px",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0,
+          "placeholder": "",
+          "describe": "0=不限制（16G 显存建议 2000-3000）",
+          "editable": 1
+        },
+        "--max_image_width": {
+          "type": "int",
+          "item_type": "int",
+          "label": "图片最大宽度px",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0,
+          "placeholder": "",
+          "describe": "0=不限制",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "nlp-clean-data": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "nlp-clean-data",
-    "job_template_describe": "异常数据清洗(商业版)",
+    "job_template_describe": "文本清洗：无意义符号/格式规范/去重/异常规则/数值噪声/缺失值，可输出清理报告",
     "job_template_version": "Release",
-    "job_template_workdir": "",
+    "job_template_workdir": "/app",
     "job_template_command": "python clean-data.py",
     "job_template_volume": "",
     "job_template_account": "",
@@ -6575,18 +6626,325 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "数据清洗": {
+        "--input_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件或目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/clean-input.txt",
+          "placeholder": "",
+          "describe": "文件或目录（目录递归）",
+          "editable": 1
+        },
+        "--save_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/clean-result.txt",
+          "placeholder": "",
+          "describe": "单文件输入写该文件；多文件输入视为输出目录",
+          "editable": 1
+        },
+        "--remove_invisible_char": {
+          "type": "str",
+          "item_type": "str",
+          "label": "去不可见字符",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--standard_spaces": {
+          "type": "str",
+          "item_type": "str",
+          "label": "规范空格",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（多空格合一）",
+          "editable": 1
+        },
+        "--remove_garbled_char": {
+          "type": "str",
+          "item_type": "str",
+          "label": "去乱码",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（替换字符 �）",
+          "editable": 1
+        },
+        "--traditional_to_simplified": {
+          "type": "str",
+          "item_type": "str",
+          "label": "繁转简",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（OpenCC t2s）",
+          "editable": 1
+        },
+        "--remove_page_identifiers": {
+          "type": "str",
+          "item_type": "str",
+          "label": "去 HTML/XML",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--remove_emoticons": {
+          "type": "str",
+          "item_type": "str",
+          "label": "去 emoji",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--remove_topic_tags": {
+          "type": "str",
+          "item_type": "str",
+          "label": "去话题标签",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（#话题#/#tag）",
+          "editable": 1
+        },
+        "--normalize_formats": {
+          "type": "str",
+          "item_type": "str",
+          "label": "格式规范",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（半全角、日期数值规范）",
+          "editable": 1
+        },
+        "--validate_numeric_content": {
+          "type": "str",
+          "item_type": "str",
+          "label": "数值异常检查",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（NaN/Inf 剔除）",
+          "editable": 1
+        },
+        "--remove_duplicates": {
+          "type": "str",
+          "item_type": "str",
+          "label": "去重",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--dedupe_unit": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "去重粒度",
+          "require": 0,
+          "choice": [
+            "line",
+            "paragraph",
+            "file"
+          ],
+          "range": "",
+          "default": "line",
+          "placeholder": "",
+          "describe": "行/段/文件",
+          "editable": 1
+        },
+        "--dedupe_scope": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "去重范围",
+          "require": 0,
+          "choice": [
+            "file",
+            "dataset"
+          ],
+          "range": "",
+          "default": "dataset",
+          "placeholder": "",
+          "describe": "单文件内/跨文件",
+          "editable": 1
+        },
+        "--validation_rules": {
+          "type": "str",
+          "item_type": "str",
+          "label": "规则 JSON",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "正则数组，如 [\"^第.+章\"]",
+          "editable": 1
+        },
+        "--drop_patterns": {
+          "type": "str",
+          "item_type": "str",
+          "label": "删除正则",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "逗号分隔正则，命中行删除",
+          "editable": 1
+        },
+        "--drop_invalid_records": {
+          "type": "str",
+          "item_type": "str",
+          "label": "删异常记录",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--noise_method": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "数值噪声处理",
+          "require": 0,
+          "choice": [
+            "none",
+            "binning",
+            "regression"
+          ],
+          "range": "",
+          "default": "none",
+          "placeholder": "",
+          "describe": "分箱/回归修值",
+          "editable": 1
+        },
+        "--bin_count": {
+          "type": "int",
+          "item_type": "int",
+          "label": "分箱数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 5,
+          "placeholder": "",
+          "describe": "noise_method=binning 时生效",
+          "editable": 1
+        },
+        "--noise_threshold": {
+          "type": "float",
+          "item_type": "float",
+          "label": "噪声阈值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3.0,
+          "placeholder": "",
+          "describe": "偏离均值/拟合值超阈值才修值",
+          "editable": 1
+        },
+        "--missing_strategy": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "缺失值策略",
+          "require": 0,
+          "choice": [
+            "keep",
+            "remove",
+            "fill"
+          ],
+          "range": "",
+          "default": "remove",
+          "placeholder": "",
+          "describe": "保留/删除/填充",
+          "editable": 1
+        },
+        "--missing_tokens": {
+          "type": "str",
+          "item_type": "str",
+          "label": "缺失占位符",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "N/A,NULL,null,NaN,无,--,未知",
+          "placeholder": "",
+          "describe": "逗号分隔",
+          "editable": 1
+        },
+        "--fill_dict": {
+          "type": "str",
+          "item_type": "str",
+          "label": "补全词典",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON 对象或字符串（strategy=fill 时必填）",
+          "editable": 1
+        },
+        "--report_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "清理报告",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON 输出路径（空=不输出）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "nlp-filter-data": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "nlp-filter-data",
-    "job_template_describe": "过滤异常文档(商业版)",
+    "job_template_describe": "文档质量过滤：长度/重复率/特殊字符率/敏感词率/中文占比，任一不达标即丢弃",
     "job_template_version": "Release",
-    "job_template_workdir": "",
-    "job_template_command": "python launcher.py",
+    "job_template_workdir": "/app",
+    "job_template_command": "python filter-data.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6595,18 +6953,130 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "质量过滤": {
+        "--input_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件或目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/filter-input.txt",
+          "placeholder": "",
+          "describe": "文件或目录（目录递归）",
+          "editable": 1
+        },
+        "--save_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/filter-result.txt",
+          "placeholder": "",
+          "describe": "多文件输入时视为输出目录；通过的文档才写出",
+          "editable": 1
+        },
+        "--char_num": {
+          "type": "str",
+          "item_type": "str",
+          "label": "字数范围",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "1-100000",
+          "placeholder": "",
+          "describe": "上下界用 -/,/;/~ 分隔",
+          "editable": 1
+        },
+        "--word_num": {
+          "type": "str",
+          "item_type": "str",
+          "label": "词数范围",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "1-50000",
+          "placeholder": "",
+          "describe": "jieba 分词",
+          "editable": 1
+        },
+        "--char_repetition_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "字重复率上限",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "5-gram 重复实例占比",
+          "editable": 1
+        },
+        "--word_repetition_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "词重复率上限",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.4,
+          "placeholder": "",
+          "describe": "词 2-gram 重复实例占比",
+          "editable": 1
+        },
+        "--special_char_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "特殊字符率上限",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.3,
+          "placeholder": "",
+          "describe": "非字母数字/CJK/空白字符占比",
+          "editable": 1
+        },
+        "--sensitive_word_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "敏感词率上限",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.001,
+          "placeholder": "",
+          "describe": "命中词字符数/总字符数（词表镜像内 keywords.txt）",
+          "editable": 1
+        },
+        "--chinese_word_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "中文占比下限",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.85,
+          "placeholder": "",
+          "describe": "CJK 字符占比；英文语料调低",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "nlp-replace-private-data": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "nlp-replace-private-data",
-    "job_template_describe": "去除隐私信息(商业版)",
+    "job_template_describe": "隐私/敏感信息替换：email/IP/数字串→PI:EMAIL、PI:IP、PI:NUMBER，支持自定义词",
     "job_template_version": "Release",
-    "job_template_workdir": "",
-    "job_template_command": "python launcher.py",
+    "job_template_workdir": "/app",
+    "job_template_command": "python replace-data.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6615,15 +7085,91 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "隐私替换": {
+        "--input_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文件或目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/replace-input.txt",
+          "placeholder": "",
+          "describe": "文件或目录（目录递归）",
+          "editable": 1
+        },
+        "--save_file_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/replace-result.txt",
+          "placeholder": "",
+          "describe": "目录输入时按原文件名写到该目录",
+          "editable": 1
+        },
+        "--replace_email": {
+          "type": "str",
+          "item_type": "str",
+          "label": "替换邮箱",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false → PI:EMAIL",
+          "editable": 1
+        },
+        "--replace_ip": {
+          "type": "str",
+          "item_type": "str",
+          "label": "替换 IP",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false → PI:IP（IPv4/IPv6）",
+          "editable": 1
+        },
+        "--replace_number": {
+          "type": "str",
+          "item_type": "str",
+          "label": "替换数字串",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false → PI:NUMBER（16/11 位、32 位十六进制、4 位、纯数字）",
+          "editable": 1
+        },
+        "--replace_spec_word": {
+          "type": "str",
+          "item_type": "str",
+          "label": "自定义替换",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "旧:新 多组用逗号/分号分隔，旧为正则（如 公司A:某公司,张三:某人）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "nlp-analyze-data": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本数据统计",
     "job_template_name": "nlp-analyze-data",
-    "job_template_describe": "文本数据统计，质量评估(商业版)",
+    "job_template_describe": "大模型自动分类（领域/任务/语言）+ 质量指标；输出分布统计、明细/汇总 CSV 及图表。大模型走 OpenAI 兼容接口（--api-url 或环境变量 API_URL/API_KEY/MODEL）；缺配置显式报错非零退出",
     "job_template_version": "Release",
     "job_template_workdir": "/app",
     "job_template_command": "python analyze-data.py",
@@ -6633,10 +7179,145 @@
     "job_template_expand": {
       "index": 4,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/nlp-process",
-      "enterprise": true
+      "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "数据分析": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入数据",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/analyze-input",
+          "placeholder": "",
+          "describe": "每行一句话；.txt/.csv/.jsonl/.jsonl.gz；文件/目录/逗号列表/glob",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/text-dataset",
+          "placeholder": "",
+          "describe": "分布统计/质量指标 CSV 与图表",
+          "editable": 1
+        },
+        "--plots": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出图表",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false（domain/task/language 分布柱状图）",
+          "editable": 1
+        },
+        "--batch-size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "批处理大小",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 10,
+          "placeholder": "",
+          "describe": "大模型单批文本条数",
+          "editable": 1
+        },
+        "--domains": {
+          "type": "str",
+          "item_type": "str",
+          "label": "领域类别",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "逗号分隔（不填则模型自动分类）",
+          "editable": 1
+        },
+        "--tasks": {
+          "type": "str",
+          "item_type": "str",
+          "label": "任务类别",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "逗号分隔",
+          "editable": 1
+        },
+        "--languages": {
+          "type": "str",
+          "item_type": "str",
+          "label": "语言类别",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "逗号分隔",
+          "editable": 1
+        },
+        "--api-url": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 地址",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "OpenAI 兼容端点（回落环境变量 API_URL），如 http://svc.namespace:8000/v1",
+          "editable": 1
+        },
+        "--api-key": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 密钥",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 API_KEY；凭据不入种子",
+          "editable": 1
+        },
+        "--model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 MODEL",
+          "editable": 1
+        },
+        "--llm-params": {
+          "type": "str",
+          "item_type": "str",
+          "label": "大模型超参",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON，如 {\"temperature\":0.5,\"top_p\":0.9,\"max_tokens\":2048}",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "structbert": {
     "project_name": "自然语言",
@@ -6661,14 +7342,14 @@
   },
   "question-generation": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "question-generation",
-    "job_template_describe": "问题生成(商业版)",
+    "job_template_describe": "文本→大模型生成问题列表（只出问题不出答案）。大模型走 OpenAI 兼容接口（--api-url 或环境变量 API_URL/API_KEY/MODEL）；缺配置显式报错非零退出",
     "job_template_version": "Release",
-    "job_template_workdir": "",
-    "job_template_command": "python launcher.py",
+    "job_template_workdir": "/app",
+    "job_template_command": "python question-generation.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6677,18 +7358,106 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "问题生成": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文本",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/md-input",
+          "placeholder": "",
+          "describe": ".md/.txt（文件/目录/逗号列表/glob）",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出 JSON",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/questions.json",
+          "placeholder": "",
+          "describe": "[{\"question\": ..., \"source\": ...}]",
+          "editable": 1
+        },
+        "--questions_per_file": {
+          "type": "int",
+          "item_type": "int",
+          "label": "每文档问题数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 5,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--api-url": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 地址",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "OpenAI 兼容端点（回落环境变量 API_URL），如 http://svc.namespace:8000/v1",
+          "editable": 1
+        },
+        "--api-key": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 密钥",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 API_KEY；凭据不入种子",
+          "editable": 1
+        },
+        "--model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 MODEL",
+          "editable": 1
+        },
+        "--llm-params": {
+          "type": "str",
+          "item_type": "str",
+          "label": "大模型超参",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON，如 {\"temperature\":0.5,\"top_p\":0.9,\"max_tokens\":2048}",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "question-answer-generation": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "question-answer-generation",
-    "job_template_describe": "问答对生成(商业版)",
+    "job_template_describe": "文本→大模型生成问答对数据集（Alpaca/ShareGPT，整文档无分块）。大模型走 OpenAI 兼容接口（--api-url 或环境变量 API_URL/API_KEY/MODEL）；缺配置显式报错非零退出",
     "job_template_version": "Release",
-    "job_template_workdir": "",
-    "job_template_command": "python launcher.py",
+    "job_template_workdir": "/app",
+    "job_template_command": "python question-answer-generation.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6697,18 +7466,121 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "问答生成": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入文本",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/md-input",
+          "placeholder": "",
+          "describe": ".md/.txt（文件/目录/逗号列表/glob）",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出数据集",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/qa-generated.json",
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--format": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "数据集格式",
+          "require": 0,
+          "choice": [
+            "alpaca",
+            "sharegpt"
+          ],
+          "range": "",
+          "default": "alpaca",
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--qa_per_file": {
+          "type": "int",
+          "item_type": "int",
+          "label": "每文档问答对数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 5,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--api-url": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 地址",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "OpenAI 兼容端点（回落环境变量 API_URL），如 http://svc.namespace:8000/v1",
+          "editable": 1
+        },
+        "--api-key": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 密钥",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 API_KEY；凭据不入种子",
+          "editable": 1
+        },
+        "--model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 MODEL",
+          "editable": 1
+        },
+        "--llm-params": {
+          "type": "str",
+          "item_type": "str",
+          "label": "大模型超参",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON，如 {\"temperature\":0.5,\"top_p\":0.9,\"max_tokens\":2048}",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "question-answer-extension": {
     "project_name": "文本处理",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "question-answer-extension",
-    "job_template_describe": "问答对扩充(商业版)",
+    "job_template_describe": "问答对举一反三扩展（LLM 改写）。大模型走 OpenAI 兼容接口（--api-url 或环境变量 API_URL/API_KEY/MODEL）；缺配置显式报错非零退出",
     "job_template_version": "Release",
-    "job_template_workdir": "",
-    "job_template_command": "python launcher.py",
+    "job_template_workdir": "/app",
+    "job_template_command": "python question-answer-extension.py",
     "job_template_volume": "",
     "job_template_account": "",
     "job_template_env": "",
@@ -6717,15 +7589,130 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "问答扩展": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入 QA JSON",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/qa-dataset.json",
+          "placeholder": "",
+          "describe": "Alpaca/ShareGPT 自动识别",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出数据集",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/qa-extended.json",
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--format": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "输出格式",
+          "require": 0,
+          "choice": [
+            "alpaca",
+            "sharegpt"
+          ],
+          "range": "",
+          "default": "alpaca",
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--expand_num": {
+          "type": "int",
+          "item_type": "int",
+          "label": "扩展问题数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--keep_original": {
+          "type": "str",
+          "item_type": "str",
+          "label": "保留原始",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--api-url": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 地址",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "OpenAI 兼容端点（回落环境变量 API_URL），如 http://svc.namespace:8000/v1",
+          "editable": 1
+        },
+        "--api-key": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 密钥",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 API_KEY；凭据不入种子",
+          "editable": 1
+        },
+        "--model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 MODEL",
+          "editable": 1
+        },
+        "--llm-params": {
+          "type": "str",
+          "item_type": "str",
+          "label": "大模型超参",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON，如 {\"temperature\":0.5,\"top_p\":0.9,\"max_tokens\":2048}",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "markdown-to-qa": {
     "project_name": "文本处理",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "markdown转问答对",
     "job_template_name": "markdown-to-qa",
-    "job_template_describe": "markdown转问答对(商业版)",
+    "job_template_describe": "Markdown/TXT 转 Alpaca/ShareGPT 问答对：分块→LLM 抽取上下文→生成候选问答对并去重→质量评分重试。大模型走 OpenAI 兼容接口（--api-url 或环境变量 API_URL/API_KEY/MODEL）；缺配置显式报错非零退出",
     "job_template_version": "Release",
     "job_template_workdir": "/app",
     "job_template_command": "python markdown-to-data.py",
@@ -6735,18 +7722,216 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/nlp-process",
-      "enterprise": true
+      "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "转换问答": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/md-input",
+          "placeholder": "",
+          "describe": ".md/.txt（文件/目录/逗号列表/glob）",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出数据集",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/qa-dataset.json",
+          "placeholder": "",
+          "describe": "Alpaca/ShareGPT JSON",
+          "editable": 1
+        },
+        "--format": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "数据集格式",
+          "require": 0,
+          "choice": [
+            "alpaca",
+            "sharegpt"
+          ],
+          "range": "",
+          "default": "alpaca",
+          "placeholder": "",
+          "describe": "LlamaFactory 可用",
+          "editable": 1
+        },
+        "--expand_qa": {
+          "type": "str",
+          "item_type": "str",
+          "label": "继续举一反三",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "false",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--expand_num": {
+          "type": "int",
+          "item_type": "int",
+          "label": "扩展问题数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3,
+          "placeholder": "",
+          "describe": "expand_qa=true 时每条扩展数",
+          "editable": 1
+        },
+        "--chunk_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "分块字符数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2000,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--chunk_overlap": {
+          "type": "int",
+          "item_type": "int",
+          "label": "分块重叠",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 200,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--min_chunk_chars": {
+          "type": "int",
+          "item_type": "int",
+          "label": "最小块字符",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 80,
+          "placeholder": "",
+          "describe": "低于该值跳过",
+          "editable": 1
+        },
+        "--qa_per_chunk": {
+          "type": "int",
+          "item_type": "int",
+          "label": "每块问题数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--min_quality_score": {
+          "type": "float",
+          "item_type": "float",
+          "label": "最低质量分",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.7,
+          "placeholder": "",
+          "describe": "低于则重试/剔除",
+          "editable": 1
+        },
+        "--max_quality_retry": {
+          "type": "int",
+          "item_type": "int",
+          "label": "质量重试次数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--metadata_output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "metadata 路径",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "空= ${output}.metadata.json",
+          "editable": 1
+        },
+        "--api-url": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 地址",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "OpenAI 兼容端点（回落环境变量 API_URL），如 http://svc.namespace:8000/v1",
+          "editable": 1
+        },
+        "--api-key": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 密钥",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 API_KEY；凭据不入种子",
+          "editable": 1
+        },
+        "--model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 MODEL",
+          "editable": 1
+        },
+        "--llm-params": {
+          "type": "str",
+          "item_type": "str",
+          "label": "大模型超参",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON，如 {\"temperature\":0.5,\"top_p\":0.9,\"max_tokens\":2048}",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "expand-qa": {
     "project_name": "文本处理",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "扩展问答对数据集",
     "job_template_name": "expand-qa",
-    "job_template_describe": "扩展问答对数据集(商业版)",
+    "job_template_describe": "QA 数据集举一反三（llm）与规则增强（同义/近音/插入/交换/删除），llm/rule/both 三模式。大模型走 OpenAI 兼容接口（--api-url 或环境变量 API_URL/API_KEY/MODEL）；缺配置显式报错非零退出",
     "job_template_version": "Release",
     "job_template_workdir": "/app",
     "job_template_command": "python expand-dataset.py",
@@ -6756,10 +7941,272 @@
     "job_template_expand": {
       "index": 3,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/nlp-process",
-      "enterprise": true
+      "help_url": "/job-template/job/nlp-process"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "问答扩展": {
+        "--input": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入 QA JSON",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/qa-dataset.json",
+          "placeholder": "",
+          "describe": "Alpaca/ShareGPT 自动识别",
+          "editable": 1
+        },
+        "--output": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出 JSON",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/nlp-process/qa-expanded.json",
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--format": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "输出格式",
+          "require": 0,
+          "choice": [
+            "alpaca",
+            "sharegpt"
+          ],
+          "range": "",
+          "default": "alpaca",
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--expand_num": {
+          "type": "int",
+          "item_type": "int",
+          "label": "扩展问题数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3,
+          "placeholder": "",
+          "describe": "llm/both 模式每条扩展数",
+          "editable": 1
+        },
+        "--keep_original": {
+          "type": "str",
+          "item_type": "str",
+          "label": "保留原始",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "true",
+          "placeholder": "",
+          "describe": "true/false",
+          "editable": 1
+        },
+        "--augment_mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "增强模式",
+          "require": 0,
+          "choice": [
+            "llm",
+            "rule",
+            "both"
+          ],
+          "range": "",
+          "default": "llm",
+          "placeholder": "",
+          "describe": "举一反三/规则增强/两者",
+          "editable": 1
+        },
+        "--augment_methods": {
+          "type": "str",
+          "item_type": "str",
+          "label": "规则方法",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "synonym_replace,homophone_replace,random_insert,random_swap,random_delete",
+          "placeholder": "",
+          "describe": "逗号分隔",
+          "editable": 1
+        },
+        "--augment_num": {
+          "type": "int",
+          "item_type": "int",
+          "label": "规则增强数量",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 1,
+          "placeholder": "",
+          "describe": "每条增强样本数",
+          "editable": 1
+        },
+        "--augment_fields": {
+          "type": "str",
+          "item_type": "str",
+          "label": "增强字段",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "instruction",
+          "placeholder": "",
+          "describe": "instruction/output，逗号分隔",
+          "editable": 1
+        },
+        "--synonym_dict": {
+          "type": "str",
+          "item_type": "str",
+          "label": "同义词词典",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON {词: [替换项,...]}",
+          "editable": 1
+        },
+        "--homophone_dict": {
+          "type": "str",
+          "item_type": "str",
+          "label": "近音字词典",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON {词: [替换项,...]}",
+          "editable": 1
+        },
+        "--insert_words": {
+          "type": "str",
+          "item_type": "str",
+          "label": "可插入词",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "逗号分隔或 JSON 数组",
+          "editable": 1
+        },
+        "--replace_prob": {
+          "type": "float",
+          "item_type": "float",
+          "label": "替换概率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.3,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--insert_prob": {
+          "type": "float",
+          "item_type": "float",
+          "label": "插入概率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.1,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--swap_prob": {
+          "type": "float",
+          "item_type": "float",
+          "label": "交换概率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.1,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--delete_prob": {
+          "type": "float",
+          "item_type": "float",
+          "label": "删除概率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.1,
+          "placeholder": "",
+          "describe": "",
+          "editable": 1
+        },
+        "--random_seed": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0,
+          "placeholder": "",
+          "describe": "0=不固定",
+          "editable": 1
+        },
+        "--api-url": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 地址",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "OpenAI 兼容端点（回落环境变量 API_URL），如 http://svc.namespace:8000/v1",
+          "editable": 1
+        },
+        "--api-key": {
+          "type": "str",
+          "item_type": "str",
+          "label": "API 密钥",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 API_KEY；凭据不入种子",
+          "editable": 1
+        },
+        "--model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "回落环境变量 MODEL",
+          "editable": 1
+        },
+        "--llm-params": {
+          "type": "str",
+          "item_type": "str",
+          "label": "大模型超参",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "JSON，如 {\"temperature\":0.5,\"top_p\":0.9,\"max_tokens\":2048}",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
   },
   "vision-quality-assessment": {
     "project_name": "图像处理",
