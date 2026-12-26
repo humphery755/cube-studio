@@ -1215,6 +1215,15 @@ def check_pod_terminating(task):
         push_message(conf.get('ADMIN_USER','admin').split(','), __('查询终止态pod失败'))
 
 
+@celery_app.task(name="task.cronhpa", bind=True)
+def cronhpa_adjust(task):
+    """M3 定时伸缩容：每 5 分钟扫描 cronhpa 非空的运行中推理服务，按当前时间命中区间调整副本数"""
+    logging.info('============= begin run cronhpa task')
+    from myapp.views.inference_serving_mixin import cronhpa_scan
+    with session_scope(nullpool=True) as dbsession:
+        cronhpa_scan(dbsession, datetime.datetime.now().strftime('%H:%M'))
+
+
 if __name__=="__main__":
     pass
 

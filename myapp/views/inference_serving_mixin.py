@@ -5,16 +5,106 @@ view_inferenceserving.py 已超千行上限，本批新逻辑外置本模块（�
 """
 import datetime
 import json
+import re
 
 import requests
 from flask import request, jsonify, g
 from flask_appbuilder.baseviews import expose_api
 from flask_babel import gettext as __
+from wtforms.validators import ValidationError
 
 from myapp import app, db, event_logger
 from myapp.models.model_serving import InferenceService
 
 conf = app.config
+
+_TIME_RE = re.compile(r'^([01]\d|2[0-3]):([0-5]\d)$')
+
+
+# cronhpa 规则解析与命中判定（M3 定时伸缩容）
+# 格式: [{"start":"08:00","end":"20:00","replicas":3}]，区间为半开 [start,end)，支持跨天(如 20:00~08:00)
+def parse_cronhpa(cronhpa_str):
+    if not cronhpa_str or not cronhpa_str.strip():
+        return []
+    try:
+        data = json.loads(cronhpa_str)
+    except ValueError as e:
+        raise ValueError(__('cronhpa 必须是合法 JSON 数组，当前解析失败：%s') % e)
+    if not isinstance(data, list):
+        raise ValueError(__('cronhpa 必须是 JSON 数组，示例：[{"start":"08:00","end":"20:00","replicas":3}]'))
+    rules = []
+    for index, rule in enumerate(data):
+        if not isinstance(rule, dict):
+            raise ValueError(__('cronhpa 第 %s 条规则必须是对象') % (index + 1))
+        start, end, replicas = rule.get('start'), rule.get('end'), rule.get('replicas')
+        for name, value in (('start', start), ('end', end)):
+            if not isinstance(value, str) or not _TIME_RE.match(value):
+                raise ValueError(__('cronhpa 第 %s 条规则 %s 时间格式非法，应为 HH:MM：%r') % (index + 1, name, value))
+        if not isinstance(replicas, int) or isinstance(replicas, bool) or replicas < 0:
+            raise ValueError(__('cronhpa 第 %s 条规则 replicas 必须是非负整数，当前：%r') % (index + 1, replicas))
+        rules.append({'start': start, 'end': end, 'replicas': replicas})
+    return rules
+
+
+def _to_minutes(hm):
+    hh, mm = hm.split(':')
+    return int(hh) * 60 + int(mm)
+
+
+def cronhpa_replicas_at(now_hm, rules):
+    """返回当前时间命中的区间副本数；无命中返回 None（维持现状不调整）"""
+    now_min = _to_minutes(now_hm)
+    for rule in rules:
+        s, e = _to_minutes(rule['start']), _to_minutes(rule['end'])
+        if s <= e:
+            hit = s <= now_min < e
+        else:  # 跨天区间 [s, 24h) ∪ [0h, e)
+            hit = now_min >= s or now_min < e
+        if hit:
+            return rule['replicas']
+    return None
+
+
+def cronhpa_form_validator(form, field):
+    """WTForms 校验器：cronhpa 保存时校验 JSON schema（替代旧 Regexp('^[0-9~:,]$')）"""
+    try:
+        parse_cronhpa(field.data or '')
+    except ValueError as e:
+        raise ValidationError(str(e))
+
+
+def validate_inference_scaling(item):
+    """保存校验：cronhpa JSON schema 合法 + hpa/cronhpa 互斥（防双写振荡）。
+    非法格式显式抛错，不静默落库。"""
+    if item.cronhpa:
+        parse_cronhpa(item.cronhpa)
+    if item.cronhpa and item.hpa:
+        raise ValueError(__('弹性伸缩 hpa 与定时伸缩 cronhpa 互斥，请只配置其一（双写 replicas 会振荡）'))
+
+
+def cronhpa_scan(dbsession, now_hm):
+    """扫描 cronhpa 非空的运行中推理服务，按当前时间命中的区间调整 Deployment 副本数（供 beat task.cronhpa 每 5 分钟调用）。"""
+    import logging
+    services = dbsession.query(InferenceService).filter(
+        InferenceService.cronhpa.isnot(None),
+        InferenceService.cronhpa != '',
+        InferenceService.model_status == 'online'
+    ).all()
+    for service in services:
+        try:
+            rules = parse_cronhpa(service.cronhpa)
+        except ValueError as e:
+            # 保存入口已校验，此处兜住历史脏数据：记日志跳过，不中断整批扫描
+            logging.error('cronhpa 解析失败 service %s: %s', service.id, e)
+            continue
+        replicas = cronhpa_replicas_at(now_hm, rules)
+        if replicas is None:
+            continue
+        from myapp.utils.py.py_k8s import K8s
+        k8s_client = K8s(service.project.cluster.get('KUBECONFIG', ''))
+        namespace = service.project.service_namespace
+        k8s_client.scale_deployment(namespace=namespace, name=service.name, replicas=replicas)
+        logging.info('cronhpa 调整 %s/%s replicas -> %s', namespace, service.name, replicas)
 
 
 # 回滚产生的版本号：当天日期 + 递增序号，保证同一模型下不与存量版本冲突

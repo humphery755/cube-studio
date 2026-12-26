@@ -537,6 +537,10 @@ class CeleryConfig(object):
         "task_check_pod_terminating": {
             "task": "task.check_pod_terminating",
             'schedule': crontab(minute='*/10'),
+        },
+        "task_cronhpa": {
+            "task": "task.cronhpa",   # 定时伸缩容：扫描 cronhpa 非空的推理服务按区间调副本
+            'schedule': crontab(minute='*/5'),
         }
     }
 

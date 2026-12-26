@@ -29,7 +29,7 @@ from wtforms import SelectField, StringField
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2ManyWidget, Select2Widget
 from myapp.forms import MyBS3TextAreaFieldWidget, MySelect2Widget, MyBS3TextFieldWidget, MySelectMultipleField
 from myapp.views.view_team import Project_Join_Filter, filter_join_org_project
-from myapp.views.inference_serving_mixin import InferenceServiceMixin
+from myapp.views.inference_serving_mixin import InferenceServiceMixin, cronhpa_form_validator, validate_inference_scaling
 from flask import (
     flash,
     g,
@@ -294,9 +294,9 @@ triton-server：框架:地址。onnx:模型文件地址model.onnx，pytorch:torc
         "cronhpa": StringField(
             _('定时伸缩'),
             default='',
-            description=_('根据时间定时伸缩容，定时伸缩时，弹性伸缩容失效。24小时制，示例：9~21:1,21~9:0，表示9点到21点使用一个副本。21点到第二天9点为0个副本'),
+            description=_('根据时间定时伸缩容，与弹性伸缩 hpa 互斥。24小时制 JSON 数组，示例：[{"start":"08:00","end":"20:00","replicas":3}]，表示 8 点到 20 点扩到 3 副本；支持跨天区间（如 {"start":"20:00","end":"08:00","replicas":1}），区间为半开 [start,end)'),
             widget=BS3TextFieldWidget(),
-            validators=[Regexp('^[0-9~:,]$')]
+            validators=[cronhpa_form_validator]
         ),
 
         'expand': StringField(
@@ -735,6 +735,7 @@ output %s
         enable_inference = conf.get('ENABLE_INFERENCE', [])
         if enable_inference and item.service_type not in enable_inference:
             raise Exception(__('服务类型 %s 未在配置白名单 ENABLE_INFERENCE 中开放') % item.service_type)
+        validate_inference_scaling(item)
         if not item.namespace:
             item.namespace = item.project.service_namespace
 
@@ -1250,8 +1251,8 @@ output %s
                     if 'gpu' in hpa:
                         hpas.remove(hpa)
 
-            # 伸缩容
-            if int(service.max_replicas) > int(service.min_replicas) and service.hpa:
+            # 伸缩容（cronhpa 定时伸缩时不再创建 HPA：beat 直写 replicas 与 HPA 控制器双写会振荡）
+            if int(service.max_replicas) > int(service.min_replicas) and service.hpa and not service.cronhpa:
                 try:
                     # 创建+绑定deployment
                     # print('create hpa')
