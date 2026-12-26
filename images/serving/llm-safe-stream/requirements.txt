@@ -1,0 +1,11 @@
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27
+pydantic>=2.6
+
+# ---- 可选依赖档：中文毒性模型（ZhToxicityDetector）----
+# 默认不安装：未配置毒性模型时该扫描器跳过，/health 标注 zh_toxicity_available=false。
+# 需要真实毒性检测时另行安装并配置 ZH_TOXICITY_MODEL_ID（如 textdetox/bert-multilingual-toxicity-classifier）：
+#   torch>=2.1
+#   transformers>=4.40
+#   onnxruntime>=1.17   # ZH_TOXICITY_BACKEND=onnx 时
