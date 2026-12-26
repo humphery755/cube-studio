@@ -779,8 +779,60 @@ INFERNENCE_IMAGES={
     "tfserving":['ccr.ccs.tencentyun.com/cube-studio/tfserving:2.14.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.14.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.13.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.13.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.12.2-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.12.2','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.11.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.11.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.10.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.10.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.9.3-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.9.3','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.8.4-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.8.4','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.7.4-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.7.4','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.6.5-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.6.5','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.5.4-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.5.4'],
     'torch-server':['ccr.ccs.tencentyun.com/cube-studio/torchserve:0.9.0-gpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.9.0-cpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.8.2-gpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.8.2-cpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.7.1-gpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.7.1-cpu'],
     'onnxruntime':['ccr.ccs.tencentyun.com/cube-studio/onnxruntime:latest','ccr.ccs.tencentyun.com/cube-studio/onnxruntime:latest-cuda'],
-    'triton-server':['ccr.ccs.tencentyun.com/cube-studio/tritonserver:24.01-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:23.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:22.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:21.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:20.12-py3']
+    'triton-server':['ccr.ccs.tencentyun.com/cube-studio/tritonserver:24.01-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:23.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:22.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:21.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:20.12-py3'],
+    # 大模型 LLM 推理镜像（官方文档：推理服务-大模型LLM.md；vllm/ollama/triton-llm 为开源镜像）
+    'vllm':['vllm/vllm-openai:v0.8.5.post1'],
+    'vllm-distributed':['vllm/vllm-openai:v0.8.5.post1'],
+    'ollama':['ollama/ollama:latest'],
+    'triton-llm':['nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc1'],
+    # mindie：华为昇腾 NPU 推理，镜像区分 800I-A2/800I-A3/300I-Duo 机型（环境受限档：需昇腾 NPU 设备）
+    'mindie':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64'],
+    'mindie-distributed':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64']
 }
+
+# 大模型 LLM 推理服务的默认环境变量（每行一个 env，格式 key=value，支持 $model_path/$model_name 变量）
+INFERNENCE_ENV={
+    'vllm':['HF_ENDPOINT=https://hf-mirror.com'],
+    # vllm-distributed：RoCE/IB 通信相关变量（官方文档：多机分布式部署）
+    'vllm-distributed':['HF_ENDPOINT=https://hf-mirror.com','NCCL_IB_HCA=mlx5','NCCL_DEBUG=INFO'],
+    'ollama':['OLLAMA_HOST=0.0.0.0','OLLAMA_MODELS=$model_path'],
+    'triton-llm':[],
+    'mindie':[],
+    'mindie-distributed':[]
+}
+
+# 大模型 LLM 推理服务的默认端口（逗号分隔）
+INFERNENCE_PORTS={
+    'vllm':'8000',
+    'vllm-distributed':'8000',
+    'ollama':'11434',
+    'triton-llm':'8000',
+    'mindie':'1025,1026',
+    'mindie-distributed':'1025,1026'
+}
+
+# 大模型 LLM 推理服务的默认指标端口（端口:/metrics 路径；各框架指标端口无统一约定，默认留空）
+INFERNENCE_METRICS={
+    'vllm':'',
+    'vllm-distributed':'',
+    'ollama':'',
+    'triton-llm':'',
+    'mindie':'',
+    'mindie-distributed':''
+}
+
+# 大模型 LLM 推理服务的健康检查（均为 OpenAI 兼容接口，/v1/models 即模型列表）
+INFERNENCE_HEALTH={
+    'vllm':'8000:/v1/models',
+    'vllm-distributed':'8000:/v1/models',
+    'ollama':'11434:/v1/models',
+    'triton-llm':'8000:/v1/models',
+    'mindie':'1025:/v1/models',
+    'mindie-distributed':'1025:/v1/models'
+}
+
+# 推理服务开放的 service_type 白名单，空列表=全开放，非空=仅允许列表内类型
+ENABLE_INFERENCE=[]
 
 CONTAINER_CLI='docker'   # 或者 docker nerdctl
 

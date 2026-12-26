@@ -71,6 +71,21 @@ INFERNENCE_COMMAND={
     "torch-server":"cp $model_path /models/$model_name.mar && torchserve --start --model-store /models/ --models $model_name=$model_name.mar --ts-config=/config/config.properties --foreground",
     "triton-server":'tritonserver --model-repository=/models/ --strict-model-config=true --log-verbose=1',
 }
+INFERNENCE_COMMAND={
+    "tfserving":"/usr/bin/tf_serving_entrypoint.sh --model_config_file=/config/models.config --monitoring_config_file=/config/monitoring.config --platform_config_file=/config/platform.config --rest_api_num_threads=300 --enable_batching=true",
+    "torch-server":"cp $model_path /models/$model_name.mar && torchserve --start --model-store /models/ --models $model_name=$model_name.mar --ts-config=/config/config.properties --foreground",
+    "triton-server":'tritonserver --model-repository=/models/ --strict-model-config=true --log-verbose=1',
+    # 大模型 LLM 推理（官方文档：推理服务-大模型LLM.md；$KUBEFLOW_MODEL_PATH/$KUBEFLOW_MODEL_NAME 为部署时注入的环境变量，张量并行取 $RESOURCE_GPU）
+    "vllm":"python3 -m vllm.entrypoints.openai.api_server --trust-remote-code --max-model-len 8192 --model $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --dtype float16 --tensor-parallel-size $RESOURCE_GPU --served-model-name $model_name",
+    # vllm-distributed：流水并行规模取最小副本数
+    "vllm-distributed":"python3 -m vllm.entrypoints.openai.api_server --trust-remote-code --max-model-len 8192 --model $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --dtype float16 --tensor-parallel-size $RESOURCE_GPU --pipeline-parallel-size $RESOURCE_MIN_REPLICAS --served-model-name $model_name",
+    # ollama：后台拉起 serve 再拉取模型
+    "ollama":"ollama serve & sleep 10 && ollama pull $model_name && wait",
+    "triton-llm":"trtllm-serve serve $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --tp_size $RESOURCE_GPU --max_batch_size 4 --max_seq_len 4096 --max_num_tokens 8192",
+    # mindie（昇腾 NPU，环境受限档）：容器内 start.sh 渲染 /config/config.json 后启动 mindieservice_daemon
+    "mindie":"bash /workspace/start.sh",
+    "mindie-distributed":"python3 /workspace/generate_config.py && python3 /workspace/generate_rank_table.py && bash /workspace/start.sh",
+}
 INFERNENCE_ENV={
     "tfserving":['TF_CPP_VMODULE=http_server=1','TZ=Asia/Shanghai']
 }
@@ -90,6 +105,16 @@ INFERNENCE_HEALTH={
     "torch-server":"8080:/ping",
     "triton-server":"8000:/v2/health/ready"
 }
+
+# 配置的 LLM 推理默认值优先级：config.py 的 INFERNENCE_* 配置块优先（部署 overlay 可覆盖），否则用模块内默认
+for _llm_type in ["vllm", "vllm-distributed", "ollama", "triton-llm", "mindie", "mindie-distributed"]:
+    INFERNENCE_ENV.setdefault(_llm_type, conf.get('INFERNENCE_ENV', {}).get(_llm_type, []))
+    INFERNENCE_PORTS.setdefault(_llm_type, conf.get('INFERNENCE_PORTS', {}).get(_llm_type, ''))
+    INFERNENCE_METRICS.setdefault(_llm_type, conf.get('INFERNENCE_METRICS', {}).get(_llm_type, ''))
+    INFERNENCE_HEALTH.setdefault(_llm_type, conf.get('INFERNENCE_HEALTH', {}).get(_llm_type, ''))
+
+# LLM 推理类型需申请 GPU/NPU（张量并行/worldSize 取 RESOURCE_GPU，为 0 时框架必然无法启动）
+LLM_INFERENCE_TYPES = ["vllm", "vllm-distributed", "triton-llm", "mindie", "mindie-distributed"]
 
 
 sidecars={
@@ -172,11 +197,17 @@ class InferenceService_ModelView_base():
 
     base_filters = [["id", InferenceService_Filter, lambda: []]]
 
-    service_type_choices = ['serving', 'tfserving', 'torch-server', 'triton-server','ml-server(商业版)',  'vllm(商业版)', 'vllm-distributed(商业版)', 'ollama(商业版)']
+    # 官方完整枚举 11 类（推理服务-大模型LLM.md）；ENABLE_INFERENCE 非空时仅保留白名单内类型
+    service_type_choices = ['serving', 'tfserving', 'torch-server', 'triton-server', 'ml-server', 'vllm',
+                            'vllm-distributed', 'triton-llm', 'ollama', 'mindie', 'mindie-distributed']
     spec_label_columns = {
         "inference_host_url": _("域名:需要泛域名支持，调试时域名(debug.xx.xx.xx.xx)")
     }
     service_type_choices = [x.replace('_','-') for x in service_type_choices]
+    # ENABLE_INFERENCE：空=全开放，非空=白名单（仅保留列表内类型）
+    enable_inference = conf.get('ENABLE_INFERENCE', [])
+    if enable_inference:
+        service_type_choices = [x for x in service_type_choices if x in enable_inference]
     host_rule=",<br>".join([cluster+"cluster:*."+conf.get('CLUSTERS')[cluster].get("SERVICE_DOMAIN",conf.get('SERVICE_DOMAIN','')) for cluster in conf.get('CLUSTERS') if conf.get('CLUSTERS')[cluster].get("SERVICE_DOMAIN",conf.get('SERVICE_DOMAIN',''))])
     model_path_describe = '''serving：自定义镜像的推理服务，模型地址随意
 ml-server：支持sklearn和xgb导出的模型，需按文档设置ml推理服务的配置文件
@@ -700,6 +731,9 @@ output %s
 
     # @pysnooper.snoop()
     def pre_add(self, item):
+        enable_inference = conf.get('ENABLE_INFERENCE', [])
+        if enable_inference and item.service_type not in enable_inference:
+            raise Exception(__('服务类型 %s 未在配置白名单 ENABLE_INFERENCE 中开放') % item.service_type)
         if not item.namespace:
             item.namespace = item.project.service_namespace
 
@@ -739,6 +773,9 @@ output %s
             item.resource_cpu='2'
         if not item.resource_gpu:
             item.resource_gpu='0'
+        # LLM 推理类型必须申请 GPU/NPU：张量并行（vllm/triton-llm）与 worldSize（mindie）取 RESOURCE_GPU，为 0 时框架必然无法启动
+        if item.service_type in LLM_INFERENCE_TYPES and core.get_gpu(item.resource_gpu)[0] < 1:
+            raise Exception(__('LLM 推理类型 %s 需申请至少 1 张 GPU/NPU 卡（并行度取申请卡数），当前申请 gpu=%s') % (item.service_type, item.resource_gpu))
         # 初始化时没有回话但是也要调用flash，所以会报错
         try:
             if ('http:' in item.model_path or 'https:' in item.model_path) and ('.zip' in item.model_path or '.tar.gz' in item.model_path):
