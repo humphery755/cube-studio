@@ -100,8 +100,8 @@ class Myauthdbview(AuthDBView):
 
             # 密码加密
             password = form.password.data
-            print("The message was: ", password)
-
+            # 惰性导入锁定工具（security 模块顶层会 import project，避免循环）
+            from myapp.security import is_login_locked, unlock_login, maybe_lock_after_fail
             # 根据用户名登录
             user = self.appbuilder.sm.find_user(username=username)
             if user is None:
@@ -113,16 +113,30 @@ class Myauthdbview(AuthDBView):
             elif not user.is_active:
                 flash('发现用户%s已存在，但未激活，请联系管理员激活' % username, "warning")
                 return redirect(self.appbuilder.get_url_for_login)
+            # 连续失败锁定：锁定期内拒绝登录并给出剩余时间（消费 fail_login_count）
+            elif is_login_locked(user.username):
+                remaining_sec = is_login_locked(user.username)
+                minutes = max(1, int((remaining_sec + 59) // 60))
+                flash('登录失败次数过多，账号已锁定，请在%d分钟后重试' % minutes, "warning")
+                return redirect(self.appbuilder.get_url_for_login)
             # 校验是否和加密密码对应
             elif check_password_hash(user.password, password):
+                unlock_login(user.username)
                 self.appbuilder.sm.update_user_auth_stat(user, True)
-            # 校验是否和明文密码对应
+            # 校验是否和明文密码对应（兼容历史明文行）
             elif user.password == password:
+                unlock_login(user.username)
                 self.appbuilder.sm.update_user_auth_stat(user, True)
             else:
                 self.appbuilder.sm.update_user_auth_stat(user, False)
                 logging.info(LOGMSG_WAR_SEC_LOGIN_FAILED.format(username))
+                # 连续失败达到阈值则触发锁定
+                locked_remaining = maybe_lock_after_fail(user.username, user)
                 user = None
+                if locked_remaining:
+                    minutes = max(1, int((locked_remaining + 59) // 60))
+                    flash('登录失败次数过多，账号已锁定，请在%d分钟后重试' % minutes, "warning")
+                    return redirect(self.appbuilder.get_url_for_login)
 
             if not user:
                 import re

@@ -1,4 +1,6 @@
 import re
+import math
+from datetime import datetime
 
 from flask_login import current_user
 import logging
@@ -13,7 +15,7 @@ from flask_appbuilder.security.views import (
     UserModelView
 )
 from markupsafe import Markup
-from werkzeug.security import generate_password_hash,check_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 
 from flask_appbuilder.models.sqla.interface import SQLAInterface
 from flask_appbuilder.widgets import ListWidget
@@ -27,14 +29,107 @@ from sqlalchemy import (
 )
 from flask_appbuilder.const import (
     AUTH_DB,
+    AUTH_LDAP,
+    AUTH_OAUTH,
+    AUTH_REMOTE_USER,
     LOGMSG_WAR_SEC_LOGIN_FAILED
 )
 from flask_appbuilder.security.views import SimpleFormView
 from wtforms import StringField
-from wtforms.validators import DataRequired,Regexp,Length
+from wtforms.validators import (
+    DataRequired, Regexp, Length, ValidationError
+)
 
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
 from flask_appbuilder.forms import DynamicForm
+
+# G1-2 密码策略与登录锁定参数（默认值，可经 config 覆盖）
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MIN_CLASSES = 2
+LOGIN_LOCK_THRESHOLD = 5          # 连续失败 N 次
+LOGIN_LOCK_SECONDS = 30 * 60      # 锁定 T 秒（30 分钟）
+
+_CHAR_CLASSES = [
+    re.compile(r'[a-z]'),   # 小写
+    re.compile(r'[A-Z]'),   # 大写
+    re.compile(r'\d'),      # 数字
+    re.compile(r'[^A-Za-z0-9]'),  # 特殊字符
+]
+
+
+def validate_password_strength(password):
+    """校验密码强度：至少 PASSWORD_MIN_LENGTH 位且包含至少两类字符。
+    返回错误文案（'' 表示通过）。NIST SP 800-63B：长度优先于复杂度。
+    """
+    if password is None:
+        return '密码不能为空'
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return '密码长度不能少于%d位' % PASSWORD_MIN_LENGTH
+    class_count = sum(1 for pattern in _CHAR_CLASSES if pattern.search(password))
+    if class_count < PASSWORD_MIN_CLASSES:
+        return '密码需包含大/小写字母、数字、特殊字符中至少两类'
+    return ''
+
+
+class PasswordStrength(object):
+    """WTForms validator：接入 add/edit 表单的 password 字段。"""
+
+    def __init__(self, message=None):
+        self.message = message
+
+    def __call__(self, form, field):
+        err = validate_password_strength(field.data)
+        if err:
+            raise ValidationError(err)
+
+
+# G1-2 登录锁定：连续失败 LOGIN_LOCK_THRESHOLD 次锁定 LOGIN_LOCK_SECONDS 秒，
+# 消费 fail_login_count；锁定期在缓存中记截止时间戳（TTL 兜底自动过期）。
+_LOGIN_LOCK_PREFIX = 'login_lock:'
+
+
+def _login_lock_key(username):
+    return _LOGIN_LOCK_PREFIX + str(username)
+
+
+def is_login_locked(username):
+    """锁定中返回剩余秒数（>0），否则返回 0。"""
+    from myapp import cache
+    if not username or not cache:
+        return 0
+    deadline = cache.get(_login_lock_key(username))
+    if not deadline:
+        return 0
+    remaining = int(deadline) - int(datetime.now().timestamp())
+    if remaining <= 0:
+        unlock_login(username)  # 冷却期满自动解锁
+        return 0
+    return remaining
+
+
+def lock_login(username):
+    """记录锁定截止时间戳（TTL=LOGIN_LOCK_SECONDS 兜底过期）。"""
+    from myapp import cache
+    if not username or not cache:
+        return
+    deadline = int(datetime.now().timestamp()) + LOGIN_LOCK_SECONDS
+    cache.set(_login_lock_key(username), deadline, timeout=LOGIN_LOCK_SECONDS)
+
+
+def unlock_login(username):
+    from myapp import cache
+    if not username or not cache:
+        return
+    cache.delete(_login_lock_key(username))
+
+
+def maybe_lock_after_fail(username, user):
+    """登录失败后按 fail_login_count 判定是否触发锁定；触发返回剩余秒数，否则 None。"""
+    fail_count = user.fail_login_count if user and user.fail_login_count else 0
+    if fail_count >= LOGIN_LOCK_THRESHOLD:
+        lock_login(username)
+        return is_login_locked(username)
+    return None
 
 
 # expand user
@@ -126,7 +221,7 @@ class MyUserRemoteUserModelView_Base():
 
     edit_columns = ["username",'nickname','password', "active", "email", "roles", 'org']
     add_columns = ["username",'nickname','password', "email", "roles", 'org']
-    show_columns = ["username", 'nickname', "active",'email','org', "roles",'secret','password']
+    show_columns = ["username", 'nickname', "active",'email','org', "roles",'secret']
     describe_columns={
         "roles": "Admin角色拥有管理员权限，Gamma为普通用户角色"
     }
@@ -181,8 +276,9 @@ class MyUserRemoteUserModelView_Base():
         ),
         "password": StringField(
             _("密码"),
-            validators=[DataRequired()],
-            widget=BS3TextFieldWidget()
+            validators=[DataRequired(), PasswordStrength()],
+            widget=BS3TextFieldWidget(),
+            description=_("密码长度不少于%d位，且包含大/小写字母、数字、特殊字符中至少两类" % PASSWORD_MIN_LENGTH),
         ),
         "email": StringField(
             _("邮箱"),
@@ -216,6 +312,9 @@ class MyUserRemoteUserModelView_Base():
         user.first_name = user.username
         user.last_name = ''
         user.active=True
+        err = validate_password_strength(user.password)
+        if err:
+            raise ValidationError(err)
         user.password = generate_password_hash(user.password)
 
     # @pysnooper.snoop()
@@ -223,6 +322,9 @@ class MyUserRemoteUserModelView_Base():
         user.first_name = user.username
         user.last_name = ''
         if 'pbkdf2:sha256:' not in user.password:
+            err = validate_password_strength(user.password)
+            if err:
+                raise ValidationError(err)
             user.password = generate_password_hash(user.password)
 
 class MyUserRemoteUserModelView(MyUserRemoteUserModelView_Base,UserModelView):
@@ -322,7 +424,7 @@ class MyappSecurityManager(SecurityManager):
             user.active = True
             user.roles+=roles   # 添加默认注册角色
             if password:
-                user.password=password
+                user.password = generate_password_hash(password)  # 自动注册停止明文入库
             if hashed_password:
                 user.password = generate_password_hash(hashed_password)
             self.get_session.add(user)

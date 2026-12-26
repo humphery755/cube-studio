@@ -19,7 +19,7 @@ from .baseApi import (
     MyappModelRestApi
 )
 import json
-from myapp.security import MyUser, MyRole, MyUserRemoteUserModelView_Base
+from myapp.security import MyUser, MyRole, MyUserRemoteUserModelView_Base, validate_password_strength
 from myapp import db,cache
 
 
@@ -100,9 +100,14 @@ class UserInfo_ModelView_Api(User_ModelView_Base, MyappModelRestApi):
                 return self.response(400,**{"status": 1, "message": '用户名或邮箱已存在', "result": {}})
             user.username = json_data.get("username",user.username)
             new_password = json_data.get("password",user.password)
-            user.password = new_password if new_password else user.password
             if new_password and 'pbkdf2:sha256:' not in new_password:
+                err = validate_password_strength(new_password)
+                if err:
+                    flash(_(err))
+                    return self.response(422, **{"status": 1, "message": err, "result": {}})
                 user.password = generate_password_hash(new_password)
+            else:
+                user.password = new_password if new_password else user.password
 
             user.org = json_data.get("org", user.org)
             user.email = json_data.get("email", user.email)
