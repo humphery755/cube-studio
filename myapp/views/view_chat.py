@@ -11,6 +11,7 @@ from myapp.models.model_chat import Chat, ChatLog
 from myapp.utils.celery import session_scope
 from myapp.views.chat_media_mixin import ChatMediaMixin, build_messages
 from myapp.views.chat_switch_mixin import ChatSwitchMixin, ChatSwitchNotConfigured, ChatSwitchServiceError
+from myapp.views.chat_session_mixin import ChatSessionMixin, parse_keep
 
 
 def close_chatlog(chatlog_id, answer='', answer_status='', err_msg='', cost=None):
@@ -167,7 +168,7 @@ prompt_default= __('''
 {{query}}
 '''.strip())
 
-class Chat_View_Base(ChatSwitchMixin, ChatMediaMixin):
+class Chat_View_Base(ChatSessionMixin, ChatSwitchMixin, ChatMediaMixin):
     datamodel = SQLAInterface(Chat)
     route_base = '/chat_modelview/api'
     label_title = _('智能体配置')
@@ -673,6 +674,34 @@ AI:
             "result": {
                 "session_id":session_id
             }
+        })
+
+    @expose_api(description="截断会话历史",url='/truncate/<session_id>', methods=['POST'])
+    def truncate_session(self, session_id=None):
+        """M8：把 Redis 会话历史截断至前 keep 条；sync_chatlog=true 时同步删对应 ChatLog 行。
+
+        修改问题=截断到问题处重发、答案重试=截掉末条回答重发，两场景共用此接口。
+        keep 非法显式 400；session 不存在返回业务降级文案（非错误）。
+        """
+        args = request.get_json(silent=True) or {}
+        keep = parse_keep(args)
+        if keep is None:
+            return jsonify({
+                "status": 1,
+                "message": "keep 必须为非负整数（截断保留的前 N 条）",
+                "result": [],
+            }), 400
+        result = self.truncate_session_history(
+            session_id=session_id,
+            keep=keep,
+            sync_chatlog=bool(args.get('sync_chatlog', False)),
+            chat_id=args.get('chat_id'),
+            username=g.user.username,
+        )
+        return jsonify({
+            "status": 0,
+            "message": result.message,
+            "result": [result.to_dict()],
         })
 
     @expose_api(description="对话智能体",url='/chat/<chat_name>', methods=['POST', 'GET'])
