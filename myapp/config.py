@@ -8,7 +8,13 @@ import sys
 
 from dateutil import tz
 
-from flask_appbuilder.security.manager import AUTH_DB
+from flask_appbuilder.security.manager import (
+    AUTH_DB,
+    AUTH_LDAP,
+    AUTH_OAUTH,
+    AUTH_REMOTE_USER,
+    AUTH_OID,
+)
 from myapp.stats_logger import DummyStatsLogger
 
 
@@ -77,8 +83,16 @@ LOGO_TARGET_PATH = None
 # 认证相关的配置
 # ----------------------------------------------------
 # 认证类型
-# AUTH_DB : 数据库账号密码配置
-AUTH_TYPE = AUTH_DB
+# 经环境变量 AUTH_TYPE 配置化（值取名称字符串，如 'AUTH_LDAP'，缺省 AUTH_DB）。
+# OID/LDAP/OAUTH/REMOTE_USER 均为 FAB 内建类型，register_views 已放开（见 security.py）。
+AUTH_TYPE_MAP = {
+    'AUTH_DB': AUTH_DB,
+    'AUTH_LDAP': AUTH_LDAP,
+    'AUTH_OAUTH': AUTH_OAUTH,
+    'AUTH_REMOTE_USER': AUTH_REMOTE_USER,
+    'AUTH_OID': AUTH_OID,
+}
+AUTH_TYPE = AUTH_TYPE_MAP.get(os.getenv('AUTH_TYPE', 'AUTH_DB'), AUTH_DB)
 
 # Uncomment to setup Full admin role name
 # AUTH_ROLE_ADMIN = 'Admin'

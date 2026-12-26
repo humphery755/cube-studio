@@ -32,6 +32,7 @@ from flask_appbuilder.const import (
     AUTH_LDAP,
     AUTH_OAUTH,
     AUTH_REMOTE_USER,
+    AUTH_OID,
     LOGMSG_WAR_SEC_LOGIN_FAILED
 )
 from flask_appbuilder.security.views import SimpleFormView
@@ -401,11 +402,23 @@ class MyappSecurityManager(SecurityManager):
         # Security APIs
         self.appbuilder.add_api(self.security_api)
 
-        if self.auth_type != AUTH_DB:
-            raise RuntimeError("Only AUTH_DB authentication is supported.")
-
-        self.user_view = self.userdbmodelview
-        self.auth_view = self.authdbview()
+        # 放开 AUTH_DB 硬限制：按 AUTH_TYPE 走 FAB 标准初始化路径（G1-3）。
+        # 各分支的 user/auth view 类由 FAB security.sqla.manager 按 MyUser datamodel 装配。
+        if self.auth_type == AUTH_DB:
+            self.user_view = self.userdbmodelview
+            self.auth_view = self.authdbview()
+        elif self.auth_type == AUTH_LDAP:
+            self.user_view = self.userldapmodelview
+            self.auth_view = self.authldapview()
+        elif self.auth_type == AUTH_OAUTH:
+            self.user_view = self.useroauthmodelview
+            self.auth_view = self.authoauthview()
+        elif self.auth_type == AUTH_REMOTE_USER:
+            self.user_view = self.userremoteusermodelview
+            self.auth_view = self.authremoteuserview()
+        else:  # AUTH_OID 及未点名类型：走 FAB 标准 OID 路径
+            self.user_view = self.useroidmodelview
+            self.auth_view = self.authoidview()
 
         self.appbuilder.add_view_no_menu(self.auth_view)
 
