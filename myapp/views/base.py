@@ -277,6 +277,7 @@ class DeleteMixin(object):
             self.update_redirect()
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         if not items:
             abort(404)

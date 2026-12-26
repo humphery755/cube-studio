@@ -3,7 +3,7 @@ from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from flask_appbuilder.actions import action
 from wtforms.validators import DataRequired, Length, Regexp
-from myapp import app, appbuilder
+from myapp import app, appbuilder, event_logger
 from myapp.utils import core
 from wtforms import StringField, SelectField
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
@@ -224,6 +224,7 @@ class Metadata_table_ModelView_base():
     check_delete_permission = check_edit_permission
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         if not items:
             abort(404)

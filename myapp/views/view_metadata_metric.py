@@ -4,7 +4,7 @@ from flask_babel import lazy_gettext as _
 from sqlalchemy import or_
 from flask_appbuilder.actions import action
 from wtforms.validators import DataRequired, Regexp
-from myapp import app, appbuilder
+from myapp import app, appbuilder, event_logger
 from wtforms import StringField, SelectField
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
 from myapp.forms import MyBS3TextAreaFieldWidget, MySelect2Widget, MyBS3TextFieldWidget
@@ -207,6 +207,7 @@ class Metadata_metric_ModelView_base():
         return data
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         if not items:
             abort(404)

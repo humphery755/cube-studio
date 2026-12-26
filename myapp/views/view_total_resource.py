@@ -5,7 +5,7 @@ import traceback
 from flask import Markup,g
 from flask_appbuilder.baseviews import expose_api
 from jinja2 import Environment, BaseLoader, DebugUndefined
-from myapp import app, appbuilder, db, cache
+from myapp import app, appbuilder, db, cache, event_logger
 from flask import request
 
 from .baseFormApi import (
@@ -429,6 +429,7 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
     message = '如果是pipeline命名空间，按照run-id进行删除。\n如果是jupyter命名空间，直接删除pod\n'
     @action("muldelete", "清理", "清理选中的pipeline，service，notebook的pod，但并不删除他们?", "fa-trash", single=False)
     # @pysnooper.snoop()
+    @event_logger.log_this
     def muldelete(self, items):
         pod_resource()
         all_task_resource = cache.get("total_resource_pod_resource_data")

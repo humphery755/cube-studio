@@ -29,17 +29,24 @@ class AbstractEventLogger(ABC):
 
             self.stats_logger.incr(f.__name__)
             start_dttm = datetime.datetime.now()
-            value = f(*args, **kwargs)
-            duration_ms = (datetime.datetime.now() - start_dttm).total_seconds() * 1000
-
-            if user_id:
-                self.log(
-                    user_id,
-                    f.__name__,
-                    duration_ms=duration_ms,
-                    **d
-                )
-            return value
+            # 失败请求同样落日志（Log.status 区分成败）：try/finally 保证异常路径也记录，
+            # 同时原样上抛（禁 catch-and-swallow）。
+            status = 0
+            try:
+                return f(*args, **kwargs)
+            except Exception as e:
+                status = 1
+                raise
+            finally:
+                duration_ms = (datetime.datetime.now() - start_dttm).total_seconds() * 1000
+                if user_id:
+                    d.update({'status': status})
+                    self.log(
+                        user_id,
+                        f.__name__,
+                        duration_ms=duration_ms,
+                        **d
+                    )
 
         return wrapper
 
@@ -51,11 +58,13 @@ class AbstractEventLogger(ABC):
 # @pysnooper.snoop(depth=2)
 class DBEventLogger(AbstractEventLogger):
 
-    def log(self, user_id=None, action=None, duration_ms=10, *args, **kwargs):
+    def log(self, user_id=None, action=None, duration_ms=10, status=0, *args, **kwargs):
         from myapp.models.log import Log
         referrer = request.referrer[:1000] if request.referrer else None
         if not user_id and g.user:
             user_id = g.user.get_id()
+        # 请求 body 里可能带 status 键，与显式成败状态冲突时以显式参数为准
+        status = kwargs.pop('status', status)
 
         sesh = current_app.appbuilder.get_session
         try:
@@ -65,6 +74,7 @@ class DBEventLogger(AbstractEventLogger):
                 duration_ms=duration_ms,
                 referrer=str(referrer),
                 user_id=user_id,
+                status=status,
                 method=str(request.method),
                 path=request.path,
                 dttm=datetime.datetime.now()

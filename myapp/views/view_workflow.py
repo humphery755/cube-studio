@@ -187,12 +187,14 @@ class Workflow_ModelView_Base():
 
 
     @action("stop_all", "停止", "停止所有选中的workflow?", "fa-trash", single=False)
+    @event_logger.log_this
     def stop_all(self, items):
         items = [item for item in items if item.username==g.user.username or g.user.is_admin()]
         self.base_muldelete(items)
         return redirect(request.referrer)
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         items = [item for item in items if item.username == g.user.username or g.user.is_admin()]
         self.base_muldelete(items)

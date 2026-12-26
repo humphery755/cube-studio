@@ -8,7 +8,7 @@ from flask import request, g
 from flask_appbuilder.actions import action
 from myapp.models.model_job import RunHistory, Pipeline
 import calendar
-from myapp import app, appbuilder, db
+from myapp import app, appbuilder, db, event_logger
 from wtforms import SelectField
 from flask_appbuilder.fieldwidgets import Select2Widget
 from flask_babel import gettext as __
@@ -64,6 +64,7 @@ class RunHistory_ModelView_Base():
     edit_form_extra_fields = add_form_extra_fields
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         return self._muldelete(items)
 

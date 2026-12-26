@@ -3,7 +3,7 @@ from flask_appbuilder import action
 from myapp.views.baseSQLA import MyappSQLAInterface
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
-from myapp import app, appbuilder
+from myapp import app, appbuilder, event_logger
 from myapp.models.log import Log
 from myapp.views.baseApi import MyappModelRestApi
 
@@ -25,6 +25,7 @@ class LOG_ModelView_Api(MyappModelRestApi):
     }
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         return self._muldelete(items)
 

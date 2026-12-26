@@ -861,6 +861,7 @@ class Notebook_ModelView_Base():
     #     return redirect(url)
 
     @action("stop_all", "停止", "停止所有选中的notebook?", "fa-trash", single=False)
+    @event_logger.log_this
     def stop_all(self, items):
         self.base_stop(items)
         self.update_redirect()
@@ -874,6 +875,7 @@ class Notebook_ModelView_Base():
         flash(_('清理完成'),'info')
         return redirect(conf.get('MODEL_URLS', {}).get('notebook', ''))
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         return self._muldelete(items)
 

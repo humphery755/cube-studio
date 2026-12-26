@@ -8,7 +8,7 @@ from myapp.models.model_train_model import Training_Model
 from myapp.models.model_serving import InferenceService
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
-from myapp import app, appbuilder, db
+from myapp import app, appbuilder, db, event_logger
 import uuid
 from myapp.views.view_team import Project_Join_Filter
 from myapp.utils import core
@@ -286,6 +286,7 @@ triton-server：框架:地址。onnx:模型文件地址model.onnx，pytorch:torc
         return res
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
+    @event_logger.log_this
     def muldelete(self, items):
         return self._muldelete(items)
 

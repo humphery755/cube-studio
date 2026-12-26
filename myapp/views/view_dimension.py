@@ -17,7 +17,7 @@ import os
 from flask import jsonify, make_response
 from sqlalchemy import or_
 from wtforms.validators import DataRequired, Length, Regexp
-from myapp import app, appbuilder, db
+from myapp import app, appbuilder, db, event_logger
 from wtforms import BooleanField, StringField, SelectField
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
 from myapp.forms import MySelect2Widget, MyBS3TextAreaFieldWidget
@@ -893,6 +893,7 @@ class Dimension_remote_table_ModelView_Api(MyappModelRestApi):
 
             @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
             # @pysnooper.snoop(watch_explode=('items'))
+            @event_logger.log_this
             def muldelete(self, items):
                 if not items:
                     abort(404)
