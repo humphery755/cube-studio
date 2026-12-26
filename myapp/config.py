@@ -94,6 +94,12 @@ AUTH_TYPE_MAP = {
 }
 AUTH_TYPE = AUTH_TYPE_MAP.get(os.getenv('AUTH_TYPE', 'AUTH_DB'), AUTH_DB)
 
+# ----------------------------------------------------
+# RBAC 权限体系总开关（G1-1 灰度）
+# False=现状恒放行（回退路径，与旧行为逐字节一致）；True=按 role→permission 矩阵校验
+# （admin 恒过，非 admin 按授权矩阵放行/403）。可经环境变量灰度放量。
+ENABLE_RBAC = os.getenv('ENABLE_RBAC', 'false').lower() == 'true'
+
 # Uncomment to setup Full admin role name
 # AUTH_ROLE_ADMIN = 'Admin'
 

@@ -422,6 +422,16 @@ class MyappSecurityManager(SecurityManager):
 
         self.appbuilder.add_view_no_menu(self.auth_view)
 
+        # G1-1 注册角色管理视图（MyRoleModelView，route_base=/roles，FAB 权限驱动菜单可见性）
+        self.appbuilder.add_view(
+            self.rolemodelview,
+            "角色管理",
+            icon="fa-group",
+            label=_("角色管理"),
+            category="Security",
+            category_icon="fa-cogs",
+        )
+
     # @pysnooper.snoop()
     def add_org_user(self,username,first_name,last_name,org,email,roles,password="",hashed_password=""):
         """
@@ -496,18 +506,47 @@ class MyappSecurityManager(SecurityManager):
         return user
 
     def has_access(self, permission_name: str, view_name: str) -> bool:
-        if current_user.is_authenticated:
-            return True
-        elif current_user_jwt:
-            return True
-        else:
-            return False
+        # G1-1 RBAC 灰度：开关关时与现状逐字节一致（登录/JWT 恒放行，未登录拒绝）
+        if not self._rbac_enabled():
+            if current_user.is_authenticated:
+                return True
+            elif current_user_jwt:
+                return True
+            else:
+                return False
+        # 开关开：admin 恒过、非 admin 按 role→permission 矩阵校验
+        user = g.user if (g.user is not None and getattr(g.user, 'is_authenticated', False)) else current_user_jwt
+        return self._rbac_check(user, permission_name, view_name)
 
     def can_access(self, permission_name, view_name):
-        user = g.user
-        if user.is_anonymous:
+        # G1-1 RBAC 灰度：开关关时与现状一致；开启时按矩阵校验
+        if not self._rbac_enabled():
+            user = g.user
+            if user is None or getattr(user, 'is_anonymous', True):
+                return False
+            return True
+        return self._rbac_check(g.user, permission_name, view_name)
+
+    @staticmethod
+    def _rbac_enabled() -> bool:
+        from myapp import conf
+        return bool(conf.get('ENABLE_RBAC', False))
+
+    @staticmethod
+    def _is_admin_user(user) -> bool:
+        roles = getattr(user, 'roles', None) or []
+        return any(str(getattr(r, 'name', '')).lower() == 'admin' for r in roles)
+
+    def _rbac_check(self, user, permission_name: str, view_name: str) -> bool:
+        # admin 恒通过；未登录拒绝；非 admin 走 FAB role→permission 矩阵（exist_permission_on_roles）
+        if user is None or getattr(user, 'is_anonymous', True):
             return False
-        return True
+        if self._is_admin_user(user):
+            return True
+        role_ids = [r.id for r in getattr(user, 'roles', None) or [] if r.id]
+        if not role_ids:
+            return False
+        return self.exist_permission_on_roles(view_name, permission_name, role_ids)
 
     def user_view_menu_names(self, permission_name: str):
         return []
@@ -515,10 +554,53 @@ class MyappSecurityManager(SecurityManager):
     def merge_perm(self, permission_name, view_menu_name):
         return None
 
+    # G1-1 存量角色初始授权矩阵（幂等写入 role→permissionview 绑定）。
+    # 范围裁决（在案）：Gamma = list/show 全覆盖 + 业务视图 add/edit/delete
+    #   （排除安全/管理域视图）；Public = list/show 全覆盖（只读）。
+    #   Admin 恒过不在矩阵内（_rbac_check 直接放行）；安全/管理域视图保持 admin-only；
+    #   project_user 项目组成员管理是 creator 自助操作，归业务域而非 admin 域。
+    _ADMIN_DOMAIN_HINTS = (
+        'role', 'user', 'permission', 'viewmenu', 'registeruser',
+        'cluster', 'node', 'storage', 'total', 'resource', 'k8s', 'security', 'log',
+    )
+    _READ_PERMS = {'can_list', 'can_show'}
+    _WRITE_PERMS = {'can_add', 'can_edit', 'can_delete'}
+
+    @classmethod
+    def _is_admin_domain(cls, view_menu_name):
+        name = (view_menu_name or '').lower()
+        if 'project_user' in name:   # 项目组内用户管理归业务域（creator 自助）
+            return False
+        return any(h in name for h in cls._ADMIN_DOMAIN_HINTS)
+
+    def seed_rbac_matrices(self):
+        """幂等：为 Gamma/Public 绑定初始授权矩阵（缺矩阵则激活即视为拒绝）。"""
+        gamma = self.find_role('Gamma')
+        public = self.find_role('Public')
+        if not gamma or not public:
+            return
+        pvs = self.get_session.query(self.permissionview_model).all()
+        for pv in pvs:
+            perm_name = pv.permission.name
+            menu_name = pv.view_menu.name or ''
+            is_admin_domain = self._is_admin_domain(menu_name)
+            if perm_name in self._READ_PERMS and not is_admin_domain:
+                if pv not in gamma.permissions:
+                    gamma.permissions.append(pv)
+                if pv not in public.permissions:
+                    public.permissions.append(pv)
+            elif perm_name in self._WRITE_PERMS and not is_admin_domain:
+                if pv not in gamma.permissions:
+                    gamma.permissions.append(pv)
+        self.get_session.commit()
+
     def sync_role_definitions(self):
         self.add_role("Admin")
         self.add_role("Gamma")
+        self.add_role("Public")
         self.get_session.commit()
+        # 授权矩阵依赖 permissionview 行已建（cli init 先 add_permissions(update_perms=True)）
+        self.seed_rbac_matrices()
 
     @classmethod
     def get_join_projects_id(self,session):

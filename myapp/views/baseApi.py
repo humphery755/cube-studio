@@ -1134,12 +1134,25 @@ class MyappModelRestApi(ModelRestApi):
 
         return self.response(200, **back_data)
 
+    def _rbac_allows(self, perm):
+        """G1-1 RBAC 灰度：开关开时校验「view 能力声明(base_permissions) + 用户 role→permission 矩阵」；
+        开关关时恒放行（回退路径与现状一致）。"""
+        from myapp import conf
+        if not conf.get('ENABLE_RBAC', False):
+            return True
+        base_perms = getattr(self, 'base_permissions', ()) or ()
+        if perm not in base_perms:
+            return False
+        return self.appbuilder.sm.has_access(
+            perm, getattr(self, 'class_permission_name', self.__class__.__name__)
+        )
+
     @expose("/", methods=["GET"])
     # @pysnooper.snoop(watch_explode=('select_cols'))
     def get_list(self, **kwargs):
-        # 如果是其他平台，或者组件通过接口调用，应该放开
-        # if 'can_list' not in self.base_permissions:
-        #     return self.response_error(403, message='no permission to list')
+        # G1-1 RBAC：开关开时未授权拒绝；开关关保持现状放行
+        if not self._rbac_allows('can_list'):
+            return self.response_error(403, message='no permission to list')
         _response = dict()
 
         try:
@@ -1318,9 +1331,9 @@ class MyappModelRestApi(ModelRestApi):
     @event_logger.log_this
     @expose("/", methods=["POST"])
     def post(self):
-        # 如果是其他平台，或者组件通过接口调用，应该放开
-        # if 'can_add' not in self.base_permissions:
-        #     return self.response_error(403, message='no permission to add')
+        # G1-1 RBAC：开关开时未授权拒绝
+        if not self._rbac_allows('can_add'):
+            return self.response_error(403, message='no permission to add')
         self.src_item_json = {}
         if not request.is_json:
             return self.response_error(400, message="Request is not JSON")
@@ -1389,9 +1402,9 @@ class MyappModelRestApi(ModelRestApi):
     @expose("/<int:pk>", methods=["PUT"])
     # @pysnooper.snoop(watch_explode=('item','data','field'))
     def put(self, pk):
-        # 如果是其他平台，或者组件通过接口调用，应该放开
-        # if 'can_edit' not in self.base_permissions:
-        #     return self.response_error(403, message='no permission to edit')
+        # G1-1 RBAC：开关开时未授权拒绝
+        if not self._rbac_allows('can_edit'):
+            return self.response_error(403, message='no permission to edit')
 
         item = self.datamodel.get(pk, self._base_filters)
         if not item:
@@ -1483,9 +1496,9 @@ class MyappModelRestApi(ModelRestApi):
     @expose("/<int:pk>", methods=["DELETE"])
     # @pysnooper.snoop()
     def delete(self, pk):
-        # 如果是其他平台，或者组件通过接口调用，应该放开
-        # if 'can_delete' not in self.base_permissions:
-        #     return self.response_error(403, message='no permission to delete')
+        # G1-1 RBAC：开关开时未授权拒绝
+        if not self._rbac_allows('can_delete'):
+            return self.response_error(403, message='no permission to delete')
         item = self.datamodel.get(pk, self._base_filters)
         if not item:
             message = '未查询到当前记录，可能是系统缓存未更新，请重试'
