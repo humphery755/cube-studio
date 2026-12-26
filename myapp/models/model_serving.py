@@ -277,8 +277,9 @@ class InferenceService(Model,AuditMixinNullable,MyappModelBase,service_common):
         # if self.created_by.username==g.user.username or g.user.is_admin():
         if self.created_by.id == g.user.id or self.project.user_role(g.user.id)=='creator' or g.user.is_admin():
             dom = f'''
-                <a href="/inferenceservice_modelview/api/deploy/debug/{self.id}">{__("调试")}</a> | 
-                <a href="/inferenceservice_modelview/api/deploy/prod/{self.id}">{__("部署")}</a> | 
+                <a href="/inferenceservice_modelview/api/deploy/debug/{self.id}">{__("调试")}</a> |
+                <a href="/inferenceservice_modelview/api/deploy/prod/{self.id}">{__("部署")}</a> |
+                <a href="/inferenceservice_modelview/api/rollback/{self.id}">{__("回滚")}</a> |
                 <a target=_blank href="{monitoring_url}">{__("监控")}</a> |
                 <a href="/inferenceservice_modelview/api/clear/{self.id}">{__("清理")}</a>
                 '''

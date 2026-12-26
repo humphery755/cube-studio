@@ -29,6 +29,7 @@ from wtforms import SelectField, StringField
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2ManyWidget, Select2Widget
 from myapp.forms import MyBS3TextAreaFieldWidget, MySelect2Widget, MyBS3TextFieldWidget, MySelectMultipleField
 from myapp.views.view_team import Project_Join_Filter, filter_join_org_project
+from myapp.views.inference_serving_mixin import InferenceServiceMixin
 from flask import (
     flash,
     g,
@@ -1367,7 +1368,7 @@ output %s
 
 
 # 添加api
-class InferenceService_ModelView_Api(InferenceService_ModelView_base, MyappModelRestApi):
+class InferenceService_ModelView_Api(InferenceServiceMixin, InferenceService_ModelView_base, MyappModelRestApi):
     datamodel = SQLAInterface(InferenceService)
     route_base = '/inferenceservice_modelview/api'
 
