@@ -65,7 +65,12 @@ class Project(Model,AuditMixinNullable,MyappModelBase):
             expand = json.loads(self.expand) if self.expand else {}
             node_selector = expand.get('node_selector', '')
             if 'org' in expand:
-                node_selector+=';org='+expand['org']
+                # G1-4：expand.org 单值→列表兼容，node_selector 拼 `org=a,b`，core.get_node_selector
+                # 既有 org→nodeAffinity 链路（`org in (...)`）自然消费多值
+                org_val = expand['org']
+                if isinstance(org_val, (list, tuple)):
+                    org_val = ','.join(str(x) for x in org_val if str(x))
+                node_selector += ';org=' + str(org_val)
             node_selector = ';'.join(list(set([x for x in node_selector.split(';') if x])))
             return node_selector
         except Exception as e:
@@ -166,7 +171,10 @@ class Project(Model,AuditMixinNullable,MyappModelBase):
     @property
     def org(self):
         expand = json.loads(self.expand) if self.expand else {}
-        return expand.get('org','public')
+        org_val = expand.get('org', 'public')
+        if isinstance(org_val, (list, tuple)):
+            org_val = ','.join(str(x) for x in org_val if str(x))
+        return org_val
 
     @property
     def user_org(self):

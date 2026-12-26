@@ -53,8 +53,8 @@ class Project_Join_Filter(MyappFilter):
 class Project_User_ModelView_Base():
     label_title = _('组成员')
     datamodel = SQLAInterface(Project_User)
-    add_columns = ['project', 'user', 'role']
-    edit_columns = ['project','user', 'role']
+    add_columns = ['project', 'user', 'role', 'org']
+    edit_columns = ['project','user', 'role', 'org']
     list_columns = ['user', 'role']
 
     add_form_query_rel_fields = {
@@ -75,6 +75,13 @@ class Project_User_ModelView_Base():
             choices=[[x, x] for x in ['dev', 'ops', 'creator']],
             description= _('只有creator可以添加修改组成员，可以添加多个creator'),
             validators=[DataRequired()]
+        ),
+        # G1-4：组成员可用资源组暴露进表单，逗号分隔多个；消费点=该用户创建任务时资源组下拉过滤
+        "org": StringField(
+            _('可用资源组'),
+            widget=BS3TextFieldWidget(),
+            description= _('该成员在该项目组可用的资源组，多个用逗号分隔（对应机器 label org=xx）'),
+            default='',
         )
     }
     edit_form_extra_fields = add_form_extra_fields
@@ -299,7 +306,7 @@ class Project_ModelView_org_Api(Project_ModelView_Base, MyappModelRestApi):
                 widget = MySelect2Widget(can_input=True),
                 default='public',
                 choices=[[x, x] for x in ['public']],
-                description = _('使用该项目组的所有任务部署到的目的资源组，通过机器label org=xx决定'),
+                description = _('使用该项目组的所有任务部署到的目的资源组，通过机器label org=xx决定；多个用逗号分隔（如 public,gpu，调度拼 org in (...)）'),
                 validators=[DataRequired()]
             )
         }
