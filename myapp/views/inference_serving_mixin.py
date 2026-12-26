@@ -6,9 +6,10 @@ view_inferenceserving.py 已超千行上限，本批新逻辑外置本模块（�
 import datetime
 import json
 import re
+import time
 
 import requests
-from flask import request, jsonify, g
+from flask import request, jsonify, g, Response
 from flask_appbuilder.baseviews import expose_api
 from flask_babel import gettext as __
 from wtforms.validators import ValidationError
@@ -17,6 +18,9 @@ from myapp import app, db, event_logger
 from myapp.models.model_serving import InferenceService
 
 conf = app.config
+
+# OpenAI 兼容 /v1/chat/completions 的 chat 类推理服务类型（参数表单渲染用）
+CHAT_SERVICE_TYPES = {"vllm", "vllm-distributed", "ollama", "triton-llm", "mindie", "mindie-distributed"}
 
 _TIME_RE = re.compile(r'^([01]\d|2[0-3]):([0-5]\d)$')
 
@@ -199,4 +203,62 @@ class InferenceServiceMixin():
             },
             "status": 0,
             "message": "success"
+        })
+
+    # M1 在线测试：后端透传代理（服务端转发到集群内服务地址，规避浏览器 CORS 与跨域 cookie）
+    @event_logger.log_this
+    @expose_api(description="推理服务在线测试透传代理", url='/test/proxy', methods=['POST'])
+    def inference_test_proxy(self):
+        data = request.get_json(silent=True) or {}
+        service_id = data.get('service_id')
+        if not service_id:
+            return jsonify({"status": -1, "message": __("缺少 service_id")})
+        service = db.session.query(InferenceService).filter_by(id=service_id).first()
+        if not service:
+            return jsonify({"status": -1, "message": __("推理服务不存在 id=%s") % service_id})
+        if not self.check_edit_permission(service):
+            return jsonify({"status": -1, "message": __("仅服务创建者或管理员可在线测试")})
+        if service.model_status != 'online':
+            return jsonify({"status": -1, "message": __("服务未上线(model_status=%s)，请先部署后再在线测试") % service.model_status})
+
+        path = (data.get('path') or '/v1/chat/completions').strip()
+        if not path.startswith('/'):
+            path = '/' + path
+        method = (data.get('method') or 'POST').upper()
+        if method not in ('GET', 'POST', 'PUT', 'DELETE'):
+            return jsonify({"status": -1, "message": __("不支持的请求方法 %s") % method})
+        body = data.get('body') or {}
+        stream = bool(data.get('stream'))
+
+        port = (service.ports or '80').replace('，', ',').split(',')[0].strip()
+        namespace = service.namespace or service.project.service_namespace
+        url = 'http://%s.%s.svc.cluster.local:%s%s' % (service.name, namespace, port, path)
+
+        if stream:
+            # 流式（SSE）：逐行透传上游响应
+            def generate():
+                with requests.post(url, json=body, stream=True, timeout=(5, 300)) as upstream:
+                    if upstream.status_code >= 400:
+                        yield "data: %s\n\n" % json.dumps({"proxy_error": "上游返回 %s" % upstream.status_code, "text": upstream.text})
+                        return
+                    for chunk in upstream.iter_content(chunk_size=None):
+                        if chunk:
+                            yield chunk
+
+            return Response(generate(), content_type='text/event-stream')
+
+        begin = time.time()
+        try:
+            upstream = requests.request(
+                method, url,
+                json=body if method in ('POST', 'PUT') and isinstance(body, dict) and body else None,
+                params=body if method == 'GET' and isinstance(body, dict) and body else None,
+                timeout=(5, 120)
+            )
+        except requests.RequestException as e:
+            return jsonify({"status": -1, "message": __("上游请求失败：%s") % e})
+        elapsed_ms = int((time.time() - begin) * 1000)
+        return jsonify({
+            "status": 0,
+            "result": {"http_status": upstream.status_code, "elapsed_ms": elapsed_ms, "text": upstream.text}
         })

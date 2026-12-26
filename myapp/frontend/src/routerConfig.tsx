@@ -61,6 +61,16 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/ClusterManage/ClusterManage"))
     },
     {
+        // 推理服务在线测试面板：推理服务列表行操作进入（/inferenceTest?id=xx&type=xx&model=xx&status=xx）
+        path: '/inferenceTest',
+        title: '在线测试',
+        key: 'inference_test',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/InferenceTest/InferenceTest"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)
