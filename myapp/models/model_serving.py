@@ -281,6 +281,7 @@ class InferenceService(Model,AuditMixinNullable,MyappModelBase,service_common):
                 <a href="/inferenceservice_modelview/api/deploy/prod/{self.id}">{__("部署")}</a> |
                 <a href="/inferenceservice_modelview/api/rollback/{self.id}">{__("回滚")}</a> |
                 <a href="/inferenceTest?id={self.id}&type={self.service_type}&model={self.model_name}&status={self.model_status}">{__("在线测试")}</a> |
+                <a href="/inferenceChatCreate?name={self.name}&namespace={self.namespace}&ports={self.ports}&type={self.service_type}&label={self.label}&status={self.model_status}">{__("创建 chat 场景")}</a> |
                 <a target=_blank href="{monitoring_url}">{__("监控")}</a> |
                 <a href="/inferenceservice_modelview/api/clear/{self.id}">{__("清理")}</a>
                 '''

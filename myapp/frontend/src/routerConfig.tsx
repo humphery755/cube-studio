@@ -71,6 +71,16 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/InferenceTest/InferenceTest"))
     },
     {
+        // 推理服务「创建 chat 场景」：预填 service_config.llm_url 后创建 chat 场景（/inferenceChatCreate?name=..&namespace=..）
+        path: '/inferenceChatCreate',
+        title: '创建 chat 场景',
+        key: 'inference_chat_create',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/InferenceChatCreate/InferenceChatCreate"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)
