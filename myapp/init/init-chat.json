@@ -67,10 +67,10 @@
     "prompt": "{{query}}",
     "service_type": "openai",
     "service_config": {
-      "llm_url": "http://qwen3-8b-202507011.service:8000/v1/",
+      "llm_url": "http://qwen2-7b.service:8000/v1/",
       "llm_tokens": [],
       "llm_data": {
-        "model": "qwen3-8b",
+        "model": "qwen2-7b",
         "max_tokens": 4096
       },
       "stream": "true"
@@ -79,7 +79,8 @@
     "expand": {
       "index": 3,
       "isPublic": true
-    }
+    },
+    "force_update": true
   },
   {
     "name": "chatglm4",
@@ -94,7 +95,7 @@
     "prompt": "{{query}}",
     "service_type": "openai",
     "service_config": {
-      "llm_url": "http://chatglm4-9b-202406011.service:8000/v1/",
+      "llm_url": "http://chatglm4-9b.service:8000/v1/",
       "llm_tokens": [],
       "llm_data": {
         "model": "chatglm4-9b",
@@ -106,7 +107,8 @@
     "expand": {
       "index": 4,
       "isPublic": true
-    }
+    },
+    "force_update": true
   },
   {
     "name": "python",
@@ -117,8 +119,7 @@
     "chat_type": "text",
     "hello": "给我一段你想要生成的代码的功能描述，我会给出python代码，并会给出思考过程和闭坑指南",
     "tips": "获取今天凌晨的时间戳",
-    "knowledge": {
-    },
+    "knowledge": {},
     "prompt": "按要求生成python代码：\n\n要求：\n1、先使用markdown形式给出完整连续可复制的代码块，使用最短代码的实现方式\n2、再给出清晰的思考过程\n3、最后给出可能遇到的问题\n\n代码描述：\n{{query}}\n\n",
     "service_type": "openai",
     "service_config": {
@@ -172,8 +173,7 @@
     "chat_type": "text",
     "hello": "图片描述，仅支持英文，<a target=\"_blank\" href=\"https://prompthero.com/openjourney-prompts\">提示词参考</a>",
     "tips": "portrait photograph of Madison Beer as Pocahontas, young beautiful native american woman, perfect symmetrical face, feather jewelry, traditional handmade dress, armed female hunter warrior, (((wild west))) environment, Utah landscape, ultra realistic, concept art, elegant, ((intricate)), ((highly detailed)), depth of field, ((professionally color graded)), 8k, art by artgerm and greg rutkowski and alphonse mucha\njapanese style shrine on top of a misty mountain overgrown, hyper realistic, lush gnarly plants, 8 k, denoised, by greg rutkowski, tom bagshaw, james gurney cinematic lighting ",
-    "knowledge": {
-    },
+    "knowledge": {},
     "prompt": "{{query}}",
     "service_type": "aihub",
     "service_config": {
@@ -200,8 +200,7 @@
     "chat_type": "text",
     "hello": "输入文字，自动合成为语音文件",
     "tips": "北京今天天气怎么样。",
-    "knowledge": {
-    },
+    "knowledge": {},
     "prompt": "{{query}}",
     "service_type": "aihub",
     "service_config": {
@@ -251,8 +250,7 @@
     "chat_type": "text",
     "hello": "认证公众号以后，添加接口配置APPID/APPSECRET/TOKEN， 公众号配置<基础配置>中设置服务器地址为http://当前公网域名/wechat/chatgpt/wechat",
     "tips": "",
-    "knowledge": {
-    },
+    "knowledge": {},
     "prompt": "{{history}}\nHuman:{{query}}\nAI:",
     "service_type": "openai",
     "service_config": {
@@ -278,8 +276,7 @@
     "chat_type": "text",
     "hello": "企业微信机器人，添加接口配置token和EncodingAESKey，并配置url为当前http://当前公网域名/wework/chatgpt/$chat_name",
     "tips": "",
-    "knowledge": {
-    },
+    "knowledge": {},
     "prompt": "{{query}}",
     "service_type": "openai",
     "service_config": {
@@ -304,8 +301,7 @@
     "chat_type": "text",
     "hello": "钉钉企业内部应用机器人，添加接口配置AppKey，AppSecret，并配置url为当前http://当前公网域名/dingtalk/chatgpt/$chat_name",
     "tips": "",
-    "knowledge": {
-    },
+    "knowledge": {},
     "prompt": "{{query}}",
     "service_type": "openai",
     "service_config": {

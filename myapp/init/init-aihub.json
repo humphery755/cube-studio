@@ -7733,7 +7733,7 @@
     "inference": {
       "resource_gpu": "1"
     },
-    "images": "xx"
+    "images": "vllm/vllm-openai:v0.8.5.post1"
   },
   {
     "doc": "https://github.com/data-infra/cube-studio",
@@ -8083,7 +8083,7 @@
     "inference": {
       "resource_gpu": "2"
     },
-    "images": "xx"
+    "images": "vllm/vllm-openai:v0.8.5.post1"
   },
   {
     "doc": "https://github.com/data-infra/cube-studio",
@@ -8109,7 +8109,7 @@
     "inference": {
       "resource_gpu": "1"
     },
-    "images": "xx"
+    "images": "vllm/vllm-openai:v0.8.5.post1"
   },
   {
     "doc": "https://github.com/tencentmusic/cube-studio/tree/master/aihub/deep-learning/deoldify",

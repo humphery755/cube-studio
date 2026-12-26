@@ -30,6 +30,29 @@ def make_shell_context():
 
 
 
+def apply_chat_seed(chat, data):
+    """把 init-chat.json 种子条目字段刷到 chat 行（create 与 force_update 共用）。
+
+    供 init 命令的 add_chat 调用；测试也直接调用本函数断言「改后 JSON 与 DB 行为一致」。
+    """
+    knowledge = data.get('knowledge', '')
+    if type(knowledge) == dict:
+        knowledge = json.dumps(knowledge, indent=4, ensure_ascii=False)
+    chat.label = data.get('label', '')
+    chat.doc = data.get('doc', '')
+    chat.icon = data.get('icon', '')
+    chat.session_num = int(data.get('session_num', '0'))
+    chat.chat_type = data.get('chat_type', 'text')
+    chat.hello = data.get('hello', '这里是CubeStudio开源社区，请问有什么可以帮你的么？')
+    chat.tips = data.get('tips', '')
+    chat.prompt = data.get('prompt', '')
+    chat.knowledge = knowledge
+    chat.service_type = data.get('service_type', 'openai')
+    chat.service_config = json.dumps(data.get('service_config', {}), indent=4, ensure_ascii=False)
+    chat.owner = data.get('owner', 'admin')
+    chat.expand = json.dumps(data.get('expand', {}), indent=4, ensure_ascii=False)
+
+
 def replace_git(content):
     content = json.dumps(content)
     content = content.replace('https://github.com/data-infra/cube-studio/tree/main', conf.get('GIT_URL', '').strip('/'))
@@ -701,29 +724,24 @@ def init():
                     if name and label:
                         chat = db.session.query(Chat).filter_by(name=name).first()
                         if not chat:
-                            knowledge = data.get('knowledge', '')
-                            if type(knowledge)==dict:
-                                knowledge = json.dumps(knowledge,indent=4,ensure_ascii=False)
                             chat = Chat()
-                            chat.doc = data.get('doc', '')
                             chat.name = name
-                            chat.label = label
-                            chat.icon = data.get('icon', '')
-                            chat.session_num = int(data.get('session_num', '0'))
-                            chat.chat_type = data.get('chat_type', 'text')
-                            chat.hello = data.get('hello', '这里是CubeStudio开源社区，请问有什么可以帮你的么？')
-                            chat.tips = data.get('tips', '')
-                            chat.prompt = data.get('prompt', '')
-                            chat.knowledge = knowledge
-                            chat.service_type = data.get('service_type', 'openai')
-                            chat.service_config = json.dumps(data.get('service_config', {}), indent=4, ensure_ascii=False)
-                            chat.owner = data.get('owner', 'admin')
-                            chat.expand = json.dumps(data.get('expand', {}), indent=4,ensure_ascii=False)
+                            update_existing = False
+                        elif data.get('force_update'):
+                            # 默认 add-only（保护用户对场景的手工修改）；种子显式声明
+                            # force_update 时才把已有场景行刷新为种子值（示例流水线上线后
+                            # 需要把占位 llm_url 刷成真实服务名，见 init-chat.json qwen/chatglm4）
+                            update_existing = True
+                        else:
+                            # 既存非 force_update 场景：跳过，保护用户配置
+                            continue
 
-                            if not chat.id:
-                                db.session.add(chat)
-                            db.session.commit()
-                            print(f'add chat {name} success')
+                        apply_chat_seed(chat, data)
+
+                        if not chat.id:
+                            db.session.add(chat)
+                        db.session.commit()
+                        print(f'{"update" if update_existing else "add"} chat {name} success')
         except Exception as e:
             print(e)
             # traceback.print_exc()

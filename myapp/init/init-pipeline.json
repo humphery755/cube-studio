@@ -564,189 +564,396 @@
     ]
   },
   "electric-bicycle": {
-        "pipeline": {
-            "name": "electric-bicycle",
-            "describe": "示例：电瓶车全流程(自动化标注-微调-部署)",
-            "project": "public",
-            "parameter": {},
-            "dag_json": {
-                "download-model": {},
-                "labelstudio-train": {
-                    "upstream": [
-                        "download-model"
-                    ]
-                },
-                "yolov8-object-recognition": {
-                    "upstream": [
-                        "labelstudio-train"
-                    ]
-                },
-                "deploy-yolov8-web-service": {
-                    "upstream": [
-                        "yolov8-object-recognition"
-                    ]
-                }
-            },
-            "global_env": "YYYYMMDD={{datetime.datetime.now().strftime('%Y-%m-%d')}}",
-            "expand": [
-                {
-                    "id": "labelstudio-train",
-                    "type": "dataSet",
-                    "position": {
-                        "x": 400,
-                        "y": 247
-                    },
-                    "data": {
-                        "info": {
-                            "describe": "使用用户自定义镜像作为运行镜像"
-                        },
-                        "name": "labelstudio-train",
-                        "label": "标注结果转为训练数据"
-                    }
-                },
-                {
-                    "id": "yolov8-object-recognition",
-                    "type": "dataSet",
-                    "position": {
-                        "x": 400,
-                        "y": 363
-                    },
-                    "data": {
-                        "info": {
-                            "describe": "yolo目标识别"
-                        },
-                        "name": "yolov8-object-recognition",
-                        "label": "目标识别训练"
-                    }
-                },
-                {
-                    "id": "deploy-yolov8-web-service",
-                    "type": "dataSet",
-                    "position": {
-                        "x": 400,
-                        "y": 463
-                    },
-                    "data": {
-                        "info": {
-                            "describe": "模型部署推理服务"
-                        },
-                        "name": "deploy-yolov8-web-service",
-                        "label": "部署模型web服务"
-                    }
-                },
-                {
-                    "id": "download-model",
-                    "type": "dataSet",
-                    "position": {
-                        "x": 400,
-                        "y": 127
-                    },
-                    "data": {
-                        "info": {
-                            "describe": "使用用户自定义镜像作为运行镜像"
-                        },
-                        "name": "download-model",
-                        "label": "下载校验数据和预训练模型"
-                    }
-                },
-                {
-                    "source": "download-model",
-                    "arrowHeadType": "arrow",
-                    "target": "labelstudio-train",
-                    "id": "logic__edge-download-modelnull-labelstudio-trainnull"
-                },
-                {
-                    "source": "labelstudio-train",
-                    "arrowHeadType": "arrow",
-                    "target": "yolov8-object-recognition",
-                    "id": "logic__edge-labelstudio-trainnull-yolov8-object-recognitionnull"
-                },
-                {
-                    "source": "yolov8-object-recognition",
-                    "arrowHeadType": "arrow",
-                    "target": "deploy-yolov8-web-service",
-                    "id": "logic__edge-yolov8-object-recognitionnull-deploy-yolov8-web-servicenull"
-                }
-            ]
+    "pipeline": {
+      "name": "electric-bicycle",
+      "describe": "示例：电瓶车全流程(自动化标注-微调-部署)",
+      "project": "public",
+      "parameter": {},
+      "dag_json": {
+        "download-model": {},
+        "labelstudio-train": {
+          "upstream": [
+            "download-model"
+          ]
         },
-        "tasks": [
-            {
-                "job_templete": "自定义镜像",
-                "name": "labelstudio-train",
-                "label": "标注结果转为训练数据",
-                "volume_mount": "kubeflow-user-workspace(pvc):/mnt/,/data/k8s/kubeflow/labelstudio(hostpath):/labelstudio/",
-                "resource_memory": "2G",
-                "resource_cpu": "2",
-                "resource_gpu": "0",
-                "args": {
-                    "images": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
-                    "workdir": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle",
-                    "command": "python yolo-data-process.py"
-                }
+        "yolov8-object-recognition": {
+          "upstream": [
+            "labelstudio-train"
+          ]
+        },
+        "deploy-yolov8-web-service": {
+          "upstream": [
+            "yolov8-object-recognition"
+          ]
+        }
+      },
+      "global_env": "YYYYMMDD={{datetime.datetime.now().strftime('%Y-%m-%d')}}",
+      "expand": [
+        {
+          "id": "labelstudio-train",
+          "type": "dataSet",
+          "position": {
+            "x": 400,
+            "y": 247
+          },
+          "data": {
+            "info": {
+              "describe": "使用用户自定义镜像作为运行镜像"
             },
-            {
-                "job_templete": "yolov8",
-                "name": "yolov8-object-recognition",
-                "label": "目标识别训练",
-                "volume_mount": "kubeflow-user-workspace(pvc):/mnt/",
-                "resource_memory": "5G",
-                "resource_cpu": "5",
-                "resource_gpu": "1",
-                "args": {
-                    "--train": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/dataset/train.txt",
-                    "--val": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/val1.txt",
-                    "--classes": "Electric-bicycle",
-                    "--batch_size": "1",
-                    "--epoch": "1",
-                    "--weights": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt",
-                    "--save_model_path": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt"
-                }
+            "name": "labelstudio-train",
+            "label": "标注结果转为训练数据"
+          }
+        },
+        {
+          "id": "yolov8-object-recognition",
+          "type": "dataSet",
+          "position": {
+            "x": 400,
+            "y": 363
+          },
+          "data": {
+            "info": {
+              "describe": "yolo目标识别"
             },
-            {
-                "job_templete": "deploy-service",
-                "name": "deploy-yolov8-web-service",
-                "label": "部署模型web服务",
-                "volume_mount": "kubeflow-user-workspace(pvc):/mnt/",
-                "resource_memory": "2G",
-                "resource_cpu": "2",
-                "resource_gpu": "0",
-                "args": {
-                    "--project_name": "public",
-                    "--label": "目标识别推理服务",
-                    "--model_name": "electric-bicycle",
-                    "--model_version": "v20240701",
-                    "--model_path": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt",
-                    "--service_type": "serving",
-                    "--images": "ccr.ccs.tencentyun.com/cube-studio/yolov8:2024.07",
-                    "--working_dir": "/yolov8",
-                    "--command": "python server.py",
-                    "--env": "MODELPATH=/mnt/admin/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt\nYOLO_SAVE_DIR=/mnt/admin/pipeline/example/yolo/inference/\nYOLO_EXAMPLE=https://cube-studio.oss-cn-hangzhou.aliyuncs.com/labelstudio/vision/electric-bicycle/2020_2582.jpg",
-                    "--host": "",
-                    "--ports": "8080",
-                    "--replicas": "1",
-                    "--resource_memory": "5G",
-                    "--resource_cpu": "5",
-                    "--resource_gpu": "1",
-                    "--volume_mount": "kubeflow-user-workspace(pvc):/mnt,/data/k8s/kubeflow/labelstudio(hostpath):/labelstudio/",
-                    "--inference_config": "",
-                    "--metrics": "",
-                    "--health": ""
-                }
+            "name": "yolov8-object-recognition",
+            "label": "目标识别训练"
+          }
+        },
+        {
+          "id": "deploy-yolov8-web-service",
+          "type": "dataSet",
+          "position": {
+            "x": 400,
+            "y": 463
+          },
+          "data": {
+            "info": {
+              "describe": "模型部署推理服务"
             },
-            {
-                "job_templete": "自定义镜像",
-                "name": "download-model",
-                "label": "下载校验数据和预训练模型",
-                "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
-                "resource_memory": "2G",
-                "resource_cpu": "2",
-                "resource_gpu": "0",
-                "args": {
-                    "images": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
-                    "workdir": "/mnt/{{creator}}/pipeline/example/yolo/",
-                    "command": "rm -rf electric-bicycle.zip && wget https://cube-studio.oss-cn-hangzhou.aliyuncs.com/pipeline/electric-bicycle/electric-bicycle.zip --no-check-certificate && unzip -n electric-bicycle.zip && cd electric-bicycle && sh reset.sh"
-                }
-            }
-        ]
-    }
+            "name": "deploy-yolov8-web-service",
+            "label": "部署模型web服务"
+          }
+        },
+        {
+          "id": "download-model",
+          "type": "dataSet",
+          "position": {
+            "x": 400,
+            "y": 127
+          },
+          "data": {
+            "info": {
+              "describe": "使用用户自定义镜像作为运行镜像"
+            },
+            "name": "download-model",
+            "label": "下载校验数据和预训练模型"
+          }
+        },
+        {
+          "source": "download-model",
+          "arrowHeadType": "arrow",
+          "target": "labelstudio-train",
+          "id": "logic__edge-download-modelnull-labelstudio-trainnull"
+        },
+        {
+          "source": "labelstudio-train",
+          "arrowHeadType": "arrow",
+          "target": "yolov8-object-recognition",
+          "id": "logic__edge-labelstudio-trainnull-yolov8-object-recognitionnull"
+        },
+        {
+          "source": "yolov8-object-recognition",
+          "arrowHeadType": "arrow",
+          "target": "deploy-yolov8-web-service",
+          "id": "logic__edge-yolov8-object-recognitionnull-deploy-yolov8-web-servicenull"
+        }
+      ]
+    },
+    "tasks": [
+      {
+        "job_templete": "自定义镜像",
+        "name": "labelstudio-train",
+        "label": "标注结果转为训练数据",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt/,/data/k8s/kubeflow/labelstudio(hostpath):/labelstudio/",
+        "resource_memory": "2G",
+        "resource_cpu": "2",
+        "resource_gpu": "0",
+        "args": {
+          "images": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
+          "workdir": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle",
+          "command": "python yolo-data-process.py"
+        }
+      },
+      {
+        "job_templete": "yolov8",
+        "name": "yolov8-object-recognition",
+        "label": "目标识别训练",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt/",
+        "resource_memory": "5G",
+        "resource_cpu": "5",
+        "resource_gpu": "1",
+        "args": {
+          "--train": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/dataset/train.txt",
+          "--val": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/val1.txt",
+          "--classes": "Electric-bicycle",
+          "--batch_size": "1",
+          "--epoch": "1",
+          "--weights": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt",
+          "--save_model_path": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt"
+        }
+      },
+      {
+        "job_templete": "deploy-service",
+        "name": "deploy-yolov8-web-service",
+        "label": "部署模型web服务",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt/",
+        "resource_memory": "2G",
+        "resource_cpu": "2",
+        "resource_gpu": "0",
+        "args": {
+          "--project_name": "public",
+          "--label": "目标识别推理服务",
+          "--model_name": "electric-bicycle",
+          "--model_version": "v20240701",
+          "--model_path": "/mnt/{{creator}}/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt",
+          "--service_type": "serving",
+          "--images": "ccr.ccs.tencentyun.com/cube-studio/yolov8:2024.07",
+          "--working_dir": "/yolov8",
+          "--command": "python server.py",
+          "--env": "MODELPATH=/mnt/admin/pipeline/example/yolo/electric-bicycle/electric-bicycle-new.pt\nYOLO_SAVE_DIR=/mnt/admin/pipeline/example/yolo/inference/\nYOLO_EXAMPLE=https://cube-studio.oss-cn-hangzhou.aliyuncs.com/labelstudio/vision/electric-bicycle/2020_2582.jpg",
+          "--host": "",
+          "--ports": "8080",
+          "--replicas": "1",
+          "--resource_memory": "5G",
+          "--resource_cpu": "5",
+          "--resource_gpu": "1",
+          "--volume_mount": "kubeflow-user-workspace(pvc):/mnt,/data/k8s/kubeflow/labelstudio(hostpath):/labelstudio/",
+          "--inference_config": "",
+          "--metrics": "",
+          "--health": ""
+        }
+      },
+      {
+        "job_templete": "自定义镜像",
+        "name": "download-model",
+        "label": "下载校验数据和预训练模型",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "2G",
+        "resource_cpu": "2",
+        "resource_gpu": "0",
+        "args": {
+          "images": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9",
+          "workdir": "/mnt/{{creator}}/pipeline/example/yolo/",
+          "command": "rm -rf electric-bicycle.zip && wget https://cube-studio.oss-cn-hangzhou.aliyuncs.com/pipeline/electric-bicycle/electric-bicycle.zip --no-check-certificate && unzip -n electric-bicycle.zip && cd electric-bicycle && sh reset.sh"
+        }
+      }
+    ]
+  },
+  "qwen2-example": {
+    "pipeline": {
+      "name": "qwen2-example",
+      "describe": "大模型示例：qwen2 一键 vllm 部署（模型下载→推理服务）",
+      "project": "public",
+      "parameter": {
+        "demo": "true",
+        "img": "/static/assets/images/pipeline/chatglm3.png"
+      },
+      "dag_json": {
+        "download-model": {},
+        "deploy-service": {
+          "upstream": [
+            "download-model"
+          ]
+        }
+      }
+    },
+    "tasks": [
+      {
+        "job_templete": "model-download",
+        "name": "download-model",
+        "label": "下载qwen2模型",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "8G",
+        "resource_cpu": "4",
+        "resource_gpu": "0",
+        "args": {
+          "--from": "huggingface",
+          "--model_name": "Qwen/Qwen2-7B",
+          "--sub_model_name": "",
+          "--model_version": "v1.0.1",
+          "--model_status": "online",
+          "--save_path": "/mnt/{{creator}}/pipeline/example/qwen2/model/"
+        }
+      },
+      {
+        "job_templete": "deploy-service",
+        "name": "deploy-service",
+        "label": "部署qwen2 vllm服务",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "2G",
+        "resource_cpu": "2",
+        "resource_gpu": "0",
+        "args": {
+          "--project_name": "public",
+          "--label": "qwen2推理部署",
+          "--model_name": "qwen2-7b",
+          "--model_version": "v2025.03.01.1",
+          "--model_path": "/mnt/{{creator}}/pipeline/example/qwen2/model/",
+          "--service_type": "vllm",
+          "--images": "vllm/vllm-openai:v0.8.5.post1",
+          "--working_dir": "",
+          "--command": "python3 -m vllm.entrypoints.openai.api_server --trust-remote-code --max-model-len 8192 --model $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --dtype float16 --tensor-parallel-size $RESOURCE_GPU --served-model-name $KUBEFLOW_MODEL_NAME",
+          "--env": "HF_ENDPOINT=https://hf-mirror.com",
+          "--host": "/v1/models/",
+          "--ports": "8000",
+          "--replicas": "1",
+          "--resource_memory": "20G",
+          "--resource_cpu": "10",
+          "--resource_gpu": "1",
+          "--volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+          "--inference_config": "",
+          "--metrics": "",
+          "--health": "8000:/v1/models/"
+        }
+      }
+    ]
+  },
+  "chatglm4-example": {
+    "pipeline": {
+      "name": "chatglm4-example",
+      "describe": "大模型示例：chatglm4 一键 vllm 部署（模型下载→推理服务）",
+      "project": "public",
+      "parameter": {
+        "demo": "true",
+        "img": "/static/assets/images/pipeline/chatglm.png"
+      },
+      "dag_json": {
+        "download-model": {},
+        "deploy-service": {
+          "upstream": [
+            "download-model"
+          ]
+        }
+      }
+    },
+    "tasks": [
+      {
+        "job_templete": "model-download",
+        "name": "download-model",
+        "label": "下载chatglm4模型",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "8G",
+        "resource_cpu": "4",
+        "resource_gpu": "0",
+        "args": {
+          "--from": "huggingface",
+          "--model_name": "THUDM/glm-4-9b-chat",
+          "--sub_model_name": "",
+          "--model_version": "v1.0.1",
+          "--model_status": "online",
+          "--save_path": "/mnt/{{creator}}/pipeline/example/chatglm4/model/"
+        }
+      },
+      {
+        "job_templete": "deploy-service",
+        "name": "deploy-service",
+        "label": "部署chatglm4 vllm服务",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "2G",
+        "resource_cpu": "2",
+        "resource_gpu": "0",
+        "args": {
+          "--project_name": "public",
+          "--label": "chatglm4推理部署",
+          "--model_name": "chatglm4-9b",
+          "--model_version": "v2025.03.01.1",
+          "--model_path": "/mnt/{{creator}}/pipeline/example/chatglm4/model/",
+          "--service_type": "vllm",
+          "--images": "vllm/vllm-openai:v0.8.5.post1",
+          "--working_dir": "",
+          "--command": "python3 -m vllm.entrypoints.openai.api_server --trust-remote-code --max-model-len 8192 --model $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --dtype float16 --tensor-parallel-size $RESOURCE_GPU --served-model-name $KUBEFLOW_MODEL_NAME",
+          "--env": "HF_ENDPOINT=https://hf-mirror.com",
+          "--host": "/v1/models/",
+          "--ports": "8000",
+          "--replicas": "1",
+          "--resource_memory": "20G",
+          "--resource_cpu": "10",
+          "--resource_gpu": "1",
+          "--volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+          "--inference_config": "",
+          "--metrics": "",
+          "--health": "8000:/v1/models/"
+        }
+      }
+    ]
+  },
+  "deepseek-example": {
+    "pipeline": {
+      "name": "deepseek-example",
+      "describe": "大模型示例：deepseek 一键 vllm 部署（模型下载→推理服务）",
+      "project": "public",
+      "parameter": {
+        "demo": "true",
+        "img": "/static/assets/images/pipeline/deepseek.jpg"
+      },
+      "dag_json": {
+        "download-model": {},
+        "deploy-service": {
+          "upstream": [
+            "download-model"
+          ]
+        }
+      }
+    },
+    "tasks": [
+      {
+        "job_templete": "model-download",
+        "name": "download-model",
+        "label": "下载deepseek模型",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "8G",
+        "resource_cpu": "4",
+        "resource_gpu": "0",
+        "args": {
+          "--from": "huggingface",
+          "--model_name": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+          "--sub_model_name": "",
+          "--model_version": "v1.0.1",
+          "--model_status": "online",
+          "--save_path": "/mnt/{{creator}}/pipeline/example/deepseek/model/"
+        }
+      },
+      {
+        "job_templete": "deploy-service",
+        "name": "deploy-service",
+        "label": "部署deepseek vllm服务",
+        "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+        "resource_memory": "2G",
+        "resource_cpu": "2",
+        "resource_gpu": "0",
+        "args": {
+          "--project_name": "public",
+          "--label": "deepseek推理部署",
+          "--model_name": "deepseek-7b",
+          "--model_version": "v2025.03.01.1",
+          "--model_path": "/mnt/{{creator}}/pipeline/example/deepseek/model/",
+          "--service_type": "vllm",
+          "--images": "vllm/vllm-openai:v0.8.5.post1",
+          "--working_dir": "",
+          "--command": "python3 -m vllm.entrypoints.openai.api_server --trust-remote-code --max-model-len 8192 --model $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --dtype float16 --tensor-parallel-size $RESOURCE_GPU --served-model-name $KUBEFLOW_MODEL_NAME",
+          "--env": "HF_ENDPOINT=https://hf-mirror.com",
+          "--host": "/v1/models/",
+          "--ports": "8000",
+          "--replicas": "1",
+          "--resource_memory": "20G",
+          "--resource_cpu": "10",
+          "--resource_gpu": "1",
+          "--volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+          "--inference_config": "",
+          "--metrics": "",
+          "--health": "8000:/v1/models/"
+        }
+      }
+    ]
+  }
 }
