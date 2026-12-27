@@ -85,6 +85,11 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
             else:
                 url = "/notebook/" + self.namespace + "/" + self.name + "/lab?#" + self.mount
                 # url = '/notebook/jupyter/%s/lab/tree/mnt/%s'%(self.name,self.created_by.username)
+
+        # G4-1：jupyter 类型访问入口自动附带 token（平台内免二次登录；k8s 内直连端口则须 token）
+        from myapp.utils import notebook_security as ns
+        if self.ide_type in ns.JUPYTER_IDE_TYPES and self.jupyter_token:
+            url = ns.append_token_param(url, self.jupyter_token)
         return Markup(f'<a target=_blank href="{host}{url}">{self.name}</a>')
 
     @property
@@ -164,6 +169,12 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
         end = end.strftime('%Y-%m-%d')
         return Markup(f'<a href="/notebook_modelview/api/renew/{self.id}">{__("截至")} {end}</a>')
 
+
+    @property
+    def jupyter_token(self):
+        # G4-1：jupyter 访问 token（expand 存储，缺失=存量 notebook 未注入）
+        expand = json.loads(self.expand) if self.expand else {}
+        return expand.get('jupyter_token', '')
 
     def get_node_selector(self):
         return self.get_default_node_selector(self.project.node_selector,self.resource_gpu,'notebook')

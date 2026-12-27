@@ -14,6 +14,7 @@ from myapp.models.model_job import Repository
 from flask_appbuilder.actions import action
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
+from myapp.utils import notebook_security as notebook_security
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from wtforms.validators import DataRequired, Length, Regexp
@@ -376,6 +377,8 @@ class Notebook_ModelView_Base():
             notebook.created_on=datetime.datetime.now()
             db.session.add(notebook)
 
+        # G4-1：保证 jupyter token 已生成并写入 expand
+        notebook_security.ensure_jupyter_token(notebook)
         db.session.commit()
 
         notebook_id = notebook.id
@@ -502,13 +505,9 @@ class Notebook_ModelView_Base():
 
             pre_command = '(nohup sh /init.sh > /notebook_init.log 2>&1 &) ; (nohup sh /mnt/%s/init.sh > /init.log 2>&1 &) ; ' % username
             working_dir = '/mnt/%s' % username
-            command = ["sh", "-c", "%s jupyter lab --notebook-dir=%s --ip=0.0.0.0 "
-                                   "--no-browser --allow-root --port=%s "
-                                   "--NotebookApp.token='' --ServerApp.disable_check_xsrf=True "
-                                   "--NotebookApp.allow_origin='*' "
-                                   "--NotebookApp.base_url=%s" % (pre_command, "/mnt/"+username, port, rewrite_url)]
+            command = notebook_security.jupyter_lab_command(pre_command, "/mnt/"+username, port, rewrite_url)
             env = {
-                "NO_AUTH": "true",
+                "JUPYTER_TOKEN": notebook_security.ensure_jupyter_token(notebook),
             }
             pod, pod_spec = k8s_client.make_pod(
                 namespace=namespace,
@@ -554,14 +553,16 @@ class Notebook_ModelView_Base():
                     if file_path:
                         if file_path.lstrip('/'):
                             file_path=f'/notebook/jupyter/{name}/lab/tree/'+file_path.strip('/')
+                            file_path = notebook_security.append_token_param(file_path, notebook.jupyter_token)
                             time.sleep(2)
                             return redirect(file_path)
                         else:
                             file_path = f'/notebook/jupyter/{name}/lab?#/mnt/{g.user.username}'
+                            file_path = notebook_security.append_token_param(file_path, notebook.jupyter_token)
                             time.sleep(2)
                             return redirect(file_path)
 
-                    return redirect('%s%s'%(request.host_url.strip('/'),rewrite_url))
+                    return redirect('%s%s'%(request.host_url.strip('/'), notebook_security.append_token_param(rewrite_url, notebook.jupyter_token)))
             left_retry=left_retry-1
             time.sleep(2)
         res = make_response(__("notebook未就绪，刷新此页面。<br> notebook状态：<br><br>")+Markup(status))
@@ -615,7 +616,6 @@ class Notebook_ModelView_Base():
         meet_ports = core.get_not_black_port(int(eval(port_str)))
 
         env = {
-            "NO_AUTH": "true",
             "DISPLAY": ":10.0",   # 屏幕投屏时使用
             "USERNAME": notebook.created_by.username,
             "NODE_OPTIONS": "--max-old-space-size=%s" % str(int(notebook.resource_memory.replace("G", '')) * 1024),
@@ -624,6 +624,9 @@ class Notebook_ModelView_Base():
             "PORT2": str(meet_ports[3]),
             "NOTEBOOK_NAME":notebook.name
         }
+        # G4-1：移除 NO_AUTH，jupyter 由 token 保护；token 缺失（存量 notebook）时补生成
+        if notebook.ide_type in notebook_security.JUPYTER_IDE_TYPES:
+            env["JUPYTER_TOKEN"] = notebook_security.ensure_jupyter_token(notebook)
 
         rewrite_url = '/'
 
@@ -631,11 +634,7 @@ class Notebook_ModelView_Base():
         if notebook.ide_type == 'jupyter' or notebook.ide_type == 'bigdata' or notebook.ide_type == 'machinelearning' or notebook.ide_type == 'deeplearning':
             rewrite_url = '/notebook/jupyter/%s/' % notebook.name
             workingDir = '/mnt/%s' % notebook.created_by.username
-            command = ["sh", "-c", "%s jupyter lab --notebook-dir=%s --ip=0.0.0.0 "
-                                   "--no-browser --allow-root --port=%s "
-                                   "--NotebookApp.token='' --ServerApp.disable_check_xsrf=True "
-                                   "--NotebookApp.allow_origin='*' "
-                                   "--NotebookApp.base_url=%s" % (pre_command, notebook.mount, port, rewrite_url)]
+            command = notebook_security.jupyter_lab_command(pre_command, notebook.mount, port, rewrite_url)
 
 
 
