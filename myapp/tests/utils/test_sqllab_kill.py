@@ -33,11 +33,11 @@ def load_module():
     return module
 
 
-def create_query(status='INIT', expand='{}', engine='mysql', err_msg=None):
+def create_query(status='INIT', expand='{}', engine='mysql', err_msg=None, qsql='select 1 as a limit 1'):
     q = Sqllab_Query(
         submit_time=datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         engine_arg1=engine, engine_arg2=os.environ.get('MYSQL_SERVICE', ''),
-        qsql='select 1 as a limit 1', username='admin', status=status, expand=expand,
+        qsql=qsql, username='admin', status=status, expand=expand,
         err_msg=err_msg)
     db.session.add(q)
     db.session.commit()
@@ -250,6 +250,71 @@ class HandleTaskGuardTest(unittest.TestCase):
         try:
             self.assertEqual(q.status, 'failure')  # 保持 stop 标记的终态与文案
             self.assertEqual(q.err_msg, '任务在排队中被用户终止')
+        finally:
+            self._cleanup(qid)
+
+    def test_uppercase_limit_accepted(self):
+        # BUG-001 回归：limit 校验为大小写不敏感词边界匹配，大写 LIMIT 放行
+        import pandas as pd
+        qid = create_query(qsql='SELECT 1 AS a LIMIT 10')
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident',
+                                   return_value=pd.DataFrame({'a': [1]})):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'success')
+            self.assertNotIn('limit', (q.err_msg or ''))
+        finally:
+            self._cleanup(qid)
+
+    def test_mixed_case_limit_accepted(self):
+        import pandas as pd
+        qid = create_query(qsql='Select 1 as a Limit 3')
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident',
+                                   return_value=pd.DataFrame({'a': [1]})):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'success')
+        finally:
+            self._cleanup(qid)
+
+    def test_word_boundary_limit_only_matches_clause(self):
+        # limit_table 是表名不是 limit 子句：不得因此放行无 limit 的查询
+        import pandas as pd
+        qid = create_query(qsql='SELECT * FROM limit_table')
+        executed = []
+
+        def fake_run(engine_label, engine_uri, sql, on_ident=None):
+            executed.append(sql)
+            return pd.DataFrame({'a': [1]})
+
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident', side_effect=fake_run):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(executed, [])
+            self.assertEqual(q.status, 'failure')
+            self.assertIn('查询sql必须包含limit', q.err_msg)
+        finally:
+            self._cleanup(qid)
+
+    def test_missing_limit_rejected(self):
+        qid = create_query(qsql='SELECT 1 AS a')
+
+        def boom(*a, **k):
+            raise AssertionError('无 limit 的查询不应被执行')
+
+        with app.test_request_context():
+            with mock.patch.object(base_impl, 'run_query_with_ident', side_effect=boom):
+                base_impl.handle_task(qid, username='admin')
+        q = refresh_query(qid)
+        try:
+            self.assertEqual(q.status, 'failure')
+            self.assertIn('查询sql必须包含limit', q.err_msg)
         finally:
             self._cleanup(qid)
 
