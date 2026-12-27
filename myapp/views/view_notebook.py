@@ -129,8 +129,8 @@ class Notebook_ModelView_Base():
 
         self.add_form_extra_fields['node_selector'] = StringField(
             _('机器选择'),
-            default='cpu=true;notebook=true',
-            description= _("部署task所在的机器"),
+            default='',
+            description= _("部署机器的标签选择，与项目组机器约束取交集（两者都须满足）；默认空=平台决定（cpu/gpu自动匹配）"),
             widget=BS3TextFieldWidget()
         )
         self.add_form_extra_fields['image_pull_policy'] = SelectField(
@@ -182,7 +182,7 @@ class Notebook_ModelView_Base():
             validators=[Regexp('^[0-9]*$')]
         )
 
-        columns = ['name', 'describe', 'images', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma']
+        columns = ['name', 'describe', 'images', 'node_selector', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma']
 
         self.add_columns = ['project'] + columns  # 添加的时候没有挂载配置，使用项目中的挂载配置
 

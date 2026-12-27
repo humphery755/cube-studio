@@ -308,6 +308,12 @@ class Project_ModelView_org_Api(Project_ModelView_Base, MyappModelRestApi):
                 choices=[[x, x] for x in ['public']],
                 description = _('使用该项目组的所有任务部署到的目的资源组，通过机器label org=xx决定；多个用逗号分隔（如 public,gpu，调度拼 org in (...)）'),
                 validators=[DataRequired()]
+            ),
+            "node_selector": StringField(
+                label = _('机器选择'),
+                default='',
+                description = _('使用该项目组的所有任务/notebook默认部署的机器标签（多选，分号分隔，如 notebook=true;region=bj），数据源见「机器管理」页节点 label（/node/api/list）；填写即附加约束，与任务自身机器选择取交集'),
+                widget=BS3TextFieldWidget()
             )
         }
     }

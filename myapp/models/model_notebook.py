@@ -177,7 +177,11 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
         return expand.get('jupyter_token', '')
 
     def get_node_selector(self):
-        return self.get_default_node_selector(self.project.node_selector,self.resource_gpu,'notebook')
+        # G4-3：用户填写的机器选择与项目组约束取交集（两者都须满足）；用户未填=平台决定（仅项目组约束）
+        user_sel = self.node_selector or ''
+        project_sel = self.project.node_selector if self.project else ''
+        merged = ';'.join(x for x in (user_sel, project_sel) if x)
+        return self.get_default_node_selector(merged, self.resource_gpu, 'notebook')
 
 
     # 清空激活
