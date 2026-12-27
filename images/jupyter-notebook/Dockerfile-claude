@@ -1,0 +1,18 @@
+# G4-6 Claude Code 对接：可选 notebook 镜像档（jupyter-conda-claude）。
+# 在 conda 档 notebook 镜像之上安装 claude-code CLI（npm 使用国内镜像源），
+# 通过环境变量 ANTHROPIC_BASE_URL/ANTHROPIC_API_KEY 指向平台 vllm 推理服务或兼容网关即接入。
+# 接入示例见同目录 readme-claude.md。
+# 构建：docker build --network=host -t <REG>/cube-studio/notebook:jupyter-conda-claude -f Dockerfile-claude .
+ARG BASE_IMAGE=ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-ubuntu22.04-cpu-conda
+FROM ${BASE_IMAGE}
+
+# 安装 claude-code CLI：npm 源用国内镜像加速（内网按需替换为自建 registry）
+RUN npm config set registry https://registry.npmmirror.com \
+    && npm install -g @anthropic-ai/claude-code \
+    && npm config delete registry \
+    && rm -rf /root/.npm /tmp/* /var/tmp/*
+
+# 可选内置默认网关（接入示例，实际以 notebook 环境变量透传为准）：
+# ANTHROPIC_BASE_URL 指向平台 vllm 服务 OpenAI-Anthropic 兼容端点；ANTHROPIC_AUTH_TOKEN 按网关要求
+ENV ANTHROPIC_BASE_URL="http://<model-service>.service:8000/v1/" \
+    ANTHROPIC_AUTH_TOKEN=""

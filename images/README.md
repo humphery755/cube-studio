@@ -148,3 +148,18 @@ python3.7
 python3.6
  - ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda9.0-cudnn7-python3.6
 
+# 国产算力（G4-8）
+
+## 昇腾 NPU
+
+平台侧资源下发链路已支持：任务/notebook 的 gpu 字段填「厂商,卡型」组合（如 `2(ascend,910B)`），
+经 `config.py` 的 `GPU_RESOURCE_MAP` 映射为 k8s 扩展资源名（`ascend: huawei.com/Ascend910`）下发，
+launcher 消费端在库。镜像与设备插件依赖 NPU 集群环境（**环境受限档**：无 NPU 集群不可验，
+映射与配置面先行；昇腾基础镜像按昇腾官方 CANN 镜像构建后接入 NOTEBOOK_IMAGES/任务镜像即可）。
+
+## 海光 DCU / 沐曦 MXU
+
+**记占位**（零实现零环境，同 D3 口径记档）：资源名映射可在 `GPU_RESOURCE_MAP` 按同口径追加
+（如 `dcu: hygon.com/dcu`），但无对应集群环境与镜像验证，不提供默认映射行；需求出现时按
+G2-4 同链路扩展，不重复立项。
+
