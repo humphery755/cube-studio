@@ -29,13 +29,17 @@ def db_commit_helper(dbsession):
 # 新引擎在此添加
 from myapp.utils.sqllab.base_impl import Base_Impl
 
+# dm/gauss 为国产库引擎（环境受限档，无真实测试库）：dm 需按需安装 dmPython+sqlalchemy-dm，
+# gauss 复用 postgresql 方言（psycopg2 驱动已在依赖里）
 engine_impls = {
     'mysql': Base_Impl(),
     'presto': Base_Impl(),
     'clickhouse': Base_Impl(),
     'postgres': Base_Impl(),
     "impala": Base_Impl(),
-    "hive": Base_Impl()
+    "hive": Base_Impl(),
+    'dm': Base_Impl(),
+    'gauss': Base_Impl(),
 }
 # 引擎清单只增不减：无驱动的引擎补驱动做成真执行（impala 走 impyla 方言），而不是从 UI 摘除
 db_uri_demo = {
@@ -46,6 +50,10 @@ db_uri_demo = {
     # "hive":['hive://username:passwd@host:10000/default?auth=LDAP'],
     "hive":['hive://$host:10000/default?auth=NOSASL'],
     "impala": ['impala://$host:21050/$database'],
+    # 达梦官方协议：dm+dmPython://$username:$password@$host:5236/$schema
+    'dm': ['dm+dmPython://$username:$password@$host:5236/$schema'],
+    # gauss 高斯复用 postgresql 方言
+    'gauss': ['postgresql+psycopg2://$username:$password@$host:5432/$database'],
 }
 
 # @pysnooper.snoop()

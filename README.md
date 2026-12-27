@@ -449,6 +449,8 @@ parser.add_argument('--batch_size', type=int)
 
 - **平台元数据库**：支持达梦 DM8、人大金仓 KingBase、OceanBase 等国产数据库，替代 MySQL 作为平台底座。
 - **SQLLab 数据查询**：内置对达梦、GaussDB 高斯等国产数据库的交互式查询与在线分析建模，与 MySQL、PostgreSQL、ClickHouse、Hive 等统一体验。
+- **达梦（D3，环境受限档）**：SQLLab 已注册达梦引擎，连接串协议 `dm+dmPython://$username:$password@$host:5236/$schema`；需按需安装 `dmPython` + `sqlalchemy-dm` 驱动（见 `install/docker/requirements.txt` 注释）后引擎才可真实命中，驱动未装时查询在 create_engine 处报缺方言错误。
+- **GaussDB 高斯**：复用 PostgreSQL 方言与驱动（`postgresql+psycopg2://...`），即装即用。
 
 ### 国产 CPU 与 ARM 架构
 

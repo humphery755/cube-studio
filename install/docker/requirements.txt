@@ -25,6 +25,10 @@ gunicorn==21.2.0            # Python WSGI HTTP服务器
 humanize==4.8.0             # 使数字更具可读性的库
 emoji==2.8.0                # 表情字符处理
 psycopg2-binary==2.9.8      # postgresql数据库
+# 达梦引擎（D3，环境受限档）：连达梦 DM 库才需要，按需安装；dmPython 为达梦官方驱动，
+# sqlalchemy-dm 提供 SQLAlchemy 方言，均不在默认依赖里（无 DM 环境，装了也不参与平台元数据库）
+# dmPython==2.5.9           # 达梦数据库官方驱动（按需安装）
+# sqlalchemy-dm==2.3.0      # 达梦 SQLAlchemy 方言（按需安装）
 wechatpy==1.8.18            # 是一个用于处理微信公众号API的库
 pycryptodome==3.19.0        # wechat需要的基础库
 xlrd==2.0.1                 # 是一个用于读取Excel文件的库

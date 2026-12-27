@@ -7,6 +7,9 @@ import pandas as pd
 from sqlalchemy import create_engine, text
 
 # 引擎标签 → SQLAlchemy 方言名。只注册平台有驱动的引擎；未在此表的引擎一律拒绝执行。
+# dm 需达梦官方驱动 dmPython + sqlalchemy-dm（按需安装，见 install/docker/requirements.txt 注释）；
+# gauss 复用 postgresql 方言（GaussDB 兼容 PG 协议）。两引擎暂无真实测试库（环境受限档），
+# 远程终止走「暂不支持」降级文案，待有环境再补 kill 语义。
 SUPPORTED_ENGINES = {
     'mysql': 'mysql',
     'postgres': 'postgresql',
@@ -14,6 +17,8 @@ SUPPORTED_ENGINES = {
     'hive': 'hive',
     'presto': 'presto',
     'impala': 'impala',
+    'dm': 'dm',
+    'gauss': 'postgresql',
 }
 
 
