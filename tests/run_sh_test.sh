@@ -618,5 +618,72 @@ for pair in "frontend:2" "vision:1" "visionPlus:1"; do
   fi
 done
 
+# --- po→mo 编译（G5-3）---
+# pybabel 缺失/空 po/无 po 变更时跳过不失败；po 变更时执行 compile；compile 失败时报错。
+mkdir -p "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES"
+
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/tr-repo"
+  VENV_DIR="$TMP_ROOT/no-pybabel-venv"
+  compile_translations
+'
+expect_code "pybabel 缺失时跳过 po→mo 编译不失败" 0 "跳过 po→mo 编译"
+
+: > "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES/messages.po"   # 空 po 骨架
+mkdir -p "$TMP_ROOT/tr-venv/bin"
+: > "$TMP_ROOT/pybabel-calls"
+cat > "$TMP_ROOT/tr-venv/bin/pybabel" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$TMP_ROOT/pybabel-calls"
+exit 0
+EOF
+chmod +x "$TMP_ROOT/tr-venv/bin/pybabel"
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/tr-repo"
+  VENV_DIR="$TMP_ROOT/tr-venv"
+  compile_translations
+'
+expect_code "空 po 骨架时跳过 po→mo 编译" 0 "跳过 po→mo 编译"
+expect_file_equals "空 po 骨架时不调用 pybabel" "$TMP_ROOT/pybabel-calls" ""
+
+# 有实际翻译内容的 po，且 .mo 比 .po 新 → 跳过
+printf 'msgid "x"\nmsgstr "y"\n' > "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES/messages.po"
+touch "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES/messages.mo"
+sleep 1
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/tr-repo"
+  VENV_DIR="$TMP_ROOT/tr-venv"
+  compile_translations
+'
+expect_code "po 无变更时跳过 po→mo 编译" 0 "无变更"
+expect_file_equals "po 无变更时不调用 pybabel" "$TMP_ROOT/pybabel-calls" ""
+
+# po 比 mo 新时触发编译
+printf 'msgid "x"\nmsgstr "y\n"z"\n' > "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES/messages.po"   # 改写使其比 mo 新
+sleep 1
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/tr-repo"
+  VENV_DIR="$TMP_ROOT/tr-venv"
+  compile_translations
+'
+expect_code "po 变更时执行 po→mo 编译" 0 "编译翻译"
+expect_file_equals "po 变更时调用 pybabel compile -d myapp/translations" "$TMP_ROOT/pybabel-calls" "compile -d myapp/translations"
+
+# pybabel compile 失败时报错退出，不静默当成功
+: > "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES/messages.po"
+printf 'msgid "x"\nmsgstr "y"\n' > "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES/messages.po"
+sleep 1
+cat > "$TMP_ROOT/tr-venv/bin/pybabel" <<'EOF'
+#!/bin/sh
+exit 3
+EOF
+chmod +x "$TMP_ROOT/tr-venv/bin/pybabel"
+run_snippet '
+  ROOT_DIR="$TMP_ROOT/tr-repo"
+  VENV_DIR="$TMP_ROOT/tr-venv"
+  compile_translations
+'
+expect_code "pybabel compile 失败时报错" 1 "pybabel compile 失败"
+
 printf '%d passed, %d failed, %d skipped\n' "$PASS" "$FAIL" "$SKIP"
 [ "$FAIL" -eq 0 ]

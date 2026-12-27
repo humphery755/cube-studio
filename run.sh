@@ -399,10 +399,33 @@ prepare_host_paths() {
   sudo chown -R "$USER" "$HOST_DATA_DIR/pipeline/workspace" "$HOST_DATA_DIR/dataset" "$HOST_DATA_DIR/global"
 }
 
+# G5-3: 后端翻译 po→mo 编译（Flask-Babel 运行时只认 .mo）。
+# 幂等：任一非空 .po 比其 .mo 新、或 .mo 缺失才编译；空 po（无翻译内容）、无 pybabel、
+# 或 po 无变更时跳过并 INFO 提示，不失败。
+compile_translations() {
+  local pybabel="$VENV_DIR/bin/pybabel" po mo changed=0
+  [ -x "$pybabel" ] || { log "INFO: $pybabel 不存在，跳过 po→mo 编译（装 Flask-Babel 后才有 pybabel）"; return 0; }
+  for po in "$ROOT_DIR"/myapp/translations/*/LC_MESSAGES/*.po; do
+    [ -s "$po" ] || continue   # 空 po 骨架（无实际翻译内容）跳过，不触发重编
+    mo="${po%.po}.mo"
+    if [ ! -f "$mo" ] || [ "$po" -nt "$mo" ]; then
+      changed=1
+      break
+    fi
+  done
+  if [ "$changed" = 0 ]; then
+    log "INFO: 翻译 po 无变更（或为空骨架），跳过 po→mo 编译"
+    return 0
+  fi
+  log "编译翻译 po→mo"
+  (cd "$ROOT_DIR" && "$pybabel" compile -d myapp/translations) || die "pybabel compile 失败"
+}
+
 dev_install() {
   prepare_host_paths
   ensure_venv
   verify_venv_deps
+  compile_translations
   mkdir -p "$ROOT_DIR/install/docker/kubeconfig"
   [ -e "$ROOT_DIR/install/docker/kubeconfig/dev-kubeconfig" ] \
     || : > "$ROOT_DIR/install/docker/kubeconfig/dev-kubeconfig"
@@ -650,6 +673,9 @@ prod_build() {
   verify_frontend_output "$FRONTEND_OUT" "主前端"
   verify_frontend_output "$VISION_OUT" "vision"
   verify_frontend_output "$VISION_PLUS_OUT" "visionPlus"
+
+  # G5-3: 编译 po→mo 并随 COPY myapp 进后端镜像（.mo 被 .gitignore，只在构建期生成）
+  compile_translations
 
   log "构建后端镜像 $backend"
   docker build --network=host -f "$BACKEND_DOCKERFILE" -t "$backend" "$ROOT_DIR"
