@@ -1,4 +1,5 @@
 import copy
+import logging
 import math
 import traceback
 
@@ -17,9 +18,116 @@ from flask_babel import lazy_gettext as _
 import datetime, time, json
 import pysnooper
 from myapp.utils.py.py_k8s import K8s
+from myapp.utils.py.py_prometheus import Prometheus
 from myapp import security_manager,db
 
 conf = app.config
+logger = logging.getLogger(__name__)
+
+
+# G2-5 Pod 分布视图与资源分析：query_list 支持项目组/用户真实过滤；
+# used_gpu 经 py_prometheus 查 DCGM per-pod 指标回填（查询失败显式降级文案，不静默 0）
+_FILTER_COLS = ('project', 'resource_group', 'username')
+
+
+def _parse_query_filters():
+    """从请求参数解析 G2-5 过滤器（项目组/用户/资源组）。
+
+    baseFormApi.api_list 调用 query_list 时 filters 恒为 None，过滤器从
+    query string（如 ?project=team-a&username=user2）或 form_data.filters 取。
+    """
+    filters = {}
+    form_data = request.args.get('form_data', '{}') or '{}'
+    if form_data.strip():
+        try:
+            parsed = json.loads(form_data)
+        except ValueError:
+            parsed = {}
+        for item in parsed.get('filters', []) or []:
+            col = item.get('col', '')
+            value = item.get('value', '')
+            if col in _FILTER_COLS and value not in (None, ''):
+                filters[col] = str(value)
+    for col in _FILTER_COLS:
+        value = request.args.get(col, '')
+        if value:
+            filters[col] = value
+    return filters
+
+
+def _apply_filters(lst, filters):
+    """对 pod 行应用过滤：项目组/资源组命中即可，用户需精确匹配。"""
+    project = filters.get('project')
+    resource_group = filters.get('resource_group')
+    username = filters.get('username')
+    back = []
+    for pod in lst:
+        if project and pod.get('project') != project:
+            continue
+        if resource_group and pod.get('resource_group') != resource_group:
+            continue
+        if username and pod.get('username') != username:
+            continue
+        back.append(pod)
+    return back
+
+
+# 项目组×资源类型聚合：cpu/内存单元格是 `used/request` 串，取 request 段求和
+def aggregate_rows(lst):
+    grouped = {}
+    for pod in lst:
+        key = (pod.get('cluster', ''), pod.get('resource_group', 'unknown'))
+        if key not in grouped:
+            grouped[key] = {
+                "cluster": key[0],
+                "resource_group": key[1],
+                "pod_count": 0,
+                "cpu_req": 0.0,
+                "mem_req": 0.0,
+                "gpu_req": 0.0,
+            }
+        cell = grouped[key]
+        cell["pod_count"] += 1
+        cell["cpu_req"] += float(str(pod.get('cpu', '0/0')).split('/')[-1].split('(')[0] or '0')
+        cell["mem_req"] += float(str(pod.get('memory', '0/0')).split('/')[-1].split('(')[0] or '0')
+        cell["gpu_req"] += float(str(pod.get('gpu', '0')).split('(')[0] or '0')
+    rows = list(grouped.values())
+    for row in rows:
+        for k in ("cpu_req", "mem_req", "gpu_req"):
+            row[k] = round(row[k], 2)
+    return rows
+
+
+def backfill_used_gpu(rows):
+    """经 DCGM per-pod 指标（DCGM_FI_DEV_GPU_UTIL，Grafana pod-info 同源）回填 used_gpu。
+
+    rows 里的 pod_name 是原始 pod 名（非渲染单元格）；used_gpu 为百分比。
+    查询失败=监控不可用，显式降级文案；禁止静默标 0（规则 8/11）。
+    未申请 GPU 的 pod（request=0）无度量语义，used_gpu 置 '-'.
+    """
+    try:
+        prometheus = Prometheus(conf.get('PROMETHEUS', 'prometheus-k8s.monitoring:9090'))
+        metrics = prometheus.get_resource_metric() or {}
+    except Exception as e:
+        logger.error("used_gpu 回填失败（DCGM 查询异常: %s），used_gpu 置降级文案", type(e).__name__)
+        for pod in rows:
+            pod["used_gpu"] = _DEGRADED
+        return
+    for pod in rows:
+        request_gpu = float(str(pod.get('gpu', '0')).split('(')[0] or '0')
+        if request_gpu <= 0:
+            pod["used_gpu"] = '-'
+            continue
+        used = metrics.get(pod.get('pod_name', '')) or {}
+        gpu_ratio = used.get('gpu')
+        if gpu_ratio is not None:
+            # get_resource_metric 里 gpu 已是 0-1（util/100），换算成百分比
+            pod["used_gpu"] = str(round(gpu_ratio * 100, 1))
+        else:
+            pod["used_gpu"] = _DEGRADED
+
+
+_DEGRADED = '监控不可用'
 
 # 机器学习首页资源弹窗
 # @pysnooper.snoop()
@@ -257,15 +365,18 @@ def pod_resource():
                         "namespace":Markup('<a target="blank" href="%s">%s</a>' % (dashboard_url, namespace)),
                         "pod":Markup('<a target="blank" href="%s">%s</a>' % (task_grafana_url + pod_name, pod_name)),
                         "pod_info":f"{cluster_name}:{namespace}:{org}:{pod_name}",
+                        "pod_name":pod_name,
                         "label":pod['label'],
                         "username":pod['username'],
                         "node":Markup('<a target="blank" href="%s">%s</a>' % (node_grafana_url + pod.get("host_ip",""), pod.get("host_ip",""))),
                         "cpu":"%s/%s" % (math.ceil(round(float(pod.get('used_cpu', '0'))) / 1000), round(float(pod.get('request_cpu', '0'))) or round(float(pod.get('limit_cpu', '0')))),
                         "memory":"%s/%s" % (round(float(pod.get('used_memory', '0'))), round(float(pod.get('request_memory', '0'))) or round(float(pod.get('limit_memory', '0')))),
                         "gpu":"%s" % str(round(float(pod.get('request_gpu', '0')),2)),
+                        "used_gpu": '0',
                         "start_time":pod['start_time']
                     }
                     all_pod_resource.append(pod_resource)
+    backfill_used_gpu(all_pod_resource)
     return all_pod_resource
 
 
@@ -299,6 +410,7 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
         "cpu": _("cpu"),
         "memory": _("内存"),
         "gpu": _("AI卡"),
+        "used_gpu": _("GPU使用率%"),
         "start_time":_("创建时间")
     }
     ops_link = [
@@ -316,19 +428,26 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
     page_size = 1000
     enable_echart = True
     base_permissions = ['can_list']
-    list_columns = ['cluster','project', 'resource_group', 'namespace', 'pod', 'username', 'node', 'cpu', 'memory', 'gpu', 'start_time']
+    list_columns = ['cluster','project', 'resource_group', 'namespace', 'pod', 'username', 'node', 'cpu', 'memory', 'gpu', 'used_gpu', 'start_time']
 
     alert_config = {
         conf.get('MODEL_URLS', {}).get('total_resource', ''): node_traffic
     }
 
     def query_list(self, order_column, order_direction, page_index, page_size, filters=None, **kargs):
-
+        # G2-5：filters 支持项目组/用户真实过滤；非 admin 先限本人再按参数收窄
         lst = pod_resource()
+
+        if filters is None:
+            filters = _parse_query_filters()
 
         # 非管理员只查看自己的
         if not g.user.is_admin():
             lst = [pod for pod in lst if pod['username']==g.user.username]
+
+        # 管理员按参数真实过滤；非管理员参数进一步收窄（与本人的交集）
+        if filters:
+            lst = _apply_filters(lst, filters)
 
         if order_column and lst:
             if order_column in ['cpu','memory']:
@@ -337,6 +456,37 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
                 lst = sorted(lst, key=lambda d: d[order_column],reverse=False if order_direction == 'asc' else True)
         total_count=len(lst)
         return total_count,lst
+
+    # G2-5 项目组×资源类型聚合视图（数据契约；整体资源页 echart 同源渲染）
+    @expose_api(description="项目组×资源类型聚合", url="/aggregate", methods=["GET"])
+    def aggregate(self):
+        rows = aggregate_rows(pod_resource())
+        option = self._aggregate_echart(rows)
+        return {
+            "status": 0,
+            "message": "success",
+            "result": {
+                "rows": rows,
+                "echart_option": option,
+            }
+        }
+
+    def _aggregate_echart(self, rows):
+        orgs = [r["resource_group"] for r in rows]
+        data = {
+            "title": {"text": '项目组×资源类型聚合', "left": 'center'},
+            "tooltip": {"trigger": "axis"},
+            "legend": {"data": ["CPU请求(核)", "内存请求(GB)", "GPU请求(卡)"], "bottom": 0},
+            "grid": {"left": 40, "right": 20, "bottom": 40, "top": 40},
+            "xAxis": {"type": "category", "data": orgs},
+            "yAxis": {"type": "value"},
+            "series": [
+                {"name": "CPU请求(核)", "type": "bar", "data": [r["cpu_req"] for r in rows]},
+                {"name": "内存请求(GB)", "type": "bar", "data": [r["mem_req"] for r in rows]},
+                {"name": "GPU请求(卡)", "type": "bar", "data": [r["gpu_req"] for r in rows]},
+            ],
+        }
+        return json.dumps(data, ensure_ascii=False)
 
 
     # @pysnooper.snoop()
