@@ -99,7 +99,7 @@
 ## 2026-12-27 遗留问题批次踩坑（BUG-007 镜像层损坏）
 
 - **docker daemon 全局代理（127.0.0.1:10086）对 GB 级大层传输污染**：model_convert 的 nvidia/cuda base 2.51GB 层两次独立下载（build resolver + docker pull）同层损坏（`magic number mismatch`——层内容被 JSON 错误体替换）；小层不受影响。修复：`/etc/docker/daemon.json` 的 no-proxy 加 6 个国内 mirror 域名（mirror 直连后 11GB base 完整落地，备份 `daemon.json.bak-20261227`）。诊断口诀：**同层复现损坏两次 = 链路问题非偶发**，直接 `curl -r 0-15` 抓 blob 头部看内容形态（gzip magic `1f 8b` vs JSON 文本）即可定性。
-- **构建上下文以官方 build.sh 为准**：`job-template/job/*/build.sh` 的约定是上下文=job-template 根（`COPY job/<name>/` 相对根解析），label-studio-import 例外（算子目录）。手写循环批量构建时不要自行推导 CTX。
+- **构建上下文以官方 build.sh 为准**：`job-template/job/*/build.sh` 的约定是上下文=job-template 根（`COPY job/<name>/` 相对根解析），label-studio-import 例外（算子目录）。手写循环批量构建时不要自行推导 CTX。**已交付 21 镜像的统一构建脚本固化在 `job-template/build-images.sh`**（人工执行，`--list` 看清单、传算子名单选构建、`--no-push` 只构建、`BUILD_PROXY=` 可禁代理）。
 - **镜像修复验收口径**：重推后必须「`docker rmi` 删本地 → 全量 pull 回来（逐层 sha256 校验）→ 容器内 import 冒烟」三步，只看 `Image is up to date` 不算数（只比 manifest 不重拉层）。
 - 重启 docker daemon 的安全清单：容器 restart policy=unless-stopped 会自动回来（airflow/label-studio 均验）；k3s 独立管理 containerd（override.conf 指向 `/run/k3s/containerd/containerd.sock`）不受影响；改 daemon.json 前备份。
 
