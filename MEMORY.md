@@ -95,6 +95,7 @@
 - **`run_pipeline` 吞异常已修**（`view_pipeline.py`）：create_crd 失败原先被 `print(e)` 吞掉、argo_id 照常回写（假成功，本日排障浪费半小时）；现直接上抛，视图侧渲染错误页、celery 侧 logging.error+告警。回归测试 `myapp/tests/views/test_pipeline_run_raise.py`。
 - **平台任务机制备注**：REST PUT `/pipeline_modelview/api/<id>` 改 dag_json 不建 Task 行（Task 由前端逐节点 POST 创建，run 时 no task 需 API 补建）；task.command 非空即整体覆盖模板 entrypoint（`overwrite_entrypoint` 是死字段）；vision 编排器节点须拖拽进画布（点击无效）、REST 保存走 `/pipeline_modelview/api/`、dag_json 需传 JSON 字符串。
 - **usql `.env-usql` 已配置**（项目根，chmod 600，gitignore 已提交）：别名 `dev_mysql`，DSN 由 .env.local 的 MYSQL_URL/JDBC 前缀+query 参数剥离后拼接。
+- **venv 依赖坑（2026-12-26 批次实现记）**：openai 1.34.0 与 httpx 0.29.0 不兼容（`Client.__init__() got unexpected keyword 'proxies'` 构造即崩）——LLM 调用算子用 requests 直连 `/chat/completions`，Dockerfile 兜底钉 `httpx<0.28`；B3 为 llm-safe-stream 测试装了 fastapi/uvicorn/httpx/email-validator(≥2.0)，已验证主应用不破（chat 域回归绿）。dev 库 `alembic_version=c3d4e5f6a7b8` 链外（老问题）：新迁移经 upgrade 不生效，schema 变更需 dev 库直接 ALTER（issue#3 与 M9 chat 开关列均此先例）+ 保留迁移文件。
 ## 2026-12-25 issue 修复（#1–#4）踩坑
 
 - dev 库 `alembic_version` 当前为 `c3d4e5f6a7b8`，不在仓库 `myapp/migrations/versions/` 的迁移链内（仓库 head 为 `a1c2d3e4f5a6`），`myapp db upgrade` 无法自动跑通。本次 `dataset`/`model` 的 (name,version) 唯一约束（迁移文件 `d4e5f6a7b8c9`）改为直接在 dev 库用 ALTER 应用到现有库，同时保留了模型 `__table_args__` 与迁移文件/单测。
