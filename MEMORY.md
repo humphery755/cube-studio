@@ -109,3 +109,12 @@
 - **迁移链序号口径**：「迁移 12/18」= 从 base 起链序第 12/18 个（7227cb38c9b1/40e1215ccbd6，仅这两个用 mysql.* 方言类型）；8feab47444dc 等其余 mysql.* 迁移（MEDIUMTEXT/InnoDB 参数）未条件化，from-scratch PG 迁移链未认证（环境受限档，待 PG 实例）。另 dev 库 alembic_version=c3d4e5f6a7b8 而 B5 又加了 c5d6e7f8a9b0 新迁移（双 head 未合并），schema 变更仍走 dev 库直改。
 - **test_sqllab_kill.py 曾假通过**：`if __name__ == '__main':`（少一个下划线）导致 23 例从未执行、退出码 0；已修并全绿。新测试跑完必须看到「Ran N tests」行才算真执行。
 - **istio TLS 部署口径**：`install/kubernetes/gateway-tls.yaml`（443 SIMPLE TLS，credentialName=kubeflow-tls-certs）；业务 URL scheme 由 `myapp/utils/url_scheme.py` 推导（X-Forwarded-Proto 优先，多级取最外层）；`ip` 列/`node_port_url` 等 ip:NodePort 直连入口保持 http（NodePort 端口无 TLS，按请求 scheme 会产出打不开的 https 链接）。
+
+## B7 notebook 族批次踩坑（2026-12-27）
+
+- **jupyter token 存 expand 不加列**：G4-1 token 存 `notebook.expand['jupyter_token']`（无迁移/无 dev 库 ALTER）；存量 notebook 在 reset/entry 时 `ensure_jupyter_token` 补生成，name_url 对无 token 存量行不附带 `?token=`（老 pod 行为不变）。NO_AUTH env 已从两处 pod 下发移除，启动命令改 `--ServerApp.token=$JUPYTER_TOKEN`。
+- **flask g 在测试里不能 patch view 模块的引用**：`log.py` 的 `@event_logger.log_this` 装饰器自己 `from flask import g`，patch `myapp.views.view_notebook.g` 管不到它——测试须在 `test_request_context` 内直接 `flask_g.user = SimpleNamespace(id=..., get_id=lambda: str(id), is_admin=...)`（装饰器要调 `g.user.get_id()`）。
+- **G4-2 提醒去重语义**：`ENABLE_JUPYTER_EXPIRY` 默认 3 天 < 提醒窗 7 天，「过期前 N 天提醒」按字面实现会对所有存活 notebook 每日重复推送——实现为 `expand['expire_reminded']` 按 deadline 去重（每周期一次，续期后 deadline 变化自动重新武装）；查询 `changed_on < remind_before` 是超集粗筛，Python 侧再精确判窗。
+- **跳板机用户名歧义裁决**：`<notebook名>-<owner>` 中 notebook 名本身可含 `-`（默认就是 `user-xxxx` 形态），router.py 用 `rsplit('-', 1)` 取最后一段为 owner；归属校验在路由层（notebook 行不存在/owner 不匹配/expand status=offline 一律拒绝并 WARN 日志）。OS 账号与登录名同名（`router.py sync-users` 按 notebook 表批量 useradd），sshd `ForceCommand ... forward %u` 转发，端到端加密到 notebook sshd。
+- **G4-3 项目组机器选择控件落点**：项目组编辑表单即 `view_team.py` 的 `expand_columns['expand']`（FAB expand 展开机制，`to_expand` 自动回写 project.expand JSON，`Project.node_selector` property 既有链路直接消费）；数据源描述指向机器管理页 `/node/api/list`（choices 静态化会陈旧，故为 StringField 多值分号分隔，裁决记 README/describe）。notebook 侧 `get_node_selector` 由「完全平台决定」改为用户选择与项目组约束取交集。
+- **kustomize configMapGenerator 引文件**：jumpserver 的 router.py/sshd_config 经 `configMapGenerator.files` 直接嵌文件内容（改脚本后 `kubectl apply -k .` 即生效），不必维护 configmap.yaml 里的手抄副本；`disableNameSuffixHash: true` 让 deployment 的固定名引用成立。
