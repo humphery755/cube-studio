@@ -170,6 +170,35 @@ triton-server：框架:地址。onnx:模型文件地址model.onnx，pytorch:torc
             "created_by": g.user.id
         }
 
+    def _assert_model_unique(self, name, version, exclude_id=None):
+        """同名同版本唯一校验：供 pre_add 与 pre_add_req/pre_update_req 共用。
+
+        pre_add 内 raise 会被 baseApi.post/put 的通用 except 兜成 HTTP 500（无用户反馈），
+        故请求级 hook 先行校验（其异常经 baseApi 首段 try 转为 422 业务错误）；此处保持
+        pre_add 兜底（防直接调用路径漏检）。
+        """
+        if not name or not version:
+            return
+        dup_q = db.session.query(Training_Model).filter(
+            Training_Model.name == name,
+            Training_Model.version == version,
+        )
+        if exclude_id:
+            dup_q = dup_q.filter(Training_Model.id != exclude_id)
+        if dup_q.first():
+            raise RuntimeError(__('同名同版本模型已存在：%s / %s') % (name, version))
+
+    def pre_add_req(self, req_json, *args, **kwargs):
+        # BUG-005：重复登记是业务拒绝（HTTP 4xx），不是服务器 500——前置校验转到
+        # 请求级 hook（异常映射为 422）而非留在 pre_add（映射为 500）
+        self._assert_model_unique((req_json or {}).get('name'), (req_json or {}).get('version'))
+        return req_json
+
+    def pre_update_req(self, req_json, src_item=None, *args, **kwargs):
+        exclude_id = getattr(src_item, 'id', None)
+        self._assert_model_unique((req_json or {}).get('name'), (req_json or {}).get('version'), exclude_id)
+        return req_json
+
     # @pysnooper.snoop(watch_explode=('item'))
     def pre_add(self, item):
         if not item.run_id:
@@ -183,14 +212,7 @@ triton-server：框架:地址。onnx:模型文件地址model.onnx，pytorch:torc
         except:
             pass
         # 同名同版本必须唯一：已存在即拒绝（同名不同版本允许多版本登记）
-        dup_q = db.session.query(Training_Model).filter(
-            Training_Model.name == item.name,
-            Training_Model.version == item.version,
-        )
-        if getattr(item, 'id', None):
-            dup_q = dup_q.filter(Training_Model.id != item.id)
-        if dup_q.first():
-            raise RuntimeError(__('同名同版本模型已存在：%s / %s') % (item.name, item.version))
+        self._assert_model_unique(item.name, item.version, getattr(item, 'id', None))
 
     def pre_update(self, item):
         if not item.path:
