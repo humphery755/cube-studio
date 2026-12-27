@@ -2330,3 +2330,64 @@ class MyappModelRestApi(ModelRestApi):
             if _col not in data.keys():
                 data[_col] = data_item[_col]
         return data
+
+
+from flask_appbuilder.baseviews import expose as _fab_expose  # noqa: E402  用于 BaseView 路由
+from .base import BaseMyappView  # noqa: E402  G3-6 上传视图
+
+
+# G3-6 通用分块上传（04-管理.md G3-6，DOC-8 残项）：POST /api/upload_files/
+# multipart: target_dir(虚拟目录，默认 /mnt/<user>/upload) + file。
+# 白名单后缀/限额/路径穿越校验复用 dataset_files 工具；非 admin 仅能写本人 /mnt/<user>/ 子区。
+def save_upload_to_target(file_storage, target_dir, username, is_admin, static_root,
+                          max_bytes, now=None):
+    """通用上传核心：后缀白名单/路径越界/越权/同名防覆盖校验 + 分块落盘。
+
+    返回 (虚拟路径, 本地路径, 字节数)；校验失败抛 DatasetFileError/DatasetFileTooLarge。
+    """
+    from myapp.utils import dataset_files
+    filename = dataset_files.clean_upload_filename(file_storage.filename)
+    if not target_dir:
+        target_dir = '/mnt/%s/upload' % username
+    virtual = target_dir.rstrip('/') + '/' + filename
+    local_path = dataset_files.resolve_local_path(virtual, static_root)
+    # 越权检查必须基于 realpath 规范化后的真实落盘路径（防 `..` 前缀绕过字符串前缀判断）
+    if not is_admin:
+        own_real = os.path.realpath(os.path.join(static_root, 'mnt', username))
+        landed = os.path.realpath(local_path)
+        if not (landed == own_real or landed.startswith(own_real + os.sep)):
+            raise dataset_files.DatasetFileError('无权限写入目标目录（仅本人 /mnt/%s/ 下可写）' % username)
+    if os.path.exists(local_path):
+        # 同名防覆盖：加上时间戳前缀保留两版（静态资产重传不丢旧版）
+        timestamped = '%s_%s' % ((now or datetime.datetime.now()).strftime('%Y%m%d%H%M%S'), filename)
+        virtual = target_dir.rstrip('/') + '/' + timestamped
+        local_path = dataset_files.resolve_local_path(virtual, static_root)
+    size = dataset_files.save_upload_stream(file_storage.stream, local_path, max_bytes)
+    return virtual, local_path, size
+
+
+class UploadFiles_BaseView(BaseMyappView):
+    route_base = '/api/upload_files'
+    default_view = 'upload'
+
+    @_fab_expose('/', methods=['POST'])
+    def upload(self):
+        file = request.files.get('file')
+        if not file or not file.filename:
+            return self.json_response({"status": 1, "message": "缺少文件字段 file"}, status=400)
+        from myapp.utils import dataset_files
+        try:
+            static_root = os.path.join(current_app.root_path, 'static')
+            max_bytes = int(conf.get('DATASET_UPLOAD_MAX_MB', 500)) * 1024 * 1024
+            target_dir = (request.form.get('target_dir', '') or '').strip()
+            virtual, local_path, size = save_upload_to_target(
+                file, target_dir, g.user.username, g.user.is_admin(), static_root, max_bytes)
+        except dataset_files.DatasetFileError as e:
+            return self.json_response({"status": 1, "message": str(e)}, status=400)
+        except dataset_files.DatasetFileTooLarge as e:
+            return self.json_response({"status": 1, "message": str(e)}, status=413)
+        return self.json_response(
+            {"status": 0, "message": "success", "result": {"path": virtual, "size": size}})
+
+
+appbuilder.add_view_no_menu(UploadFiles_BaseView)
