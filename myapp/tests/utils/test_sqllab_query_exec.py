@@ -28,18 +28,24 @@ class QueryExecTest(unittest.TestCase):
         self.assertIn('引擎未实现', str(ctx.exception))
 
     def test_all_declared_engines_have_loadable_dialects(self):
-        # 引擎清单只增不减的前提：每个注册引擎的方言都能在当前依赖下加载
+        # 引擎清单只增不减的前提：每个注册引擎的方言都能在当前依赖下加载。
+        # gauss 复用 postgresql 方言（psycopg2 在依赖里）；dm 依赖按需安装的 dmPython+sqlalchemy-dm
+        # 驱动（环境受限档），驱动未装时 create_engine 会报缺方言错误，故跳过该引擎的真加载断言。
         from sqlalchemy import create_engine
+        sample = {
+            'mysql': 'mysql+pymysql://u:p@h:3306/d',
+            'postgres': 'postgresql+psycopg2://u:p@h:5432/d',
+            'clickhouse': 'clickhouse+native://u:p@h:9000/d',
+            'hive': 'hive://h:10000/default?auth=NOSASL',
+            'presto': 'presto://u:p@h:8080/hive/default',
+            'impala': 'impala://h:21050/db',
+            'gauss': 'postgresql+psycopg2://u:p@h:5432/d',
+        }
         for engine, dialect in self.m.SUPPORTED_ENGINES.items():
-            sample = {
-                'mysql': 'mysql+pymysql://u:p@h:3306/d',
-                'postgres': 'postgresql+psycopg2://u:p@h:5432/d',
-                'clickhouse': 'clickhouse+native://u:p@h:9000/d',
-                'hive': 'hive://h:10000/default?auth=NOSASL',
-                'presto': 'presto://u:p@h:8080/hive/default',
-                'impala': 'impala://h:21050/db',
-            }[engine]
-            self.assertEqual(create_engine(sample).dialect.name, dialect, engine)
+            if engine == 'dm':
+                continue   # 环境受限档：dmPython 驱动按需安装，见 install/docker/requirements.txt 注释
+            self.assertIn(engine, sample)
+            self.assertEqual(create_engine(sample[engine]).dialect.name, dialect, engine)
 
     def test_rejects_dialect_mismatch(self):
         with self.assertRaises(RuntimeError) as ctx:

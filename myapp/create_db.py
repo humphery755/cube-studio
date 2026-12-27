@@ -1,14 +1,16 @@
 #!/usr/bin/env python
 """按 SQLALCHEMY_DATABASE_URI 的方言初始化平台元数据库（G5-2，环境受限档）。
 
-mysql/pymysql：库名用反引号包裹（库名可能带连字符），CREATE DATABASE IF NOT EXISTS 幂等建库，
-已存在不报错；postgresql/psycopg2：库名用双引号包裹，PG 无 IF NOT EXISTS，先查 pg_database
-再建（幂等）。其他方言显式报错并列明支持的方言，禁止静默跳过。
+mysql/pymysql：反引号库名 + CREATE DATABASE IF NOT EXISTS 幂等建库（已存在不报错）；
+postgresql/psycopg2：双引号库名，PG 无 IF NOT EXISTS，先查 pg_database 再建。
+未知方言显式报错并列明支持的方言，禁止静默跳过。
 
-真实验证依赖 PG 实例（当前 .env.local 为 MariaDB，走 mysql 分支），PG 分支为配置面评价。
+注意：本模块为自包含脚本（不 import myapp 包），entrypoint.sh/run.sh 以脚本方式执行，
+跑在应用 boot 之前；底部无条件调用 init_db() 保持历史契约（既有测试在导入时驱动初始化）。
+方言判定逻辑与 check_tables.py 各自独立（同为自包含脚本），改动需对齐。
+真实 PG 验证依赖 PG 实例（当前 .env.local 为 MariaDB），PG 分支为配置面评价。
 """
 import os
-import sys
 
 from sqlalchemy.engine import url as sa_url
 
@@ -73,35 +75,34 @@ def init_db():
     if not uri_str:
         return
     plan = init_plan(uri_str)
-    uri = sa_url.make_url(uri_str)
+    uri = parse_uri(uri_str)
 
     if plan['dialect'] == 'mysql':
         import pymysql
-        conn = pymysql.connect(host=uri.host, port=uri.port, user=uri.username, password=uri.password, charset='utf8mb4')
-        try:
-            sql = plan['sql']
-            print(sql)
-            with conn.cursor() as cursor:
-                cursor.execute(sql)
-            conn.commit()
-        finally:
-            conn.close()
+        conn = pymysql.connect(host=uri.host, port=uri.port, user=uri.username,
+                               password=uri.password, charset='utf8mb4')
+        sql = plan['sql']
+        print(sql)
+        cursor = conn.cursor()
+        cursor.execute(sql)
+        conn.commit()
+        cursor.close()
+        conn.close()
         return
 
+    # postgresql：CREATE DATABASE 不能在事务块内执行，连库用默认 postgres 库
     import psycopg2
     conn = psycopg2.connect(host=uri.host, port=uri.port or 5432, user=uri.username,
                             password=uri.password, dbname='postgres')
-    # CREATE DATABASE 不能在事务块内执行，连库也要用默认 postgres 库连接
     conn.autocommit = True
-    try:
-        with conn.cursor() as cursor:
-            cursor.execute(plan['exists_sql'], (plan['database'],))
-            if cursor.fetchone() is None:
-                print(plan['create_sql'])
-                cursor.execute(plan['create_sql'])
-    finally:
-        conn.close()
+    cursor = conn.cursor()
+    cursor.execute(plan['exists_sql'], (plan['database'],))
+    if cursor.fetchone() is None:
+        print(plan['create_sql'])
+        cursor.execute(plan['create_sql'])
+    conn.commit()
+    cursor.close()
+    conn.close()
 
 
-if __name__ == '__main__':
-    init_db()
+init_db()

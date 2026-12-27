@@ -373,5 +373,5 @@ class StopFlowTest(unittest.TestCase):
         self._cleanup(qid)
 
 
-if __name__ == '__main':
+if __name__ == '__main__':
     unittest.main()
