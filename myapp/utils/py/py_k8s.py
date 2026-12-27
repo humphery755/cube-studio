@@ -917,6 +917,28 @@ class K8s():
                             }
                         )
 
+                    # NFS 卷：`server/path(nfs):mountPath`（job-template 客户端先例移植）
+                    if "(nfs)" in volume:
+                        ip_path = volume.replace('(nfs)', '').replace(' ', '')
+                        ip = ip_path.split('/')[0]
+                        path = ip_path.replace(ip, '')
+                        volumn_name = path.replace('_', '-').replace('/', '-').replace('.', '-').lower()[-60:].strip('-')
+                        if not volumn_name:
+                            volumn_name = ip_path
+                        k8s_volumes.append({
+                            "name": volumn_name,
+                            "nfs": {
+                                "server": ip,
+                                "path": path
+                            }
+                        })
+                        k8s_volume_mounts.append(
+                            {
+                                "name": volumn_name,
+                                "mountPath": mount,
+                            }
+                        )
+
                     if "(hostpath)" in volume:
                         hostpath_name = volume.replace('(hostpath)', '').replace(' ', '')
                         temps = re.split('_|\.|/', hostpath_name)

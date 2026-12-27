@@ -34,5 +34,6 @@ from . import view_chat
 from . import view_chatlog
 from . import view_cluster
 from . import view_node
+from . import view_storage
 
 
