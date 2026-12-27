@@ -582,6 +582,15 @@ FAB_API_MAX_PAGE_SIZE=2000    # 最大翻页数目，不设置的话就会是20
 MAX_TASK_CPU=50  # 最大任务cpu申请值
 MAX_TASK_MEM=100  # 最大任务内存申请值
 MAX_TASK_GPU=8  # 平台单任务 GPU 申请上限，非 admin 超限自动收敛（消费方 utils/core.py check_resource_gpu）
+
+# G2-3 并行任务资源配额：全局默认上限（0=不限制），项目组可用 expand.max_parallel_resources 按资源类型覆盖。
+# 提交任务时聚合在跑 pod 的 CPU/内存/GPU 求和校验，超限显式拒绝（utils/resource_quota.check_parallel_quota 消费）。
+# PARALLEL_TASK_QUOTA_BY：user=按提交用户聚合在跑任务（默认）| project=按资源组 org 聚合项目组在跑任务。
+# 历史任务总和记 Phase 4 计费族联动；审批放行钩子由 G3-3 ENABLE_TASK_APPROVE 接入。
+MAX_PARALLEL_TASK_CPU=0
+MAX_PARALLEL_TASK_MEM=0
+MAX_PARALLEL_TASK_GPU=0
+PARALLEL_TASK_QUOTA_BY='user'
 ENABLE_TASK_APPROVE=False   # 是否启动任务申请授权，需要重写推送通知，由推送通知进行对接授权接口
 
 CELERY_CONFIG = CeleryConfig

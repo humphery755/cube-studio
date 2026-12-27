@@ -12,6 +12,7 @@ import pysnooper
 from myapp.models.model_job import Job_Template, Task, Pipeline
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
+from myapp.utils import resource_quota
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from jinja2 import Environment, BaseLoader, DebugUndefined
@@ -319,6 +320,17 @@ class Task_ModelView_Base():
             item.node_selector = item.node_selector.replace('gpu=true', 'cpu=true')
         else:
             item.node_selector = item.node_selector.replace('cpu=true', 'gpu=true')
+
+        # G2-3 并行任务配额：聚合该用户/项目组在跑任务资源求和校验，超限显式拒绝
+        # （全局默认 0=不限制时零行为变化；项目组 expand.max_parallel_resources 可覆盖）
+        resource_quota.check_parallel_quota(
+            username=g.user.username,
+            org=item.pipeline.project.org,
+            project=item.pipeline.project,
+            resource_cpu=item.resource_cpu,
+            resource_memory=item.resource_memory,
+            resource_gpu=item.resource_gpu,
+        )
 
     def pre_update_req(self,req_json=None,src_item=None,*args,**kwargs):
         if src_item and src_item.pipeline and src_item.pipeline.parameter:
