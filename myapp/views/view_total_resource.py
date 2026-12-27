@@ -380,6 +380,189 @@ def pod_resource():
     return all_pod_resource
 
 
+# G3-5 任务统计（04-管理.md G3-5，DOC-27 收窄为任务统计）：
+# 成功率/队列中数/耗时分布从 workflow 运行实例（status/status_more 的 phase、startedAt/finishedAt）
+# 取数，cross pipeline 标签订位归属；数据与 workflow/pipeline 表可对账。不做独立大屏/widget 编排引擎。
+_RUNNING_PHASES = ('Pending', 'Running', 'Suspended')
+_FAILED_PHASES = ('Failed', 'Error')
+_SUCCEED_PHASE = 'Succeeded'
+# 耗时分布桶（小时）：<1h / 1-6h / 6-24h / >24h
+_DURATION_BUCKETS = ((0, 1, '<1h'), (1, 6, '1-6h'), (6, 24, '6-24h'), (24, None, '>24h'))
+
+
+def _workflow_phase(workflow):
+    """运行实例状态：优先 status_more.phase（k8s argo phase），否则 status 列。"""
+    if workflow.status_more:
+        try:
+            phase = json.loads(workflow.status_more).get('phase', '')
+        except ValueError:
+            phase = ''
+        if phase:
+            return str(phase)
+    return workflow.status or ''
+
+
+def _parse_dt(text):
+    """解析 argo 时间戳（'2026-12-27T10:00:00Z' 或 '2026-12-27 10:00:00'），失败返回 None。"""
+    if not text:
+        return None
+    text = str(text).rstrip('Z')
+    for fmt in ('%Y-%m-%dT%H:%M:%S', '%Y-%m-%d %H:%M:%S'):
+        try:
+            return datetime.datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _workflow_elapsed_hours(workflow):
+    """终止态实例耗时(小时)：finishedAt - startedAt；缺时间戳返回 None（不计入分布）。"""
+    try:
+        status_more = json.loads(workflow.status_more) if workflow.status_more else {}
+    except ValueError:
+        status_more = {}
+    if not isinstance(status_more, dict):
+        return None
+    start = _parse_dt(status_more.get('startedAt', ''))
+    finish = _parse_dt(status_more.get('finishedAt', ''))
+    if not start or not finish:
+        return None
+    return max((finish - start).total_seconds(), 0) / 3600.0
+
+
+def _workflow_pipeline_id(workflow):
+    """workflow 归属 pipeline：labels.pipeline-id。"""
+    try:
+        labels = json.loads(workflow.labels) if workflow.labels else {}
+    except ValueError:
+        labels = {}
+    return labels.get('pipeline-id', '')
+
+
+def task_stats(scope_user=None):
+    """聚合 workflow 运行实例的任务统计。
+
+    scope_user: 非 admin 传当前用户名（只统计本人实例）；None=全量。
+    返回 total/succeeded/failed/running(队列中)/success_rate/duration_histogram/per_pipeline。
+    """
+    from myapp.models.model_job import Workflow, Pipeline
+    query = db.session.query(Workflow)
+    if scope_user is not None:
+        query = query.filter(Workflow.username == scope_user)
+    workflows = query.all()
+
+    phase_count = {_SUCCEED_PHASE: 0, 'Failed': 0, 'Error': 0, 'Running': 0,
+                   'Pending': 0, 'Suspended': 0, 'Unknown': 0}
+    duration_buckets = [0] * len(_DURATION_BUCKETS)
+    per_pipeline = {}
+    for wf in workflows:
+        phase = _workflow_phase(wf)
+        phase = phase if phase in phase_count else 'Unknown'
+        phase_count[phase] += 1
+        pid = _workflow_pipeline_id(wf)
+        if pid:
+            cell = per_pipeline.setdefault(pid, {_SUCCEED_PHASE: 0, 'Failed': 0, 'queue': 0, 'total': 0})
+            cell['total'] += 1
+            if phase == _SUCCEED_PHASE:
+                cell[_SUCCEED_PHASE] += 1
+            elif phase in _FAILED_PHASES:
+                cell['Failed'] += 1
+            elif phase in _RUNNING_PHASES:
+                cell['queue'] += 1
+        # 耗时分布：只统计终止态（运行中耗时不稳定）
+        if phase == _SUCCEED_PHASE or phase in _FAILED_PHASES:
+            hours = _workflow_elapsed_hours(wf)
+            if hours is not None:
+                for i, (_lo, hi, _lbl) in enumerate(_DURATION_BUCKETS):
+                    if hi is None or hours < hi:
+                        duration_buckets[i] += 1
+                        break
+
+    terminal = phase_count[_SUCCEED_PHASE] + phase_count['Failed'] + phase_count['Error']
+    success_rate = round(phase_count[_SUCCEED_PHASE] / terminal * 100, 1) if terminal else 0.0
+    queue = phase_count['Running'] + phase_count['Pending'] + phase_count['Suspended']
+    histogram = [{'label': lbl, 'count': duration_buckets[i]}
+                 for i, (_l, _h, lbl) in enumerate(_DURATION_BUCKETS)]
+    return {
+        'total': len(workflows),
+        'succeeded': phase_count[_SUCCEED_PHASE],
+        'failed': phase_count['Failed'] + phase_count['Error'],
+        'running': queue,
+        'success_rate': success_rate,
+        'duration_histogram': histogram,
+        'per_pipeline': per_pipeline,
+    }
+
+
+def task_stats_echart_parts(stats):
+    """任务统计区块的 echart 片段（JS 字面量串）：供整体资源页 echart_option 合并 / 独立区块装配。"""
+    histogram = stats['duration_histogram'] or []
+    labels = json.dumps([h['label'] for h in histogram])
+    counts = json.dumps([h['count'] for h in histogram])
+    success_rate = stats['success_rate']
+    title = '''
+            {
+                "subtext": '任务统计',
+                "left": '50%',
+                "top": '45%',
+                "textAlign": 'center'
+            }'''
+    grid = '''
+        {
+            "left": '8%',
+            "top": '58%',
+            "width": '38%',
+            "height": '26%'
+        }'''
+    xaxis = '''
+        {
+            "type": 'category',
+            "gridIndex": 0,
+            "data": %s
+        }''' % labels
+    yaxis = '''
+        {
+            "type": 'value',
+            "gridIndex": 0,
+            "name": '实例数'
+        }'''
+    series = '''
+        {
+            "name": '耗时分布',
+            "type": 'bar',
+            "xAxisIndex": 0,
+            "yAxisIndex": 0,
+            "data": %s,
+            "label": { "show": true, "position": "top" }
+        },
+        {
+            "name": '成功率',
+            "type": 'pie',
+            "radius": ['40%%', '66%%'],
+            "center": ['76%%', '72%%'],
+            "label": { "show": true, "formatter": '{b}: {c}%%' },
+            "data": [
+                { "name": "成功", "value": %s },
+                { "name": "失败", "value": %s }
+            ]
+        }''' % (counts, success_rate, round(100 - success_rate, 1))
+    return {"title": title, "grid": grid, "xaxis": xaxis, "yaxis": yaxis, "series": series}
+
+
+def task_stats_echart(stats):
+    """任务统计独立区块 option（/task_stats 端点返回；前端 eval 渲染需 JS 字面量）。"""
+    parts = task_stats_echart_parts(stats)
+    return '''
+{
+    "title": [%s],
+    "grid": [%s],
+    "xAxis": [%s],
+    "yAxis": [%s],
+    "series": [%s]
+}
+''' % (parts['title'], parts['grid'], parts['xaxis'], parts['yaxis'], parts['series'])
+
+
 # 添加api
 class Total_Resource_ModelView_Api(MyappFormRestApi):
     route_base = '/total_resource/api'
@@ -471,6 +654,23 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
             }
         }
 
+    # G3-5 任务统计：成功率/队列中/耗时分布（数据源 workflow 实例状态，对账 pipeline 表）。
+    # 非 admin 只统计本人实例；admin 全量。
+    @expose_api(description="任务统计", url="/task_stats", methods=["GET"])
+    def task_stats(self):
+        user = getattr(g, 'user', None)
+        scope_user = None if (user is None or (hasattr(user, 'is_admin') and user.is_admin())) \
+            else getattr(user, 'username', None)
+        stats = task_stats(scope_user=scope_user)
+        return {
+            "status": 0,
+            "message": "success",
+            "result": {
+                **stats,
+                "echart_option": task_stats_echart(stats),
+            }
+        }
+
     def _aggregate_echart(self, rows):
         orgs = [r["resource_group"] for r in rows]
         data = {
@@ -543,6 +743,8 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
         chat3 = chat3.replace('MEM_MAX', '100').replace('CPU_MAX', '100').replace('GPU_MAX', '100').replace('{a|{value}}','{a|{value}%}')
         chat3 = chat3.strip('\n').strip(' ').strip(',')
         DATA = ',\n'.join([chat1,chat2,chat3])
+        # G3-5 任务统计区块：成功率环形图 + 耗时分布柱状图，追加到整体资源页 echart canvas
+        task_parts = task_stats_echart_parts(task_stats())
         option = '''
         {
             "title": [
@@ -563,15 +765,25 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
                     "left": '83%',
                     "top": '75%',
                     "textAlign": 'center'
-                }
+                },
+                TASK_TITLE
             ],
+            "grid": [TASK_GRID],
+            "xAxis": [TASK_XAXIS],
+            "yAxis": [TASK_YAXIS],
             "series": [
-                DATA
+                DATA,
+                TASK_SERIES
             ]
         }
 
         '''
         option=option.replace('DATA',DATA)
+        option = option.replace('TASK_TITLE', task_parts['title'])
+        option = option.replace('TASK_GRID', task_parts['grid'])
+        option = option.replace('TASK_XAXIS', task_parts['xaxis'])
+        option = option.replace('TASK_YAXIS', task_parts['yaxis'])
+        option = option.replace('TASK_SERIES', task_parts['series'])
         option = option.replace('集群信息',__('集群信息')).replace('资源占用率',__('资源占用率')).replace('资源利用率',__('资源利用率'))
 
         return option
