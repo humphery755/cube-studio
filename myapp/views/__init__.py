@@ -33,5 +33,6 @@ from . import view_total_resource
 from . import view_chat
 from . import view_chatlog
 from . import view_cluster
+from . import view_node
 
 

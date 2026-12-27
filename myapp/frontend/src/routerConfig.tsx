@@ -61,6 +61,16 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/ClusterManage/ClusterManage"))
     },
     {
+        // 机器管理：管理员实时查看各集群节点资源与标签，编辑调度标签
+        path: '/nodeManage',
+        title: '机器管理',
+        key: 'node_manage',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/NodeManage/NodeManage"))
+    },
+    {
         // 推理服务在线测试面板：推理服务列表行操作进入（/inferenceTest?id=xx&type=xx&model=xx&status=xx）
         path: '/inferenceTest',
         title: '在线测试',
