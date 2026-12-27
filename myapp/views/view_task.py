@@ -13,6 +13,7 @@ from myapp.models.model_job import Job_Template, Task, Pipeline
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
 from myapp.utils import resource_quota
+from myapp.models.model_approval import get_task_approve_hook
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from jinja2 import Environment, BaseLoader, DebugUndefined
@@ -331,6 +332,7 @@ class Task_ModelView_Base():
 
         # G2-3 并行任务配额：聚合该用户/项目组在跑任务资源求和校验，超限显式拒绝
         # （全局默认 0=不限制时零行为变化；项目组 expand.max_parallel_resources 可覆盖）
+        # G3-3 审批放行钩子：ENABLE_TASK_APPROVE 开时挂接（默认关=行为与现状一致）
         resource_quota.check_parallel_quota(
             username=g.user.username,
             org=item.pipeline.project.org,
@@ -338,6 +340,7 @@ class Task_ModelView_Base():
             resource_cpu=item.resource_cpu,
             resource_memory=item.resource_memory,
             resource_gpu=item.resource_gpu,
+            approve_hook=get_task_approve_hook(),
         )
 
     def pre_update_req(self,req_json=None,src_item=None,*args,**kwargs):

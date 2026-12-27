@@ -315,6 +315,20 @@ class TestProjectWiring(unittest.TestCase):
         self.assertIsNotNone(row)
         self.assertIn("已通过", row.message)
 
+    def test_push_resource_apply_without_object_uses_default_describe(self):
+        # 未关联资源对象：走默认描述投递 admin，不误报对象不存在（_resolve_resource_object 真实路径）
+        from myapp import project
+        conf["PUSH_CHANNELS"] = {"ops": {"type": "webhook", "webhook_url": "http://x"}}
+        with mock.patch.object(push_mod.requests, "post", return_value=_mock_post_ok()) as mpost:
+            project.push_resource_apply()
+            self.assertEqual(mpost.call_args[1]["json"]["content"], "收到资源申请（未关联资源对象）")
+
+    def test_push_resource_approve_unknown_id_raises(self):
+        # 传入的 id 查不到对象：显式报错，不静默降级
+        from myapp import project
+        with self.assertRaises(ValueError):
+            project.push_resource_approve(task_id=987654321)
+
 
 if __name__ == '__main__':
     unittest.main()

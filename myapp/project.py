@@ -5,29 +5,21 @@ from flask_appbuilder.const import LOGMSG_WAR_SEC_LOGIN_FAILED
 from flask import send_file, jsonify
 import os
 
-# 资源对象定位：(id参数名, 模型, 类型中文)——push_resource_apply/approve 复用
-_RESOURCE_OBJECTS = (
-    ('notebook_id', 'Notebook', 'notebook'),
-    ('pipeline_id', 'Pipeline', '任务流'),
-    ('task_id', 'Task', '任务'),
-    ('service_id', 'InferenceService', '推理服务'),
-)
-
-
 def _resolve_resource_object(notebook_id=None, pipeline_id=None, task_id=None, service_id=None):
     """按传入 id 定位资源对象与类型名；全部缺省返回 (None, '')。"""
     from myapp import db
     from myapp.models.model_job import Task, Pipeline
     from myapp.models.model_notebook import Notebook
     from myapp.models.model_serving import InferenceService
-    models = {'Notebook': Notebook, 'Pipeline': Pipeline, 'Task': Task,
-              'InferenceService': InferenceService}
-    for id_value, model_name, type_label in _RESOURCE_OBJECTS:
+    type_labels = {Notebook: 'notebook', Pipeline: '任务流', Task: '任务',
+                   InferenceService: '推理服务'}
+    for id_value, model in ((notebook_id, Notebook), (pipeline_id, Pipeline),
+                            (task_id, Task), (service_id, InferenceService)):
         if id_value:
-            obj = db.session.query(models[model_name]).get(id_value)
+            obj = db.session.query(model).get(id_value)
             if not obj:
-                raise ValueError('%s id=%s 不存在' % (model_name, id_value))
-            return obj, type_label
+                raise ValueError('%s id=%s 不存在' % (model.__name__, id_value))
+            return obj, type_labels[model]
     return None, ''
 
 

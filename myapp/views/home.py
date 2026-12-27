@@ -765,10 +765,27 @@ class Myapp(BaseMyappView):
                 }
             ]
         }
+        # 审批中心（G3-3）：审批单列表 + 同意/拒绝/撤销 action（admin 或当前阶段审批人）
+        approval_menu = {
+            "name": 'approval_center',
+            "title": __('审批中心'),
+            "isExpand": False,
+            "isMenu": True,
+            "icon": '<svg t="1686900961152" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4567" width="200" height="200"><path d="M896 128H384c-4.4 0-8 3.6-8 8v32c0 4.4 3.6 8 8 8h512c4.4 0 8-3.6 8-8V136c0-4.4-3.6-8-8-8z m96 96H384c-4.4 0-8 3.6-8 8v32c0 4.4 3.6 8 8 8h608c4.4 0 8-3.6 8-8v-32c0-4.4-3.6-8-8-8z m-96 192h-96v-64c0-35.3-28.7-64-64-64H256c-35.3 0-64 28.7-64 64v256c0 35.3 28.7 64 64 64h480c35.3 0 64-28.7 64-64v-32h96c35.4 0 64-28.6 64-64V416c0-35.4-28.6-64-64-64z m-128 256H256V352h512v320zM128 352H32v-64c0-35.3 28.7-64 64-64s64 28.7 64 64v64zM32 928v64h192v-64H32z m0-512v64h64v-64H32zM128 992c-35.3 0-64-28.7-64-64V800h64v128h128v64H128z m704 0h-64V864h64v128z m0-96h-64v64h64v-64zM352 576h256c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16H352c-8.8 0-16 7.2-16 16v32c0 8.8 7.2 16 16 16z m0 64h160c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16H352c-8.8 0-16 7.2-16 16v32c0 8.8 7.2 16 16 16z" p-id="4568"></path></svg>',
+            "children": [
+                {
+                    "name": 'approval_list',
+                    "title": __('审批单'),
+                    "icon": '<svg viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="200" height="200"><path d="M512 128 128 320v384l384 192 384-192V320L512 128z m0 90.5L780 352 512 485.5 244 352 512 218.5zM192 404l288 144v300L192 704V404z m352 444V548l288-144v300L544 848z"></path></svg>',
+                    "menu_type": "api",
+                    "url": "/approval_modelview/api/",
+                }
+            ]
+        }
         # if conf.get('BABEL_DEFAULT_LOCALE','zh')=='en':
         #     menu = [projetc, data, dev, ml, service]
         # else:
-        menu = [message_menu, projetc, data, dev, ml, service, aihub, chat]
+        menu = [message_menu, approval_menu, projetc, data, dev, ml, service, aihub, chat]
 
         if conf.get('MENU', []):
             menu = conf.get('MENU', [])

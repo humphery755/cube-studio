@@ -607,6 +607,8 @@ RDMA_RESOURCE_NAME=''
 VGPU_RESOURCE=''              # HAMi vGPU 资源名（如 'nvidia.com/gpu' 的共享标注形式）
 VGPU_DRIVE_TYPE=''            # HAMi 驱动类型（按部署集群填写，launcher/设备插件消费）
 ENABLE_TASK_APPROVE=False   # 是否启动任务申请授权，需要重写推送通知，由推送通知进行对接授权接口
+# G3-3 任务资源审批：超配额提交生成待审批单时的审批人（逗号分隔用户名；空='admin' 平台管理员）
+TASK_APPROVE_RECEIVERS=os.environ.get('TASK_APPROVE_RECEIVERS', '')
 
 CELERY_CONFIG = CeleryConfig
 

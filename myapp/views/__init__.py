@@ -36,5 +36,6 @@ from . import view_cluster
 from . import view_node
 from . import view_storage
 from . import view_message
+from . import view_approval
 
 
