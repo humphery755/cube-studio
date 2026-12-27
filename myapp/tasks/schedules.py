@@ -180,6 +180,84 @@ def delete_workflow(task):
 
 
 
+# 异常态容器等待原因：pod 停在这些状态不会自行恢复（镜像不可用/配置错误/反复崩溃），
+# workflow 卡在 Pending 是因为 argo 侧 pod 一直 Pending（实测 node.message 只有 PodInitializing），
+# watch 的「末节点 Pending 即 Pending」启发式覆盖不到，需要按 pod 实况校正
+ABNORMAL_POD_REASONS = {
+    'ImagePullBackOff': '容器镜像拉取失败(ImagePullBackOff)，请检查镜像是否存在/仓库凭据',
+    'ErrImagePull': '容器镜像拉取失败(ErrImagePull)，请检查镜像是否存在/仓库凭据',
+    'ErrImageNeverPull': '镜像从未拉取成功(ErrImageNeverPull)，请检查节点镜像缓存与拉取策略',
+    'InvalidImageName': '镜像名非法(InvalidImageName)',
+    'ImageInspectError': '镜像解析失败(ImageInspectError)',
+    'CreateContainerConfigError': '容器配置错误(CreateContainerConfigError)，请检查 ConfigMap/Secret',
+    'CrashLoopBackOff': '容器反复崩溃退出(CrashLoopBackOff)',
+}
+
+# 平台终态：reconcile 不得改写（stop/删除/真实终态一旦落库即定案）
+WORKFLOW_TERMINAL_STATUS = ('Succeeded', 'Failed', 'Deleted')
+
+
+def _classify_abnormal_pods(pods):
+    """pod 列表 → 首个异常态等待原因；无异常返回 None
+
+    pods 为 K8s.get_pods 输出（pod_substatus 即容器 waiting.reason）。
+    """
+    for pod in pods or []:
+        reason = (pod or {}).get('pod_substatus') or ''
+        if reason in ABNORMAL_POD_REASONS:
+            return reason
+    return None
+
+
+@celery_app.task(name="task.reconcile_workflow_status", bind=True)
+def reconcile_workflow_status(task=None):
+    """运行视图状态校正：非终态 workflow 的 pod 落入异常等待态时落 Failed + 诊断原因。
+
+    背景（BUG-008）：argo 侧 pod 长期 Pending（如 ImagePullBackOff）时，watch 的
+    「末节点 Pending 即 Pending」启发式让平台运行视图一直 Pending，用户无感知故障。
+    本任务是事件链（watch_workflow）之外的兜底校正，只处理非终态行。
+    """
+    logging.info('============= begin run reconcile_workflow_status task')
+    clusters = conf.get('CLUSTERS', {})
+    with session_scope(nullpool=True) as dbsession:
+        actives = dbsession.query(Workflow).filter(
+            ~Workflow.status.in_(WORKFLOW_TERMINAL_STATUS)).all()
+        for workflow in actives:
+            cluster_conf = clusters.get(workflow.cluster or '')
+            if not cluster_conf:
+                continue
+            try:
+                k8s_client = K8s(cluster_conf.get('KUBECONFIG', ''))
+                pods = k8s_client.get_pods(
+                    namespace=workflow.namespace, labels={"workflows.argoproj.io/workflow": workflow.name})
+            except Exception as e:
+                # 系统错误（集群不可达等）不吞：记 ERROR 并跳过本行，下一轮再试
+                logging.error('reconcile read pods fail %s.%s: %s', workflow.namespace, workflow.name, e)
+                continue
+            reason = _classify_abnormal_pods(pods)
+            if not reason:
+                continue
+            note = ABNORMAL_POD_REASONS[reason] + '，运行视图由 Pending 校正为 Failed'
+            logging.info('reconcile workflow %s.%s -> Failed (%s)', workflow.namespace, workflow.name, reason)
+            workflow.status = 'Failed'
+            workflow.change_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            info_json = json.loads(workflow.info_json) if workflow.info_json else {}
+            info_json['reconcile_note'] = note
+            workflow.info_json = json.dumps(info_json, ensure_ascii=False, indent=4)
+            # 同步定时运行记录状态，保持与 workflow 表一致
+            run_id = json.loads(workflow.labels or '{}').get('run-id', '')
+            if run_id:
+                run_history = dbsession.query(RunHistory).filter(RunHistory.run_id == run_id).first()
+                if run_history:
+                    run_history.status = 'Failed'
+            dbsession.commit()
+            try:
+                push_message(list(set([workflow.username] + conf.get('ADMIN_USER', 'admin').split(','))),
+                             __('任务流 %s：%s') % (workflow.name, note))
+            except Exception as e:
+                logging.error('reconcile push message fail: %s', e)
+
+
 @celery_app.task(name="task.delete_notebook", bind=True)
 def delete_notebook(task):
     # 清理所有过期 notebook（CPU/GPU 统一按 changed_on 判定，不再仅 resource_gpu!='0'）。

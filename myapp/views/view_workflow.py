@@ -15,7 +15,7 @@ from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from flask import jsonify, make_response, send_from_directory, send_file
 import pysnooper
-from myapp.models.model_job import Pipeline, Workflow
+from myapp.models.model_job import Pipeline, RunHistory, Workflow
 from flask_appbuilder.actions import action
 from myapp.project import push_message
 from myapp import app, appbuilder, db, event_logger, cache
@@ -137,18 +137,30 @@ class Workflow_ModelView_Base():
     # 删除之前的 workflow和相关容器
     # @pysnooper.snoop()
     def delete_more(self, workflow):
-        try:
-            k8s_client = py_k8s.K8s(workflow.pipeline.project.cluster.get('KUBECONFIG', ''))
-            k8s_client.delete_workflow(
-                all_crd_info=conf.get("CRD_INFO", {}),
-                namespace=workflow.namespace,
-                run_id=json.loads(workflow.labels).get("run-id", '')
-            )
-            workflow.status = 'Deleted'
-            workflow.change_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            db.session.commit()
-        except Exception as e:
-            traceback.print_exc()
+        # 删除失败必须抛出（system error 不当业务降级吞掉）：stop/批量删除据此给用户明确反馈，
+        # 不再无条件 flash「清理完成」造成假成功（BUG-008 stop 一致性）
+        if workflow.pipeline:
+            kubeconfig = workflow.pipeline.project.cluster.get('KUBECONFIG', '')
+        else:
+            # 无 pipeline 的集群级实例（DAG 详情回填等）：按 workflow.cluster 回退取 kubeconfig，
+            # 避免 .pipeline.project 为 None 时静默失败
+            kubeconfig = conf.get('CLUSTERS', {}).get(workflow.cluster or '', {}).get('KUBECONFIG', '')
+        k8s_client = py_k8s.K8s(kubeconfig)
+        labels = json.loads(workflow.labels or '{}')
+        run_id = labels.get("run-id", '')
+        k8s_client.delete_workflow(
+            all_crd_info=conf.get("CRD_INFO", {}),
+            namespace=workflow.namespace,
+            run_id=run_id,
+        )
+        workflow.status = 'Deleted'
+        workflow.change_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        # 同步运行历史终态：stop 后运行视图(workflow)与运行历史(RunHistory)保持一致
+        if run_id:
+            run_history = db.session.query(RunHistory).filter_by(run_id=run_id).first()
+            if run_history:
+                run_history.status = 'Deleted'
+        db.session.commit()
 
     # 基础批量删除
     # @pysnooper.snoop()
@@ -156,7 +168,13 @@ class Workflow_ModelView_Base():
         if not items:
             abort(404)
         for item in items:
-            self.delete_more(item)
+            try:
+                self.delete_more(item)
+            except Exception as e:
+                # 单条失败可见反馈并继续其余条目（不静默跳过，不中断整批）
+                db.session.rollback()
+                flash(__('删除 %s 失败：%s') % (item.name, e), "error")
+                continue
             if item:
                 try:
                     labels = json.loads(item.labels) if item.labels else {}
@@ -216,7 +234,12 @@ class Workflow_ModelView_Base():
         workflow = db.session.query(self.datamodel.obj).filter_by(id=crd_id).first()
         # 只有管理员和创建者可以
         if workflow.username==g.user.username or g.user.is_admin() or (workflow.pipeline and workflow.pipeline.project.user_role(g.user.id)== 'creator'):
-            self.delete_more(workflow)
+            try:
+                self.delete_more(workflow)
+            except Exception as e:
+                # 删除失败：明确反馈，不标 Deleted、不假成功
+                flash(__('清理失败：%s') % e, 'error')
+                return redirect(request.referrer)
             flash(__('清理完成'), 'success')
         else:
             flash(__('no permission'), 'warning')

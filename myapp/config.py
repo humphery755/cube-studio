@@ -561,6 +561,10 @@ class CeleryConfig(object):
         "task_cronhpa": {
             "task": "task.cronhpa",   # 定时伸缩容：扫描 cronhpa 非空的推理服务按区间调副本
             'schedule': crontab(minute='*/5'),
+        },
+        "task_reconcile_workflow_status": {
+            "task": "task.reconcile_workflow_status",   # BUG-008: 卡死/镜像异常态 workflow 状态校正
+            'schedule': crontab(minute='*/2'),
         }
     }
 

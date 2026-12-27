@@ -26,10 +26,14 @@ class TestBeatSchedule(unittest.TestCase):
                 ('task_push_workspace_size', 'task.push_workspace_size'),
                 ('task_adjust_node_resource', 'task.adjust_node_resource')):
             self.assertEqual(CeleryConfig.beat_schedule[key]['task'], task_name)
+        # BUG-008: 状态校正任务入表并可被 beat 调度
+        self.assertEqual(CeleryConfig.beat_schedule['task_reconcile_workflow_status']['task'],
+                         'task.reconcile_workflow_status')
 
     def test_tasks_registered(self):
         for name in ('task.delete_notebook', 'task.push_workspace_size', 'task.adjust_node_resource'):
             self.assertIn(name, celery_app.tasks)
+        self.assertIn('task.reconcile_workflow_status', celery_app.tasks)
 
 
 if __name__ == '__main__':
