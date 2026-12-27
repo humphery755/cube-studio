@@ -101,3 +101,11 @@
 - dev 库 `alembic_version` 当前为 `c3d4e5f6a7b8`，不在仓库 `myapp/migrations/versions/` 的迁移链内（仓库 head 为 `a1c2d3e4f5a6`），`myapp db upgrade` 无法自动跑通。本次 `dataset`/`model` 的 (name,version) 唯一约束（迁移文件 `d4e5f6a7b8c9`）改为直接在 dev 库用 ALTER 应用到现有库，同时保留了模型 `__table_args__` 与迁移文件/单测。
 - `.env-usql`（usql DB 配置，含密码）已加入 `.gitignore`。
 - 本工作区（orca 独立 worktree）不带 `.venv`/`.env.local`，跑测试时需临时软链主工作区 `/home/humphery/workspace/humphery755-dev/cube-studio` 的对应文件。
+
+## B8 基础能力批次踩坑（2026-12-27）
+
+- **create_db.py/check_tables.py 必须自包含**（不 import myapp 包）：两者是 entrypoint 里应用 boot 之前的预检脚本，`from myapp.xxx import` 会拉起整个 Flask 应用（1s+、依赖 Redis/DB 才能跑）；历史契约还有「模块级入口调用」（admin/test_create_db 靠 exec_module 驱动初始化），去掉会红 4 例。方言判定逻辑两脚本各自独立（改动需对齐）。
+- **后端 translations 的 messages.po 是 0 字节空骨架**（a7dcf92 迁入即空，设计文档「po 源在库」与实际不符）：pybabel compile 对空 po 报 fuzzy skip 不产出 .mo；run.sh compile_translations 按 `[ -s po ]` 跳过空骨架（幂等不空转），首个真实翻译条目落地即自动生效。
+- **迁移链序号口径**：「迁移 12/18」= 从 base 起链序第 12/18 个（7227cb38c9b1/40e1215ccbd6，仅这两个用 mysql.* 方言类型）；8feab47444dc 等其余 mysql.* 迁移（MEDIUMTEXT/InnoDB 参数）未条件化，from-scratch PG 迁移链未认证（环境受限档，待 PG 实例）。另 dev 库 alembic_version=c3d4e5f6a7b8 而 B5 又加了 c5d6e7f8a9b0 新迁移（双 head 未合并），schema 变更仍走 dev 库直改。
+- **test_sqllab_kill.py 曾假通过**：`if __name__ == '__main':`（少一个下划线）导致 23 例从未执行、退出码 0；已修并全绿。新测试跑完必须看到「Ran N tests」行才算真执行。
+- **istio TLS 部署口径**：`install/kubernetes/gateway-tls.yaml`（443 SIMPLE TLS，credentialName=kubeflow-tls-certs）；业务 URL scheme 由 `myapp/utils/url_scheme.py` 推导（X-Forwarded-Proto 优先，多级取最外层）；`ip` 列/`node_port_url` 等 ip:NodePort 直连入口保持 http（NodePort 端口无 TLS，按请求 scheme 会产出打不开的 https 链接）。
