@@ -748,10 +748,27 @@ class Myapp(BaseMyappView):
 
             # print(aihub['children'])
             projetc['children'].append(links)
+        # 消息中心（G3-2）：通用只读列表 + 首页未读轮询同源
+        message_menu = {
+            "name": 'msg_center',
+            "title": __('消息中心'),
+            "isExpand": False,
+            "isMenu": True,
+            "icon": '<svg t="1704356401904" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4270" width="200" height="200"><path d="M512 128C298.7 128 128 298.7 128 512v320c0 35.3 28.7 64 64 64h320c213.3 0 384-170.7 384-384S725.3 128 512 128z m0 576c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z" p-id="4271"></path></svg>',
+            "children": [
+                {
+                    "name": 'message_list',
+                    "title": __('消息列表'),
+                    "icon": '<svg viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="200" height="200"><path d="M512 85.3C285.9 85.3 102.4 232 102.4 414.7c0 96 51.2 181.3 131.2 239.2-2.1 40.5-15.4 76.8-38.4 108.8-4.3 5.1-4.3 12.8 0 21.3 3.2 2.1 6.4 4.3 11.7 4.3 66.7 0 122.9-31.6 160-79.2 43.2 10.7 89.6 16 138.7 16 226.1 0 409.6-146.7 409.6-329.3C921.6 232 738.1 85.3 512 85.3z"></path></svg>',
+                    "menu_type": "api",
+                    "url": "/message_modelview/api/",
+                }
+            ]
+        }
         # if conf.get('BABEL_DEFAULT_LOCALE','zh')=='en':
         #     menu = [projetc, data, dev, ml, service]
         # else:
-        menu = [projetc, data, dev, ml, service, aihub, chat]
+        menu = [message_menu, projetc, data, dev, ml, service, aihub, chat]
 
         if conf.get('MENU', []):
             menu = conf.get('MENU', [])

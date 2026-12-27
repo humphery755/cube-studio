@@ -709,6 +709,9 @@ ENABEL_ALERT_HOMEPAGE=True  # 报警消息是否在首页显示
 # feishu(飞书)/webhook(通用); receivers: 接收用户名列表，空=广播所有推送;
 # body_template: 通用 webhook 的消息体模板($title/$content 占位)。
 PUSH_CHANNELS = json.loads(os.environ.get('PUSH_CHANNELS', ) or '{}')
+# G3-2 报警转发入口鉴权令牌（pushgateway/alertmanager POST /message_modelview/api/alert）。
+# 为空=不鉴权（保持上游白名单开放语义）；配置后需带 X-Alert-Token 或 ?token= 一致才写入。
+PUSH_ALERT_TOKEN = os.environ.get('PUSH_ALERT_TOKEN', '')
 # 各类model list界面的帮助文档
 HELP_URL={}
 

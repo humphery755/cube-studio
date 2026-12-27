@@ -206,3 +206,19 @@ def record_message(receivers, title, content, source='platform', level='info', l
         rows.append(row)
     db.session.commit()
     return rows
+
+
+def push_alert(title, content, level='warning', source='pushgateway', receiver='all'):
+    """平台级报警（G3-2 pushgateway/alertmanager 转发同写此表）：先落 Message 表留痕
+    （渠道未配置也记录），再经广播渠道转发；转发失败写失败态+ERROR+上抛（同 push 失败语义）。"""
+    record_message([receiver], title, content, source=source, level=level, status='success')
+    for name, ch in _match_channels([receiver]):
+        try:
+            _send_channel(ch, title, content)
+        except Exception as e:
+            err = '渠道[%s]报警转发失败: %s' % (name, e)
+            logger.error(err)
+            record_message([receiver], title, content, source=source, level=level,
+                           status='failed', err_msg=str(e)[:1000])
+            raise MyappException(err) from e
+    return True
