@@ -855,3 +855,84 @@ CLUSTERS={
 
 
 HOST = CLUSTERS[ENVIRONMENT].get('HOST',None)
+
+# ---- 2026-12-26/27 批次新增配置（与 myapp/config.py 保持同步）----
+AUTH_TYPE_MAP = {
+    'AUTH_DB': AUTH_DB,
+    'AUTH_LDAP': AUTH_LDAP,
+    'AUTH_OAUTH': AUTH_OAUTH,
+    'AUTH_REMOTE_USER': AUTH_REMOTE_USER,
+    'AUTH_OID': AUTH_OID,
+}
+
+ENABLE_RBAC = os.getenv('ENABLE_RBAC', 'false').lower() == 'true'
+
+MAX_PARALLEL_TASK_CPU=0
+
+MAX_PARALLEL_TASK_MEM=0
+
+MAX_PARALLEL_TASK_GPU=0
+
+PARALLEL_TASK_QUOTA_BY='user'
+
+GPU_RESOURCE_MAP={
+    'nvidia': 'nvidia.com/gpu',
+    'ascend': 'huawei.com/Ascend910',
+    'cambricon': 'cambricon.com/mlu',
+    'gcu': 'gcu.com/all',
+}
+
+RDMA_RESOURCE_NAME=''
+
+VGPU_RESOURCE=''              # HAMi vGPU 资源名（如 'nvidia.com/gpu' 的共享标注形式）
+
+VGPU_DRIVE_TYPE=''            # HAMi 驱动类型（按部署集群填写，launcher/设备插件消费）
+
+TASK_APPROVE_RECEIVERS=os.environ.get('TASK_APPROVE_RECEIVERS', '')
+
+PUSH_CHANNELS = json.loads(os.environ.get('PUSH_CHANNELS', ) or '{}')
+
+PUSH_ALERT_TOKEN = os.environ.get('PUSH_ALERT_TOKEN', '')
+
+NOTEBOOK_EXPIRE_REMIND_DAYS = 7     # 过期前 N 天向归属用户推送续期提醒
+
+NOTEBOOK_RENEW_DAYS = 30            # 续期 action 默认延长 expire 的天数
+
+INFERNENCE_ENV={
+    'vllm':['HF_ENDPOINT=https://hf-mirror.com'],
+    # vllm-distributed：RoCE/IB 通信相关变量（官方文档：多机分布式部署）
+    'vllm-distributed':['HF_ENDPOINT=https://hf-mirror.com','NCCL_IB_HCA=mlx5','NCCL_DEBUG=INFO'],
+    'ollama':['OLLAMA_HOST=0.0.0.0','OLLAMA_MODELS=$model_path'],
+    'triton-llm':[],
+    'mindie':[],
+    'mindie-distributed':[]
+}
+
+INFERNENCE_PORTS={
+    'vllm':'8000',
+    'vllm-distributed':'8000',
+    'ollama':'11434',
+    'triton-llm':'8000',
+    'mindie':'1025,1026',
+    'mindie-distributed':'1025,1026'
+}
+
+INFERNENCE_METRICS={
+    'vllm':'',
+    'vllm-distributed':'',
+    'ollama':'',
+    'triton-llm':'',
+    'mindie':'',
+    'mindie-distributed':''
+}
+
+INFERNENCE_HEALTH={
+    'vllm':'8000:/v1/models',
+    'vllm-distributed':'8000:/v1/models',
+    'ollama':'11434:/v1/models',
+    'triton-llm':'8000:/v1/models',
+    'mindie':'1025:/v1/models',
+    'mindie-distributed':'1025:/v1/models'
+}
+
+ENABLE_INFERENCE=[]
