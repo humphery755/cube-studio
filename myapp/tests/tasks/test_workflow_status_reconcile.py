@@ -196,5 +196,34 @@ class StopConsistencyTest(unittest.TestCase):
         self.assertEqual(wf.status, 'Deleted')
 
 
+
+import unittest as _unittest_mod
+
+
+class StopAllResponseShape(_unittest_mod.TestCase):
+    """BUG-008 前端半边：FAB @action 是 AJAX 调用，stop_all 返回 redirect 会让
+    前端 action 回调拿到整页 HTML 而无任何反馈（「点击无响应」）；须对齐
+    muldelete 的 JSON 返回形态。"""
+
+    def test_stop_all_returns_json_not_redirect(self):
+        from unittest import mock
+        from flask import g
+        from types import SimpleNamespace
+        from myapp.views.view_workflow import Workflow_ModelView_Base
+
+        with app.test_request_context('/workflow_modelview/action/stop_all', method='POST'):
+            g.user = SimpleNamespace(username='admin', id=1, is_admin=lambda: True, get_id=lambda: 1)
+            item = SimpleNamespace(id=1, name='wf-a', username='admin', get_id=lambda: 1)
+            with mock.patch.object(Workflow_ModelView_Base, 'base_muldelete') as m:
+                m.return_value = None
+                resp = Workflow_ModelView_Base.stop_all(Workflow_ModelView_Base(), [item])
+            import json as _json
+            try:
+                payload = _json.loads(resp)
+                self.assertIn('success', payload)
+            except (TypeError, ValueError):
+                self.fail('stop_all 返回非 JSON（疑似 redirect）: %r' % (resp,))
+
+
 if __name__ == '__main__':
     unittest.main()

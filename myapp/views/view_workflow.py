@@ -210,7 +210,13 @@ class Workflow_ModelView_Base():
     def stop_all(self, items):
         items = [item for item in items if item.username==g.user.username or g.user.is_admin()]
         self.base_muldelete(items)
-        return redirect(request.referrer)
+        # FAB @action 前端走 AJAX：redirect 会让回调拿到整页 HTML 而「点击无响应」
+        # （BUG-008 前端半边），对齐 muldelete 的 JSON 返回形态
+        return json.dumps(
+            {
+                "success": [item.name for item in items],
+                "fail": []
+            }, indent=4, ensure_ascii=False)
 
     @action("muldelete", "删除", "确定删除所选记录?", "fa-trash", single=False)
     @event_logger.log_this
