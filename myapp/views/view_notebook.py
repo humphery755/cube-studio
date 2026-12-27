@@ -168,12 +168,20 @@ class Notebook_ModelView_Base():
         self.add_form_extra_fields['resource_gpu'] = StringField(
             _('gpu'),
             default='0',
-            description= _('申请的gpu卡数目，示例:2，每个容器独占整卡。申请具体的卡型号，可以类似 1(V100)'),
+            description= _('申请的gpu卡数目，示例:2，每个容器独占整卡。申请具体的卡型号，可以类似 1(V100)；共享模式填 -1'),
             widget=BS3TextFieldWidget(),
             validators=[DataRequired(),Regexp('^[\-\.0-9,a-zA-Z\(\)]*$')]
         )
 
-        columns = ['name', 'describe', 'images', 'resource_memory', 'resource_cpu', 'resource_gpu']
+        self.add_form_extra_fields['resource_rdma'] = StringField(
+            _('rdma申请'),
+            default='0',
+            description= _('rdma 网卡数量；非空时下发 KFJ_TASK_RESOURCE_RDMA 与 RDMA_RESOURCE_NAME'),
+            widget=BS3TextFieldWidget(),
+            validators=[Regexp('^[0-9]*$')]
+        )
+
+        columns = ['name', 'describe', 'images', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma']
 
         self.add_columns = ['project'] + columns  # 添加的时候没有挂载配置，使用项目中的挂载配置
 

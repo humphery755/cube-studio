@@ -96,6 +96,7 @@ from flask_appbuilder import expose
 import datetime, time, json
 
 conf = app.config
+logger = logging.getLogger(__name__)
 
 
 class Pipeline_Filter(MyappFilter):
@@ -420,6 +421,21 @@ def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
             if 0 == gpu_num:
                 # 没要gpu的容器，就要加上可视gpu为空，不然gpu镜像能看到和使用所有gpu
                 container_envs.append(('NVIDIA_VISIBLE_DEVICES', 'none'))
+
+            # G2-4 gpu_card_seq→CUDA_VISIBLE_DEVICES：仅共享 -1 模式生效（卡序参数存 task.expand.gpu_card_seq，如 0,1/0-3）；
+            # 整卡独占与资源请求并用时设备插件不建议，忽略该参数并记 INFO 日志
+            expand = json.loads(task.expand) if task.expand else {}
+            gpu_card_seq = str(expand.get('gpu_card_seq', '') or '').strip()
+            if gpu_card_seq:
+                if gpu_num == -1:
+                    container_envs.append(('CUDA_VISIBLE_DEVICES', gpu_card_seq))
+                else:
+                    logger.info("任务 %s 非共享模式（gpu=%s），忽略 gpu_card_seq=%s", task.name, resource_gpu, gpu_card_seq)
+
+        # G2-4 RDMA：resource_rdma 申请数非 0 时下发 KFJ_TASK_RESOURCE_RDMA/RDMA_RESOURCE_NAME（launcher 消费端在库）
+        if str(task.resource_rdma or '').strip() not in ('', '0'):
+            container_envs.append(('KFJ_TASK_RESOURCE_RDMA', str(task.resource_rdma)))
+            container_envs.append(('RDMA_RESOURCE_NAME', str(conf.get('RDMA_RESOURCE_NAME', '') or '')))
         # 配置host
         host_aliases = {}
 

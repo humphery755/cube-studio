@@ -591,6 +591,21 @@ MAX_PARALLEL_TASK_CPU=0
 MAX_PARALLEL_TASK_MEM=0
 MAX_PARALLEL_TASK_GPU=0
 PARALLEL_TASK_QUOTA_BY='user'
+
+# G2-4 GPU/异构资源下发链路：
+# 厂商→kubernetes 扩展资源名映射（core.get_gpu 消费；任务 GPU 申请 `2(厂商,卡型)` 查此表；厂商缺省 nvidia 向后兼容）
+GPU_RESOURCE_MAP={
+    'nvidia': 'nvidia.com/gpu',
+    'ascend': 'huawei.com/Ascend910',
+    'cambricon': 'cambricon.com/mlu',
+    'gcu': 'gcu.com/all',
+}
+# RDMA 资源名：任务/notebook 填了 resource_rdma 后下发环境变量 KFJ_TASK_RESOURCE_RDMA 与 RDMA_RESOURCE_NAME；
+# 默认空=未启用 RDMA（launcher 消费端在库，见 job-template）
+RDMA_RESOURCE_NAME=''
+# HAMi vGPU（环境受限档：无 HAMi 集群不可验，配置面先行）。共享 -1 模式且配置时覆盖扩展资源名
+VGPU_RESOURCE=''              # HAMi vGPU 资源名（如 'nvidia.com/gpu' 的共享标注形式）
+VGPU_DRIVE_TYPE=''            # HAMi 驱动类型（按部署集群填写，launcher/设备插件消费）
 ENABLE_TASK_APPROVE=False   # 是否启动任务申请授权，需要重写推送通知，由推送通知进行对接授权接口
 
 CELERY_CONFIG = CeleryConfig

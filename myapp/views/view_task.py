@@ -98,10 +98,10 @@ class Task_ModelView_Base():
     show_columns = ['name', 'label', 'pipeline', 'job_template', 'volume_mount', 'command', 'overwrite_entrypoint',
                     'working_dir', 'args_html', 'resource_memory', 'resource_cpu', 'resource_gpu', 'timeout', 'retry',
                     'skip', 'created_by', 'changed_by', 'created_on', 'changed_on', 'monitoring_html']
-    add_columns = ['name', 'label', 'job_template', 'pipeline', 'working_dir', 'command', 'args', 'volume_mount', 'resource_memory', 'resource_cpu', 'resource_gpu', 'timeout', 'retry', 'skip',
+    add_columns = ['name', 'label', 'job_template', 'pipeline', 'working_dir', 'command', 'args', 'volume_mount', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma', 'timeout', 'retry', 'skip',
                    'expand']
     edit_columns = ['name', 'label', 'working_dir', 'command', 'args', 'volume_mount', 'resource_memory',
-                    'resource_cpu', 'resource_gpu', 'timeout', 'retry', 'skip', 'expand']
+                    'resource_cpu', 'resource_gpu', 'resource_rdma', 'timeout', 'retry', 'skip', 'expand']
     base_order = ('id', 'desc')
     order_columns = ['id']
     search_columns = ['pipeline', 'name', 'label']
@@ -200,7 +200,15 @@ class Task_ModelView_Base():
         ),
     }
 
-    add_form_extra_fields['resource_gpu'] = StringField('gpu', default='0', description= _('gpu的资源使用配置(单位卡)，示例:1，2，训练任务每个容器独占整卡。申请具体的卡型号，可以类似 1(V100)'),widget=BS3TextFieldWidget(),validators=[DataRequired(),Regexp('^[0-9a-zA-Z\\-\\(\\)（）]*$')])
+    add_form_extra_fields['resource_gpu'] = StringField('gpu', default='0', description= _('gpu的资源使用配置(单位卡)，示例:1，2，训练任务每个容器独占整卡。申请具体的卡型号，可以类似 1(V100)；共享模式填 -1（多容器共卡，高级参数 expand 配 {"gpu_card_seq": "0,1"} 可约束卡序，仅共享模式生效）；异构厂商用 `卡数(a厂商,卡型号)` 如 1(ascend,910B)'),widget=BS3TextFieldWidget(),validators=[DataRequired(),Regexp('^[0-9a-zA-Z\\-\\(\\)（）,]*$')])
+
+    add_form_extra_fields['resource_rdma'] = StringField(
+        _('rdma申请'),
+        default='0',
+        description= _('rdma 网卡数量；非空时下发 KFJ_TASK_RESOURCE_RDMA 与 RDMA_RESOURCE_NAME（需集群配 RDMA）'),
+        widget=BS3TextFieldWidget(),
+        validators=[Regexp('^[0-9]*$')]
+    )
 
     edit_form_extra_fields = add_form_extra_fields
 

@@ -44,6 +44,7 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
     resource_memory = Column(String(100), default='10G',comment='申请内存')
     resource_cpu = Column(String(100), default='10',comment='申请cpu')
     resource_gpu = Column(String(100), default='0',comment='申请gpu')
+    resource_rdma = Column(String(100), default='0',comment='rdma的资源数量')  # G2-4
     expand = Column(Text, default='{}',comment='扩展参数')
 
     def __repr__(self):

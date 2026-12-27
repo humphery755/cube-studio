@@ -1598,36 +1598,66 @@ def get_cpu(resource_cpu):
     return resource_cpu, cpu_type
 
 def get_gpu(resource_gpu,resource_name=None):
-    gpu_num = 0
-    if not resource_name:
-        resource_name = 'nvidia.com/gpu'
-    gpu_type = None
+    """解析任务 GPU 申请，返回 (gpu_num, gpu_type, resource_name)。
 
+    支持（04-管理.md G2-4）：
+    - 非负整数整卡：`2`、`1(V100)`（厂商缺省 nvidia，旧路径行为不变）
+    - 共享模式：`-1`（透传给 launcher 的 privileged 共享分支，平台不占资源请求）
+    - 厂商,卡型：`2(ascend,910B)`（厂商查 GPU_RESOURCE_MAP 得扩展资源名，缺省 nvidia 向后兼容）
+    resource_name 优先取入参，其次按厂商映射；VGPU_RESOURCE（HAMi 环境受限档）在共享模式覆盖资源名。
+    """
+    from myapp import conf
+    resource_map = conf.get('GPU_RESOURCE_MAP', {}) or {}
+    gpu_num = 0
+    vendor = None
+
+    if not resource_name:
+        resource_name = resource_map.get('nvidia', 'nvidia.com/gpu')
+
+    gpu_type = None
+    inner = None
     if resource_gpu:
         # 英文括号
         if '(' in resource_gpu:
-            gpu_type = re.findall(r"\((.+?)\)", resource_gpu)
-            gpu_type = gpu_type[0] if gpu_type else None
+            inner = re.findall(r"\((.+?)\)", resource_gpu)
+            inner = inner[0] if inner else None
         # 中文括号
-        if '（' in resource_gpu:
-            gpu_type = re.findall(r"（(.+?)）", resource_gpu)
-            gpu_type = gpu_type[0] if gpu_type else None
+        elif '（' in resource_gpu:
+            inner = re.findall(r"（(.+?)）", resource_gpu)
+            inner = inner[0] if inner else None
 
-        if gpu_type and ',' in gpu_type:
-            raise ValueError("GPU type only supports NVIDIA GPU model names")
+        if inner:
+            # `vendor,card_type`：厂商显式（如 ascend,910B）；否则整括号是卡型（如 V100，vendor 缺省 nvidia）
+            if ',' in inner:
+                vendor, card_type = inner.split(',', 1)
+                vendor = (vendor or '').strip().lower()
+                card_type = (card_type or '').strip()
+                gpu_type = card_type if card_type else None
+            else:
+                gpu_type = inner
+            if vendor and vendor not in resource_map:
+                raise ValueError("GPU vendor %r not in GPU_RESOURCE_MAP: %s" % (vendor, ','.join(resource_map)))
 
         # 处理中文括号，和英文括号
         resource_gpu = resource_gpu[0:resource_gpu.index('(')] if '(' in resource_gpu else resource_gpu
         resource_gpu = resource_gpu[0:resource_gpu.index('（')] if '（' in resource_gpu else resource_gpu
         resource_gpu = resource_gpu.strip()
         if resource_gpu:
-            if not re.fullmatch(r"\d+", resource_gpu):
-                raise ValueError("GPU resource only supports non-negative integer quantities")
-            gpu_num = int(resource_gpu)
+            if resource_gpu == '-1':
+                gpu_num = -1  # 共享模式：占位 G2-4，具体由 launcher 消费端处置
+            elif not re.fullmatch(r"\d+", resource_gpu):
+                raise ValueError("GPU resource only supports non-negative integer quantities or -1 for shared")
+            else:
+                gpu_num = int(resource_gpu)
 
     gpu_type = gpu_type.upper() if gpu_type else None
 
-    # gpu_num 只支持整卡数量。
+    # 厂商显式 → 查映射得扩展资源名；共享 -1 且配置了 VGPU_RESOURCE（HAMi 环境受限档）→ 覆盖资源名
+    if vendor:
+        resource_name = resource_map.get(vendor, resource_name)
+    elif gpu_num == -1 and conf.get('VGPU_RESOURCE'):
+        resource_name = conf.get('VGPU_RESOURCE')
+
     return gpu_num, gpu_type, resource_name
 
 # 按expand字段中index字段进行排序
