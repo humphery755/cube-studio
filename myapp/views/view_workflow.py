@@ -10,6 +10,7 @@ from flask_appbuilder.baseviews import expose_api
 
 from myapp.views.baseSQLA import MyappSQLAInterface as SQLAInterface
 from myapp.utils import core
+from myapp.utils.url_scheme import url_prefix
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from flask import jsonify, make_response, send_from_directory, send_file
@@ -673,7 +674,7 @@ class Workflow_ModelView_Base():
         except Exception as e:
             print(e)
 
-        host_url = "http://" + conf.get("CLUSTERS", {}).get(cluster_name, {}).get("HOST", request.host).split('|')[-1]
+        host_url = url_prefix() + conf.get("CLUSTERS", {}).get(cluster_name, {}).get("HOST", request.host).split('|')[-1]
 
         online_pod_log_url = "/k8s/web/log/%s/%s/%s/main" % (cluster_name, namespace, pod_name)
         offline_pod_log_url = f'/workflow_modelview/api/web/log/{cluster_name}/{namespace}/{workflow_name}/{pod_name}/main.log'

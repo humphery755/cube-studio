@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 import json
 from sqlalchemy import Text
 from myapp.utils import core
+from myapp.utils.url_scheme import url_prefix
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp.models.helpers import AuditMixinNullable
@@ -173,7 +174,7 @@ class Service(Model,AuditMixinNullable,MyappModelBase,service_common):
 </div>
 '''
         elif self.ready:
-            url = "http://" + host_port
+            url = url_prefix() + host_port
             return Markup(f'<a target=_blank href="{url}">{host_port}</a>')
         else:
             return host_port
@@ -464,7 +465,7 @@ class InferenceService(Model,AuditMixinNullable,MyappModelBase,service_common):
 </div>
 '''
         elif self.ready:
-            url = "http://" + host_port + path
+            url = url_prefix() + host_port + path
             return Markup(f'<a target=_blank href="{url}">{host_port}</a>')
         else:
             return host_port

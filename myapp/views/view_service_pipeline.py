@@ -7,6 +7,7 @@ from myapp.models.model_job import Repository
 from flask import jsonify
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
+from myapp.utils.url_scheme import url_prefix
 from myapp import app, appbuilder, db
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from wtforms.validators import DataRequired, Length, Regexp
@@ -396,7 +397,7 @@ class Service_Pipeline_ModelView_Base():
     def web_monitoring(self, service_pipeline_id):
         service_pipeline = db.session.query(Service_Pipeline).filter_by(id=int(service_pipeline_id)).first()
         if service_pipeline.run_id:
-            url = "http://"+service_pipeline.project.cluster.get('HOST', request.host)+conf.get('GRAFANA_TASK_PATH')+ service_pipeline.name
+            url = url_prefix()+service_pipeline.project.cluster.get('HOST', request.host)+conf.get('GRAFANA_TASK_PATH')+ service_pipeline.name
             return redirect(url)
         else:
             flash('no running instance', 'warning')
@@ -407,7 +408,7 @@ class Service_Pipeline_ModelView_Base():
     def web_pod(self, service_pipeline_id):
         service_pipeline = db.session.query(Service_Pipeline).filter_by(id=service_pipeline_id).first()
         data = {
-            "url": "http://" + service_pipeline.project.cluster.get('HOST', request.host) + conf.get('K8S_DASHBOARD_CLUSTER','/k8s/dashboard/cluster/') + '#/search?namespace=%s&q=%s' % (conf.get('SERVICE_PIPELINE_NAMESPACE'), service_pipeline.name.replace('_', '-')),
+            "url": url_prefix() + service_pipeline.project.cluster.get('HOST', request.host) + conf.get('K8S_DASHBOARD_CLUSTER','/k8s/dashboard/cluster/') + '#/search?namespace=%s&q=%s' % (conf.get('SERVICE_PIPELINE_NAMESPACE'), service_pipeline.name.replace('_', '-')),
             "target":"div.kd-chrome-container.kd-bg-background",
             "delay":500,
             "loading": True

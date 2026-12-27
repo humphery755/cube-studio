@@ -1,0 +1,41 @@
+# G5-1 HTTPS 访问：istio Gateway 补 TLS（443 端口，证书经 Secret 引用）。
+#
+# 平台现有 HTTP Gateway（gateway.yaml 的 kubeflow-gateway，80/8080）只走明文；本清单在同一个
+# istio ingressgateway 上追加 443 TLS server，使业务 URL（按请求 scheme 生成，见 utils/url_scheme.py）
+# 与浏览器地址栏 https 一致。
+#
+# 证书准备（运维交付，见 README「HTTPS 访问」部署说明）：
+#   1. 用自签证书时：
+#        openssl req -x509 -newkey rsa:2048 -nodes -keyout tls.key -out tls.crt \
+#          -days 3650 -subj "/CN=*.example.com" -addext "subjectAltName=DNS:*.example.com"
+#     覆盖泛域名 *.SERVICE_DOMAIN（config.py 的 SERVICE_DOMAIN，默认 *.kubeflow.example.com 类）；
+#   2. 用正式证书（企业/Let's Encrypt）时把 key/crt 换成正式的；
+#   3. 注入则 k8s Secret（selector 匹配 istio-ingress 所在 namespace 的 Secret）：
+#        kubectl -n istio-ingress create secret tls kubeflow-tls-certs --key=tls.key --cert=tls.crt
+#   4. 若证书 Secret 放在非 istio-ingress namespace，给 istio-ingress 的 ServiceAccount 授权
+#      get/watch/list secrets 后，把 credentialName 指向该 Secret 全名，并给 Secret 打上
+#      networking.istio.io/gateway 标签（选型见 istio 多 namespace Secret 挂载规范）。
+#
+# 覆盖参数说明：本文件按数据中心默认结构编写（Gateway 在 kubeflow namespace、
+# 证书 Secret 名 kubeflow-tls-certs）。生产 overlay 如需改证书路径/命名空间，只改下面
+# 的 credentialName 与 metadata.namespace 两处即可，443 端口与 credentialName 引用模式不变。
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: kubeflow-gateway-tls
+  namespace: kubeflow
+spec:
+  selector:
+    istio: ingressgateway         # pod 的 label，与 gateway.yaml 的 kubeflow-gateway 同一 selector
+  servers:
+    - hosts:
+        - '*'
+      port:
+        number: 443
+        protocol: HTTPS
+        name: https
+      tls:
+        mode: SIMPLE
+        # 证书经 Secret 引用：必须是 istio-ingress 同 namespace 的 tls 类型 Secret。
+        # overlay 想换证书时改 credentialName（并把对应 Secret 放到同 namespace）。
+        credentialName: kubeflow-tls-certs

@@ -30,6 +30,7 @@ import datetime
 metadata = Model.metadata
 conf = app.config
 from myapp.utils import core
+from myapp.utils.url_scheme import url_prefix
 from myapp.utils.py import py_k8s
 
 class Repository(Model,AuditMixinNullable,MyappModelBase):
@@ -592,7 +593,7 @@ class Task(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
     def monitoring_html(self):
         try:
             monitoring = json.loads(self.monitoring)
-            monitoring['link']="http://"+self.pipeline.project.cluster.get('HOST', request.host).split('|')[-1]+conf.get('GRAFANA_TASK_PATH','')+monitoring.get('pod_name','')
+            monitoring['link']=url_prefix()+self.pipeline.project.cluster.get('HOST', request.host).split('|')[-1]+conf.get('GRAFANA_TASK_PATH','')+monitoring.get('pod_name','')
             return Markup('<pre><code>' + json.dumps(monitoring,ensure_ascii=False,indent=4) + '</code></pre>')
         except Exception:
             return Markup('<pre><code> nothing </code></pre>')

@@ -459,3 +459,15 @@ parser.add_argument('--batch_size', type=int)
 ### 国产操作系统与私有化部署
 
 采用容器化 + Kubernetes 交付，应用与操作系统解耦，可运行于国产 ARM 服务器与信创软硬件环境，支持全离线私有化部署，满足党政、金融、能源等行业的自主可控与安全合规要求。
+
+## 部署文档项（G5-1）
+
+### HTTPS 访问
+
+- istio Gateway TLS manifest 在 `install/kubernetes/gateway-tls.yaml`：443 端口 SIMPLE TLS，证书经 `credentialName` 引用 Secret `kubeflow-tls-certs`；证书签发（自签或正式）与 `kubectl create secret tls` 注入步骤见该文件头注释，overlay 换证书只改 `credentialName`/`metadata.namespace` 两处。
+- 平台业务 URL（推理服务域名、监控与 k8s dashboard 链接等）按请求协议生成：网关 TLS 终止后透传 `X-Forwarded-Proto`，后端据此产出 `https://` 链接（`myapp/utils/url_scheme.py`）；直连 `ip:port` 的服务访问入口保持服务自身协议（http）。
+- 自签证书接入后浏览器首次访问需信任证书或手工放行。
+
+### 内网穿透（frp，待补部署文档）
+
+平台功能清单支持"反向代理和内网穿透方式访问"；frp 属运维交付流程而非平台功能，本仓库不内置其部署，当前仅记文档项：server 端部署在公网机器并开放 vhost http/https 端口，client 端把 istio-ingress Service 的 80/443 映射出去，泛域名 `*.SERVICE_DOMAIN` 解析到 frp server 即可。待有真实穿透环境再补完整部署文档。
