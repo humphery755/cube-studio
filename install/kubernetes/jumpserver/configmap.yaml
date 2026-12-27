@@ -1,0 +1,17 @@
+# encoding: utf-8
+# G4-9 跳板机认证与 DB 连接信息（Secret，stringData 部署时按环境填写，勿 commit 真实密码）
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jumpserver-auth
+  namespace: infra
+  labels:
+    app: notebook-jumpserver
+type: Opaque
+stringData:
+  password: "change-me-jump-password"
+  db-host: "mysql.infra"
+  db-port: "3306"
+  db-user: "root"
+  db-passwd: "change-me"
+  db-name: "kubeflow"

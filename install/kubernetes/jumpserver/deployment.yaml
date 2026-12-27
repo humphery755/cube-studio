@@ -1,0 +1,104 @@
+# encoding: utf-8
+# G4-9 跳板机 Deployment：通用 sshd 镜像 + 路由层（configmap 挂载），DB 连接经 Secret 注入
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notebook-jumpserver
+  namespace: infra
+  labels:
+    app: notebook-jumpserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notebook-jumpserver
+  template:
+    metadata:
+      name: notebook-jumpserver
+      labels:
+        app: notebook-jumpserver
+    spec:
+      containers:
+        - name: sshd
+          # 通用 sshd 镜像，构建方式见本目录 Dockerfile/README
+          image: ccr.ccs.tencentyun.com/cube-studio/jumpserver-sshd:ubuntu22.04
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 22
+              name: ssh
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            # 与平台 config.py NOTEBOOK_PORT 同口径（port_expr 由 router.py 消费）
+            - name: NOTEBOOK_PORT
+              value: "10000+10*ID"
+            - name: BLACK_PORT
+              value: "10250"
+            - name: JUMPSERVER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jumpserver-auth
+                  key: password
+            - name: JUMPSERVER_DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: jumpserver-auth
+                  key: db-host
+            - name: JUMPSERVER_DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: jumpserver-auth
+                  key: db-port
+            - name: JUMPSERVER_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: jumpserver-auth
+                  key: db-user
+            - name: JUMPSERVER_DB_PASSWD
+              valueFrom:
+                secretKeyRef:
+                  name: jumpserver-auth
+                  key: db-passwd
+            - name: JUMPSERVER_DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: jumpserver-auth
+                  key: db-name
+          volumeMounts:
+            - name: jumpserver-config
+              mountPath: /opt/jumpserver
+              readOnly: true
+            - name: sshd-config
+              mountPath: /etc/ssh/sshd_config
+              subPath: sshd_config
+              readOnly: true
+            - name: tz-config
+              mountPath: /usr/share/zoneinfo/Asia/Shanghai
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          livenessProbe:
+            tcpSocket:
+              port: 22
+            initialDelaySeconds: 10
+            periodSeconds: 30
+      volumes:
+        - name: jumpserver-config
+          configMap:
+            name: jumpserver-config
+            items:
+              - key: router.py
+                path: router.py
+        - name: sshd-config
+          configMap:
+            name: jumpserver-config
+            items:
+              - key: sshd_config
+                path: sshd_config
+        - name: tz-config
+          hostPath:
+            path: /usr/share/zoneinfo/Asia/Shanghai

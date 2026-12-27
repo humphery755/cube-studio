@@ -1,0 +1,19 @@
+# encoding: utf-8
+# G4-9 跳板机 Service：固定 NodePort 单端口（如 30022），供防火墙/ingress 单端口场景下 ssh 访问所有 notebook
+apiVersion: v1
+kind: Service
+metadata:
+  name: notebook-jumpserver
+  namespace: infra
+  labels:
+    app: notebook-jumpserver
+spec:
+  type: NodePort
+  selector:
+    app: notebook-jumpserver
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 22
+      # 固定 NodePort：对外 ssh -p <nodeport> <notebook名>-<owner>@<nodeIP>
+      nodePort: 30022

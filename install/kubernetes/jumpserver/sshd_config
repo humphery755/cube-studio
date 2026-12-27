@@ -1,0 +1,31 @@
+# encoding: utf-8
+# G4-9 跳板机 sshd 配置：登录用户名形如 <notebook名>-<owner>，
+# 认证通过后 ForceCommand 转由 router.py 按归属校验并转发至对应 notebook 的 SSH_PORT。
+Port 22
+Protocol 2
+
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+# 客户端会话经 ForceCommand 全量转发至目标 notebook 的 sshd，端到端加密，跳板不感知会话内容
+# %u = 客户端登录用户名（= OS 账号 <notebook名>-<owner>），router.py 据此校验归属并转发
+ForceCommand python3 /opt/jumpserver/router.py forward %u
+
+PasswordAuthentication yes
+PermitEmptyPasswords no
+PermitRootLogin no
+PubkeyAuthentication yes
+X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+PermitTunnel no
+GatewayPorts no
+PrintMotd no
+UseDNS no
+LogLevel VERBOSE
+
+# 会话空闲与频率防护
+ClientAliveInterval 300
+ClientAliveCountMax 6
+MaxStartups 10:30:60
