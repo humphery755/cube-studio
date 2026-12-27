@@ -630,6 +630,21 @@ def run_pipeline(pipeline, workflow_json):
     return crd_name
 
 
+def _pipeline_immutable(pipeline):
+    """G3-4 固化标记：Pipeline.parameter 里 `immutable: true|"true"`。
+
+    parameter 是后端扩展参数字典（demo 先例同址）；expand 是前端编排节点列表，
+    不能承载标量标志，故固化标记存入 parameter（复用 demo 先例，见 04-管理.md G3-4）。
+    """
+    try:
+        parameter = json.loads(pipeline.parameter or '{}')
+    except ValueError:
+        return False
+    if not isinstance(parameter, dict):
+        return False
+    return str(parameter.get('immutable', 'false')).lower() == 'true'
+
+
 class Pipeline_ModelView_Base():
     label_title = _('任务流')
     datamodel = SQLAInterface(Pipeline)
@@ -940,6 +955,9 @@ class Pipeline_ModelView_Base():
             parameter = json.loads(src_item.parameter)
             if parameter.get("demo", 'false').lower() == 'true':
                 raise MyappException(__("示例pipeline，不允许修改，请复制后编辑"))
+            # G3-4 固化任务流：对非 admin 显式拒绝编辑（admin 发布维护），语义对齐 demo:true 先例
+            if _pipeline_immutable(src_item) and not g.user.is_admin():
+                raise MyappException(__("固化任务流，不允许修改，请复制后编辑"))
         # REST PUT 走 marshmallow 不经 WTForms SelectField；且 baseApi.put 的 schema.load 先改库、
         # pre_update 在后（错误路径无 rollback 会脏 session 泄漏）——值域校验必须在改动前（pre_update_req）拦截
         if req_json and 'priority' in req_json and req_json.get('priority') not in ('high', 'low'):
@@ -1007,6 +1025,9 @@ class Pipeline_ModelView_Base():
     # 删除前先把下面的task删除了，把里面的运行实例也删除了，把定时调度删除了
     # @pysnooper.snoop()
     def pre_delete(self, pipeline):
+        # G3-4 固化任务流：对非 admin 显式拒绝删除（admin 发布维护）
+        if _pipeline_immutable(pipeline) and not g.user.is_admin():
+            raise MyappException(__("固化任务流，不允许删除，请复制后编辑"))
         db.session.commit()
         if __("(废弃)") not in pipeline.describe:
             pipeline.describe += __("(废弃)")
@@ -1173,7 +1194,8 @@ class Pipeline_ModelView_Base():
         pipeline = db.session.query(Pipeline).filter_by(id=pipeline_id).first()
 
         # 只有管理员和创建者可以debug
-        if pipeline.created_by_fk!=g.user.id and not g.user.is_admin():
+        # G3-4 固化任务流是管理员发布的只读模板：发布即全员可运行（跳过创建者/管理员门禁）
+        if pipeline.created_by_fk!=g.user.id and not g.user.is_admin() and not _pipeline_immutable(pipeline):
             # 模板创建者可以调试模板
             message = __('仅管理员或创建者，可运行该任务流')
             flash(message, 'warning')
@@ -1377,6 +1399,29 @@ class Pipeline_ModelView_Base():
             logging.error(e)
             raise e
 
+        return redirect(request.referrer)
+
+    # G3-4 固化：管理员把任务流标记为固化模板（parameter.immutable=true），供他人只读复用
+    @action("make_immutable", "固化", "把所选任务流固化为只读模板（仅管理员）", "fa-lock", single=False)
+    def make_immutable(self, pipelines):
+        if not g.user.is_admin():
+            return jsonify({"status": 1, "message": "仅管理员可固化任务流", "result": []})
+        for pipeline in (pipelines if isinstance(pipelines, list) else [pipelines]):
+            parameter = json.loads(pipeline.parameter) if pipeline.parameter else {}
+            parameter['immutable'] = 'true'
+            pipeline.parameter = json.dumps(parameter, indent=4, ensure_ascii=False)
+        db.session.commit()
+        return redirect(request.referrer)
+
+    @action("unfreeze_immutable", "解除固化", "把所选任务流解除固化（仅管理员）", "fa-unlock", single=False)
+    def unfreeze_immutable(self, pipelines):
+        if not g.user.is_admin():
+            return jsonify({"status": 1, "message": "仅管理员可解除固化", "result": []})
+        for pipeline in (pipelines if isinstance(pipelines, list) else [pipelines]):
+            parameter = json.loads(pipeline.parameter) if pipeline.parameter else {}
+            parameter.pop('immutable', None)
+            pipeline.parameter = json.dumps(parameter, indent=4, ensure_ascii=False)
+        db.session.commit()
         return redirect(request.referrer)
 
 
