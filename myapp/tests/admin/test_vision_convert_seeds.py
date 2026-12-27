@@ -33,7 +33,7 @@ class SeedContractTest(unittest.TestCase):
         for name in names:
             entry = self.data[name]
             self.assertTrue(entry.get('force_update'), '%s 缺 force_update' % name)
-            self.assertRegex(entry['image_name'], r'ccr\.ccs\.tencentyun\.com/cube-studio/(vision-process|model-convert):\d{8}')
+            self.assertRegex(entry['image_name'], r'registry\.tydic\.com/cube-studio/(vision-process|model_convert):\d{8}')
             self.assertIn('镜像需先执行 build.sh 构建推仓', entry['job_template_describe'], name)
 
     def test_vision_deal_commands_and_arg_names(self):
