@@ -807,8 +807,18 @@ class Notebook_ModelView_Base():
     @event_logger.log_this
     @expose_api(description="在线ide续期",url='/renew/<notebook_id>', methods=['GET', 'POST'])
     def renew(self, notebook_id):
+        # G4-2：admin 或本人可续期；body 可带 days（默认 NOTEBOOK_RENEW_DAYS），将 expire 延长至 now+days
         notebook = db.session.query(Notebook).filter_by(id=notebook_id).first()
-        notebook.changed_on = datetime.datetime.now()
+        if not notebook:
+            abort(404, description='notebook %s 不存在' % notebook_id)
+        if not g.user.is_admin() and notebook.created_by_fk != g.user.id:
+            abort(403, description='仅 admin 或 notebook 归属本人可续期')
+
+        timeout = int(conf.get('ENABLE_JUPYTER_EXPIRY',conf.get("CRD_INFO", {}).get('notebook', {}).get('timeout', 60 * 60 * 24 * 3)))
+        req = request.get_json(silent=True) or {}
+        days = int(req.get('days', conf.get('NOTEBOOK_RENEW_DAYS', 30)))
+        # expire = changed_on + timeout，令 expire = now + days
+        notebook.changed_on = datetime.datetime.now() + datetime.timedelta(days=days) - datetime.timedelta(seconds=timeout)
         db.session.commit()
         return redirect(conf.get('MODEL_URLS', {}).get('notebook', ''))
 

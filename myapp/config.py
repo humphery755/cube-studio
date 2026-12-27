@@ -809,6 +809,10 @@ K8S_NETWORK_MODE = 'iptables'   # iptables ipvs
 NOTEBOOK_EXCLUSIVE = False   # notebook 启动是否独占资源
 SERVICE_EXCLUSIVE = False   # 内部服务 启动是否独占资源
 
+# G4-2 notebook 自动清理与续期：过期前 N 天推送提醒；续期 action 默认延长天数
+NOTEBOOK_EXPIRE_REMIND_DAYS = 7     # 过期前 N 天向归属用户推送续期提醒
+NOTEBOOK_RENEW_DAYS = 30            # 续期 action 默认延长 expire 的天数
+
 MINIO_HOST = 'minio.kubeflow:9000'
 
 # 多行分割内网特定host

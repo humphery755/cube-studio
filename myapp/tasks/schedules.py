@@ -182,34 +182,45 @@ def delete_workflow(task):
 
 @celery_app.task(name="task.delete_notebook", bind=True)
 def delete_notebook(task):
-    # 删除jupyter
+    # 清理所有过期 notebook（CPU/GPU 统一按 changed_on 判定，不再仅 resource_gpu!='0'）。
+    # 过期前 NOTEBOOK_EXPIRE_REMIND_DAYS 天推送续期提醒（消费 G3-1 push，失败按其失败语义落 Message 失败态并在 ERROR 日志可定位）。
+    # DB 记录保留（审计），只清 pod，pod 清理语义维持。
     logging.info('============= begin run delete_notebook task')
     timeout = int(conf.get('ENABLE_JUPYTER_EXPIRY', conf.get("CRD_INFO", {}).get('notebook', {}).get('timeout',60 * 60 * 24 * 3)))
+    remind_days = int(conf.get('NOTEBOOK_EXPIRE_REMIND_DAYS', 7))
+    now = datetime.datetime.now()
     with session_scope(nullpool=True) as dbsession:
-        # 删除vscode的pod
         try:
-            for namespace in security_manager.get_all_notebook_namespace(dbsession):
-                alert_time = datetime.datetime.now() - datetime.timedelta(seconds=timeout) + datetime.timedelta(days=1)
-                # notebooks = dbsession.query(Notebook).filter(Notebook.changed_on < alert_time).all()   # 需要删除或者需要通知续期的notebook
-
-                # 获取过期的gpu notebook  删除
-                notebooks = dbsession.query(Notebook).filter(Notebook.changed_on < alert_time).filter(Notebook.resource_gpu!='0').all()
-                for notebook in notebooks:
-                    if notebook.changed_on < (datetime.datetime.now() - datetime.timedelta(seconds=timeout)):
+            remind_before = now - datetime.timedelta(seconds=timeout) + datetime.timedelta(days=remind_days)
+            expired_at = now - datetime.timedelta(seconds=timeout)
+            notebooks = dbsession.query(Notebook).filter(Notebook.changed_on < remind_before).all()
+            for notebook in notebooks:
+                try:
+                    if notebook.changed_on < expired_at:
                         k8s_client = K8s(notebook.project.cluster.get('KUBECONFIG',''))
-                        vscode_pods = k8s_client.get_pods(namespace=namespace,pod_name=notebook.name)
-                        if vscode_pods:
-                            vscode_pod=vscode_pods[0]
-                            # logging.info(vscode_pod)
-                            k8s_client.delete_pods(namespace=namespace, pod_name=vscode_pod['name'])
-                            user = vscode_pod['labels'].get('user', '')
+                        pods = k8s_client.get_pods(namespace=notebook.namespace, pod_name=notebook.name)
+                        if pods:
+                            pod = pods[0]
+                            k8s_client.delete_pods(namespace=notebook.namespace, pod_name=pod['name'])
+                            user = pod.get('labels', {}).get('user', '')
                             if user:
-                                pass
-                                push_message([user], __('您的notebook %s已清理释放资源，如果需要可reset后重新使用。') % vscode_pod['name'])
+                                push_message([user], __('您的notebook %s已清理释放资源，如果需要可reset后重新使用。') % pod['name'])
                     else:
-                        message = __('您的notebook %s即将过期，如要继续使用，请尽快续期，每次有效期3天\n') % notebook.name
-                        push_message([notebook.created_by.username], message)
-
+                        # 过期前提醒：同一 expire 周期只提醒一次（expand 去重，续期后 deadline 变化自动重新武装）。
+                        # 查询为超集粗筛，此处按 deadline 精确判定是否落在提醒窗内
+                        deadline = notebook.changed_on + datetime.timedelta(seconds=timeout)
+                        deadline_str = deadline.strftime('%Y-%m-%d %H:%M:%S')
+                        expand = json.loads(notebook.expand) if notebook.expand else {}
+                        user = notebook.created_by.username if getattr(notebook, 'created_by', None) else ''
+                        if user and (deadline - now).total_seconds() <= remind_days * 86400 \
+                                and expand.get('expire_reminded', '') != deadline_str:
+                            push_message([user], __('您的notebook %s将于 %s 过期，如要继续使用，请尽快续期。') % (notebook.name, deadline.strftime('%Y-%m-%d')))
+                            expand['expire_reminded'] = deadline_str
+                            notebook.expand = json.dumps(expand, ensure_ascii=False)
+                            dbsession.commit()
+                except Exception as e:
+                    logging.error('notebook %s 过期处理失败: %s', getattr(notebook, 'name', '?'), e)
+                    logging.error('Traceback: %s', traceback.format_exc())
         except Exception as e:
             logging.error(e)
             logging.error('Traceback: %s', traceback.format_exc())
