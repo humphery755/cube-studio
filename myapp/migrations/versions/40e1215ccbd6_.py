@@ -7,13 +7,34 @@ Create Date: 2026-05-27 10:55:28.077296
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import mysql
 
 # revision identifiers, used by Alembic.
 revision = '40e1215ccbd6'
 down_revision = '593366be4eff'
 branch_labels = None
 depends_on = None
+
+
+def _is_mysql():
+    # G5-2 方言条件化：现有部署均为 mysql/pymysql（MariaDB 兼容），行为不变；
+    # postgres 等其他方言走通用类型，mysql 专属类型仅 mysql 分支使用
+    return op.get_bind().dialect.name in ('mysql', 'mariadb')
+
+
+def _varchar(length):
+    # existing_type 只在 mysql 的 ALTER 渲染里生效；其他方言传通用 sa.String
+    if _is_mysql():
+        from sqlalchemy.dialects import mysql
+        return mysql.VARCHAR(length=length)
+    return sa.String(length=length)
+
+
+def _integer():
+    # add_column 的列类型会真实编译进 DDL，PG 侧必须用通用 sa.Integer
+    if _is_mysql():
+        from sqlalchemy.dialects import mysql
+        return mysql.INTEGER()
+    return sa.Integer()
 
 
 def upgrade():
@@ -45,14 +66,14 @@ def upgrade():
 
     with op.batch_alter_table('nni', schema=None) as batch_op:
         batch_op.alter_column('volume_mount',
-               existing_type=mysql.VARCHAR(length=100),
+               existing_type=_varchar(100),
                type_=sa.String(length=2000),
                existing_comment='挂载',
                existing_nullable=True)
 
     with op.batch_alter_table('notebook', schema=None) as batch_op:
         batch_op.alter_column('volume_mount',
-               existing_type=mysql.VARCHAR(length=400),
+               existing_type=_varchar(400),
                type_=sa.String(length=2000),
                existing_comment='挂载',
                existing_nullable=True)
@@ -91,14 +112,14 @@ def downgrade():
     with op.batch_alter_table('notebook', schema=None) as batch_op:
         batch_op.alter_column('volume_mount',
                existing_type=sa.String(length=2000),
-               type_=mysql.VARCHAR(length=400),
+               type_=_varchar(400),
                existing_comment='挂载',
                existing_nullable=True)
 
     with op.batch_alter_table('nni', schema=None) as batch_op:
         batch_op.alter_column('volume_mount',
                existing_type=sa.String(length=2000),
-               type_=mysql.VARCHAR(length=100),
+               type_=_varchar(100),
                existing_comment='挂载',
                existing_nullable=True)
 
@@ -114,7 +135,7 @@ def downgrade():
         batch_op.drop_column('rate_limit')
 
     with op.batch_alter_table('images', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('project_id', mysql.INTEGER(), autoincrement=False, nullable=True))
+        batch_op.add_column(sa.Column('project_id', _integer(), autoincrement=False, nullable=True))
         batch_op.create_foreign_key(batch_op.f('images_ibfk_3'), 'project', ['project_id'], ['id'])
         batch_op.drop_column('expand')
         batch_op.drop_column('image_type')
