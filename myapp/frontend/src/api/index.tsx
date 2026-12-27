@@ -11,6 +11,66 @@ export interface ResponseFormat<T = any> {
     status: number
 }
 
+// 判断响应体是否为业务错误形态：error_code+message / err_msg / FAB status!=0
+const looksLikeBusinessError = (body: any): boolean => {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return false;
+    }
+    if (body.error_code && body.message) {
+        return true;
+    }
+    if (typeof body.err_msg === 'string' && body.err_msg) {
+        return true;
+    }
+    if (typeof body.status === 'number' && body.status !== 0) {
+        return true;
+    }
+    return false;
+};
+
+// 从业务错误响应体提取用户可读的错误消息；非错误形态返回空串
+export const extractResponseMessage = (body: any): string => {
+    if (!looksLikeBusinessError(body)) {
+        return '';
+    }
+    const msg = body.message ?? body.msg ?? body.err_msg ?? body.errMsg ?? body.error;
+    if (msg === undefined || msg === null || msg === '') {
+        return `${body.status}`;
+    }
+    return typeof msg === 'object' ? JSON.stringify(msg) : `${msg}`;
+};
+
+// HTTP 错误体（4xx/5xx）消息提取：错误响应里的 message/msg/err_msg 均视为错误消息（纯 FAB 形态仅含 message 也适用）
+const extractHttpErrorMessage = (body: any): string => {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return '';
+    }
+    const msg = body.message ?? body.msg ?? body.err_msg ?? body.errMsg ?? body.error;
+    if (msg === undefined || msg === null || msg === '') {
+        return '';
+    }
+    return typeof msg === 'object' ? JSON.stringify(msg) : `${msg}`;
+};
+
+// HTTP 错误响应体解析：后端 response_error 走 json.dumps 时若响应类型未按 JSON 解析，data 可能是 JSON 字符串，先还原再提取
+export const parseErrorBody = (data: any): string => {
+    if (data === undefined || data === null || data === '') {
+        return '';
+    }
+    if (typeof data === 'string') {
+        const trimmed = data.trim();
+        if (trimmed[0] === '{' || trimmed[0] === '[') {
+            try {
+                return extractHttpErrorMessage(JSON.parse(trimmed));
+            } catch (e) {
+                return data;
+            }
+        }
+        return data;
+    }
+    return extractHttpErrorMessage(data);
+};
+
 
 const axios = Axios.create({
     timeout: 600000,
@@ -107,6 +167,12 @@ axios.interceptors.response.use(
                 handleTips.trigger(errMsg);
                 throw new Error(errMsg);
             } else {
+                // 2xx 但带业务错误形态（FAB {status!=0,message} / err_msg）：统一 toast + reject，避免被当作成功静默通过
+                const errMsg = extractResponseMessage(data);
+                if (errMsg) {
+                    handleTips.trigger(errMsg);
+                    throw new Error(errMsg);
+                }
                 return response;
             }
         } else {
@@ -132,15 +198,9 @@ axios.interceptors.response.use(
 
             const { data } = error.response;
 
-            let errMsg = data
-            errMsg = `${data ? data.msg || data.message || data.error : error.response.status}`;
-
-            if (data && Object.prototype.toString.call(data.msg || data.message) === '[object Object]') {
-                errMsg = JSON.stringify(data.msg || data.message)
-                console.error('errMsg', errMsg)
-            } if (data && Object.prototype.toString.call(data) === '[object String]') {
-                errMsg = data
-            }
+            // 先解析响应体（含 FAB json.dumps 双编码字符串形态），提取真实业务消息；
+            // 提取不到时回退 HTTP 状态码，与既有行为一致
+            let errMsg = parseErrorBody(data) || `${error.response.status}`;
 
             if (error.response.status === 401) {
                 handleTips.trigger('登录超时，需要重新登录');
