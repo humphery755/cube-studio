@@ -5,30 +5,90 @@ from flask_appbuilder.const import LOGMSG_WAR_SEC_LOGIN_FAILED
 from flask import send_file, jsonify
 import os
 
-# 推送资源申请消息
-def push_resource_apply(notebook_id=None,pipeline_id=None,task_id=None,service_id=None,**kwargs):
-    from myapp.models.model_job import Task,Pipeline
+# 资源对象定位：(id参数名, 模型, 类型中文)——push_resource_apply/approve 复用
+_RESOURCE_OBJECTS = (
+    ('notebook_id', 'Notebook', 'notebook'),
+    ('pipeline_id', 'Pipeline', '任务流'),
+    ('task_id', 'Task', '任务'),
+    ('service_id', 'InferenceService', '推理服务'),
+)
+
+
+def _resolve_resource_object(notebook_id=None, pipeline_id=None, task_id=None, service_id=None):
+    """按传入 id 定位资源对象与类型名；全部缺省返回 (None, '')。"""
+    from myapp import db
+    from myapp.models.model_job import Task, Pipeline
     from myapp.models.model_notebook import Notebook
     from myapp.models.model_serving import InferenceService
+    models = {'Notebook': Notebook, 'Pipeline': Pipeline, 'Task': Task,
+              'InferenceService': InferenceService}
+    for id_value, model_name, type_label in _RESOURCE_OBJECTS:
+        if id_value:
+            obj = db.session.query(models[model_name]).get(id_value)
+            if not obj:
+                raise ValueError('%s id=%s 不存在' % (model_name, id_value))
+            return obj, type_label
+    return None, ''
 
-    pass
 
-# 推送资源审批消息
-def push_resource_approve(notebook_id=None,pipeline_id=None,task_id=None,service_id=None,**kwargs):
-    from myapp.models.model_job import Task,Pipeline
-    from myapp.models.model_notebook import Notebook
-    from myapp.models.model_serving import InferenceService
+def _resource_describe(obj, type_label):
+    """资源申请/审批消息里的资源描述串。"""
+    return '%s：CPU %s核/内存 %s/GPU %s' % (
+        type_label,
+        getattr(obj, 'resource_cpu', '-') or '-',
+        getattr(obj, 'resource_memory', '-') or '-',
+        getattr(obj, 'resource_gpu', '-') or '-',
+    )
 
-    pass
+
+# 推送资源申请消息：构造申请描述，推送审批人（审批人经接收人→渠道映射匹配 PUSH_CHANNELS）
+def push_resource_apply(notebook_id=None, pipeline_id=None, task_id=None, service_id=None,
+                        receivers=None, describe=None, **kwargs):
+    from myapp.utils.push import push
+    obj, type_label = _resolve_resource_object(notebook_id, pipeline_id, task_id, service_id)
+    if not obj:
+        receivers = receivers or ['admin']
+        push(receivers, '资源申请', describe or '收到资源申请（未关联资源对象）',
+             source='approval', level='warning', link=kwargs.get('link'))
+        return
+    username = getattr(obj, 'created_by', '') or kwargs.get('username', '')
+    content = describe or ('用户%s申请%s' % (username, _resource_describe(obj, type_label)))
+    # 未显式指定审批人时按平台管理员审批（receiver token 'admin' 经渠道映射投递）
+    push(receivers or ['admin'], '资源申请审批', content,
+         source='approval', level='warning', link=kwargs.get('link'))
+
+
+# 推送资源审批消息：审批结果通知申请人
+def push_resource_approve(notebook_id=None, pipeline_id=None, task_id=None, service_id=None,
+                          receivers=None, result='approved', describe=None, **kwargs):
+    from myapp.utils.push import push
+    obj, type_label = _resolve_resource_object(notebook_id, pipeline_id, task_id, service_id)
+    verdict = '已通过' if result == 'approved' else '被拒绝'
+    if not obj:
+        content = describe or ('资源申请审批%s' % verdict)
+    else:
+        username = getattr(obj, 'created_by', '') or ''
+        content = describe or ('用户%s申请的%s审批%s' % (
+            username, _resource_describe(obj, type_label), verdict))
+    # 结果通知申请人；未显式指定接收人时按资源创建人
+    push(receivers or ([getattr(obj, 'created_by', '')] if obj else ['admin']),
+         '资源审批结果', content, source='approval', level='warning', link=kwargs.get('link'))
+
 
 # 推送给管理员消息的函数
 def push_admin(message):
-    pass
+    from myapp.utils.push import push
+    message = str(message or '')
+    push(['admin'], message.split('\n')[0][:200], message, source='admin', level='warning')
 
 
 # 推送消息给用户的函数
 def push_message(receivers, message, link=None):
-    pass
+    from myapp.utils.push import push
+    if isinstance(receivers, str):
+        receivers = [x.strip() for x in receivers.replace('，', ',').split(',') if x.strip()]
+    message = str(message or '')
+    push(receivers, message.split('\n')[0][:200], message, source='message', link=link)
 
 
 import logging

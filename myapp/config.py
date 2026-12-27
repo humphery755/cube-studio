@@ -704,6 +704,11 @@ GLOBAL_ENV={
 DEFAULT_POD_RESOURCES={}
 
 ENABEL_ALERT_HOMEPAGE=True  # 报警消息是否在首页显示
+# G3-1 消息推送渠道（JSON：渠道名→{type, webhook_url, receivers, secret, body_template}），
+# 环境变量 PUSH_CHANNELS 注入。type: wechat(企业微信)/dingtalk(钉钉, secret=加签密钥)/
+# feishu(飞书)/webhook(通用); receivers: 接收用户名列表，空=广播所有推送;
+# body_template: 通用 webhook 的消息体模板($title/$content 占位)。
+PUSH_CHANNELS = json.loads(os.environ.get('PUSH_CHANNELS', ) or '{}')
 # 各类model list界面的帮助文档
 HELP_URL={}
 
