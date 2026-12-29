@@ -411,8 +411,9 @@ class MyappSecurityManager(SecurityManager):
             self.user_view = self.userldapmodelview
             self.auth_view = self.authldapview()
         elif self.auth_type == AUTH_OAUTH:
+            from myapp.views.auth_oauth_custom import MyappAuthOAuthView  # 函数内延迟 import 防循环
             self.user_view = self.useroauthmodelview
-            self.auth_view = self.authoauthview()
+            self.auth_view = MyappAuthOAuthView()
         elif self.auth_type == AUTH_REMOTE_USER:
             self.user_view = self.userremoteusermodelview
             self.auth_view = self.authremoteuserview()
