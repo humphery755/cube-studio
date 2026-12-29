@@ -60,6 +60,14 @@ def replace_git(content):
     return json.loads(content)
 
 # https://dormousehole.readthedocs.io/en/latest/cli.html
+@app.cli.command('sync-authentik-groups')
+def sync_authentik_groups():
+    """项目组→Authentik 组全量幂等对齐（部署 Authentik 后执行一次；后续增量走 view_team hooks）"""
+    from myapp.utils.authentik_sync import sync_all_groups
+    stats = sync_all_groups()
+    print('同步完成: 项目组 %(groups)s 个、成员 %(members)s 人' % stats)
+
+
 @app.cli.command('init')
 # @pysnooper.snoop()
 def init():
