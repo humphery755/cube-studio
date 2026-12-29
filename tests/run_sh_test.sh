@@ -685,5 +685,37 @@ run_snippet '
 '
 expect_code "pybabel compile 失败时报错" 1 "pybabel compile 失败"
 
+# ---- example build（示例库镜像族构建）----
+
+run_snippet 'example_group_valid notebook && example_group_valid serving && example_group_valid nni && example_group_valid theia && example_group_valid pipeline'
+expect_code "example_group_valid 五个合法族名" 0
+
+run_snippet 'example_group_valid foo || echo "code=$?"'
+expect_code "example_group_valid 非法族名返回 1" 0 "code=1"
+
+run_snippet 'IMAGE_REGISTRY= example_registry_mode'
+expect_code "example_registry_mode 未设 IMAGE_REGISTRY 用上游名且不推" 0 "hub=ccr.ccs.tencentyun.com/cube-studio push=0"
+
+run_snippet 'IMAGE_REGISTRY=registry.tydic.com/cube-studio example_registry_mode'
+expect_code "example_registry_mode 设 IMAGE_REGISTRY 推该仓库" 0 "hub=registry.tydic.com/cube-studio push=1"
+
+run_snippet 'example_groups_expand'
+expect_code "example_groups_expand 无参展开全部五族" 0 "notebook serving nni theia pipeline"
+
+run_snippet 'set -- nni theia; example_groups_expand'
+expect_code "example_groups_expand 传参原样返回子集" 0 "nni theia"
+
+run_snippet 'example_groups_expand nni bad-group'
+expect_code "example_groups_expand 非法族名报错退出" 1 "可用族"
+
+run_snippet 'example_images nni'
+expect_code "example_images 打印 nni 族镜像" 0 "nni:20250601"
+
+run_snippet 'example_images pipeline'
+expect_code "example_images 打印 pipeline 族镜像" 0 "colossalai"
+
+run_snippet 'main'
+expect_code "用法里出现 example build" 1 "example build"
+
 printf '%d passed, %d failed, %d skipped\n' "$PASS" "$FAIL" "$SKIP"
 [ "$FAIL" -eq 0 ]

@@ -72,8 +72,14 @@ usage() {
   prod build [--skip-frontend-build]  构建前端产物 → 后端镜像 → 前端镜像 → 品牌化
   prod push                           推送前后端镜像（必须设置 IMAGE_REGISTRY）
 
+示例库镜像（系统示例运行依赖的镜像族，镜像源在各目录 build.sh）:
+  example build [族...]               构建示例库镜像族，无参=全部
+                                      （族: notebook | serving | nni | theia | pipeline）
+  example list                        查看各族镜像清单
+                                      IMAGE_REGISTRY 设了推该仓库，未设只本地构建（上游名）
+
 变量:
-  IMAGE_REGISTRY  镜像仓库前缀；prod push 必须设置
+  IMAGE_REGISTRY  镜像仓库前缀；prod push / example build 推送必须显式设置
   IMAGE_TAG       镜像 tag，默认 git describe --tags --always
   BACKEND_PORT    dev 下后端端口，默认 8080
 EOF
@@ -734,6 +740,120 @@ prod_push() {
 EOF
 }
 
+# ---------- example build（示例库镜像族）----------
+
+EXAMPLE_ALL_GROUPS="notebook serving nni theia pipeline"
+
+example_group_valid() {
+  case "$1" in
+    notebook|serving|nni|theia|pipeline) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# registry 语义与 prod 一致：IMAGE_REGISTRY 设了推该仓库；未设用上游名只本地构建
+example_registry_mode() {
+  if [ -n "${IMAGE_REGISTRY:-}" ]; then
+    echo "hub=$IMAGE_REGISTRY push=1"
+  else
+    echo "hub=$DEFAULT_REGISTRY push=0"
+  fi
+}
+
+example_groups_expand() {
+  local groups=("$@") g
+  [ ${#groups[@]} -eq 0 ] && groups=(notebook serving nni theia pipeline)
+  for g in "${groups[@]}"; do
+    example_group_valid "$g" \
+      || die "example build 不认识族: $g（可用族: $EXAMPLE_ALL_GROUPS）"
+  done
+  echo "${groups[*]}"
+}
+
+example_images() {
+  case "$1" in
+    notebook)
+      cat <<'EOF'
+notebook:jupyter-ubuntu-cpu-conda-$TARGETARCH                 images/jupyter-notebook/Dockerfile-ubuntu-conda（FROM ubuntu:20.04）
+notebook:jupyter-ubuntu-gpu-conda-$TARGETARCH                 images/jupyter-notebook/Dockerfile-ubuntu-conda（FROM cuda11.8）
+notebook:jupyter-ubuntu-gpu-conda-12.1.0-cudnn8-$TARGETARCH   images/jupyter-notebook/Dockerfile-ubuntu-conda（FROM cuda12.1）
+notebook:jupyter-conda-claude                                 images/jupyter-notebook/Dockerfile-claude（叠加 cpu-conda）
+EOF
+      ;;
+    serving)
+      echo "tfserving:20 个 tag              images/serving/tfserving（FROM tensorflow/serving）"
+      echo "torchserve:6 个 tag              images/serving/torchserver（FROM pytorch/torchserve）"
+      echo "tritonserver:5 个 tag            images/serving/triton-server（FROM nvcr.io/nvidia）"
+      echo "llm-safety-stream-server:v1      images/serving/llm-safe-stream"
+      ;;
+    nni) echo "nni:20250601                     images/nni/Dockerfile" ;;
+    theia)
+      cat <<'EOF'
+theia-python:latest                images/theia/Dockerfile-cpu-theia
+notebook:vscode-ubuntu-node-base   images/theia/Dockerfile-node-base
+notebook:vscode-ubuntu-gpu-theia   images/theia/Dockerfile-gpu-theia
+notebook:vscode-ubuntu-cpu-base    images/theia/Dockerfile-cpu-base
+notebook:vscode-ubuntu-gpu-base    images/theia/Dockerfile-gpu-base
+EOF
+      ;;
+    pipeline)
+      cat <<'EOF'
+colossalai:cuda-11.3-rdma-python3.9-pytorch1.12-colossalai-0.3.1   myapp/example/pipeline/colossalai
+kaldi:gpu-ubuntu18.04-cuda10.0-2023-05-08                          myapp/example/pipeline/kaldi
+EOF
+      ;;
+  esac
+}
+
+example_list_all() {
+  local g
+  for g in $EXAMPLE_ALL_GROUPS; do
+    echo "== $g =="
+    example_images "$g"
+  done
+}
+
+example_build() {
+  local groups mode hub push g s
+  groups=$(example_groups_expand "$@")
+  require_cmd docker
+  require_docker
+  mode=$(example_registry_mode)
+  hub=${mode#hub=}; hub=${hub%% *}
+  push=${mode##*push=}
+  # 各族 build.sh 约定：HUBHOST=目标仓库，PUSH=1 推送/0 只构建
+  export HUBHOST="$hub" PUSH="$push"
+  local push_desc="否"
+  [ "$push" = 1 ] && push_desc="是"
+  log "示例库镜像构建（仓库: $hub，推送: $push_desc）"
+  for g in $groups; do
+    log "== 族 $g =="
+    case "$g" in
+      notebook)
+        bash "$ROOT_DIR/images/jupyter-notebook/build.sh" \
+          || log "警告: notebook 族构建失败"
+        ;;
+      serving)
+        for s in tfserving torchserver triton-server llm-safe-stream; do
+          bash "$ROOT_DIR/images/serving/$s/build.sh" \
+            || log "警告: serving/$s 构建失败"
+        done
+        ;;
+      nni)
+        bash "$ROOT_DIR/images/nni/build.sh" || log "警告: nni 族构建失败"
+        ;;
+      theia)
+        bash "$ROOT_DIR/images/theia/build.sh" || log "警告: theia 族构建失败"
+        ;;
+      pipeline)
+        bash "$ROOT_DIR/myapp/example/pipeline/build.sh" \
+          || log "警告: pipeline 族构建失败"
+        ;;
+    esac
+  done
+  log "example build 完成（清单: ./run.sh example list）"
+}
+
 # ---------- 入口 ----------
 
 main() {
@@ -750,6 +870,17 @@ main() {
           prod_push
           ;;
         *) die "prod 的子命令: build | push" ;;
+      esac
+      ;;
+    example)
+      case "${2:-}" in
+        build) shift 2; example_build "$@" ;;
+        list)
+          shift 2
+          [ $# -eq 0 ] || die "example list 不接受参数"
+          example_list_all
+          ;;
+        *) die "example 的子命令: build | list" ;;
       esac
       ;;
     dev)
