@@ -132,12 +132,12 @@ def scenario_preview_real_rows():
 
 
 def _pre_add_dataset(view_cls, **kwargs):
-    """按 API post 同路径调用 pre_add（pre_add 不依赖 self）"""
+    """按 API post 同路径调用 pre_add（BUG-005 后 pre_add 调 self._assert_dataset_unique，需实例）"""
     item = Dataset(**kwargs)
     with make_request(method='POST'):
         from flask import g
         g.user = get_admin()
-        view_cls.pre_add(None, item)
+        view_cls().pre_add(item)
     return item
 
 
@@ -164,7 +164,7 @@ def scenario_dup_dataset_rejected():
         from flask import g
         g.user = get_admin()
         try:
-            Dataset_ModelView_Api.pre_add(None, item)
+            Dataset_ModelView_Api().pre_add(item)
         except RuntimeError as e:
             assert '同名同版本数据集已存在' in str(e), e
             return
@@ -181,7 +181,7 @@ def scenario_dup_model_rejected():
         from flask import g
         g.user = get_admin()
         try:
-            Training_Model_ModelView_Api.pre_add(None, item)
+            Training_Model_ModelView_Api().pre_add(item)
         except RuntimeError as e:
             assert '同名同版本模型已存在' in str(e), e
             return
