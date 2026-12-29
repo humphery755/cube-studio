@@ -94,6 +94,29 @@ AUTH_TYPE_MAP = {
 }
 AUTH_TYPE = AUTH_TYPE_MAP.get(os.getenv('AUTH_TYPE', 'AUTH_DB'), AUTH_DB)
 
+# Authentik 统一认证（AUTH_OAUTH 分支）。AUTH_TYPE=AUTH_OAUTH 时 FAB 按 OAUTH_PROVIDERS 装配
+# authlib remote_app（server_metadata_url 即 OIDC discovery）。凭据经环境变量注入（不入库）：
+#   AUTHENTIK_OIDC_CLIENT_ID / AUTHENTIK_OIDC_CLIENT_SECRET / AUTHENTIK_OIDC_METADATA_URL
+OAUTH_PROVIDERS = [
+    {
+        'name': 'authentik',
+        'icon': 'fa-sign-in',
+        'token_key': 'access_token',
+        'remote_app': {
+            'server_metadata_url': os.getenv('AUTHENTIK_OIDC_METADATA_URL', ''),
+            'client_id': os.getenv('AUTHENTIK_OIDC_CLIENT_ID', ''),
+            'client_secret': os.getenv('AUTHENTIK_OIDC_CLIENT_SECRET', ''),
+            'scope': 'openid profile email groups',
+            'client_kwargs': {'code_challenge_method': 'S256'},
+        },
+    }
+]
+# OIDC 登录的角色映射表：userinfo groups claim 的组名 → FAB 角色（仅新建行施加，复用行不自动变更）。
+AUTH_ROLE_MAP = {'cube-admin': 'Admin'}
+# Authentik 组同步（项目组→Authentik 组）连接信息；任一为空 = 未配置（hooks WARN 跳过，命令显式报错）。
+AUTHENTIK_BASE_URL = os.getenv('AUTHENTIK_BASE_URL', '')
+AUTHENTIK_API_TOKEN = os.getenv('AUTHENTIK_API_TOKEN', '')
+
 # ----------------------------------------------------
 # RBAC 权限体系总开关（G1-1 灰度）
 # False=现状恒放行（回退路径，与旧行为逐字节一致）；True=按 role→permission 矩阵校验

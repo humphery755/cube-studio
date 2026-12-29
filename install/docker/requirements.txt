@@ -1,5 +1,6 @@
 Flask==2.3.3
 flask-appbuilder==4.3.7     # Flask应用构建库
+authlib>=1.3                 # FAB 4.3.7 AUTH_OAUTH 延迟 import 依赖(Authentik 统一认证)
 Flask-Migrate==4.0.5        # 数据库版本变更
 flask-compress==1.14       #  Flask响应压缩库
 flask-caching==2.0.2        # Flask缓存库
