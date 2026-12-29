@@ -1,5 +1,6 @@
 set -ex
 hubhost=${HUBHOST:-ccr.ccs.tencentyun.com/cube-studio}
+cd "$(dirname "$0")"
 
 #arr=("1.14.0" "1.14.0-gpu" "2.0.0" "2.0.0-gpu" "2.1.4" "2.1.4-gpu" "2.2.3" "2.2.3-gpu" "2.3.4" "2.3.4-gpu" "2.4.3" "2.4.3-gpu" "2.5.2" "2.5.2-gpu" "2.6.0" "2.6.0-gpu")
 
