@@ -1,4 +1,5 @@
 import re
+import logging
 
 from flask_appbuilder.baseviews import expose_api
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget, Select2ManyWidget
@@ -6,6 +7,7 @@ from myapp.views.baseSQLA import MyappSQLAInterface as SQLAInterface
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp.models.model_team import Project, Project_User
+from myapp.security import MyUser
 from wtforms import SelectField, StringField
 from myapp.utils import core
 from myapp import appbuilder, conf
@@ -132,6 +134,16 @@ class Project_User_ModelView_Api(Project_User_ModelView_Base, MyappModelRestApi)
     datamodel = SQLAInterface(Project_User)
     route_base = '/project_user_modelview/api'
 
+    def post_add(self, item):
+        # Authentik 组同步：组成员变更后对齐组（失败上抛）
+        _on_member_changed(item.project)
+
+    def post_delete(self, item):
+        # item 已删（detached），按 project_id 反查项目组再对齐
+        project = db.session.query(Project).filter_by(id=item.project_id).first()
+        if project is not None:
+            _on_member_changed(project)
+
 
 appbuilder.add_api(Project_User_ModelView_Api)
 
@@ -168,6 +180,10 @@ class Project_ModelView_Base():
         if item.expand:
             core.validate_json(item.expand)
             item.expand = json.dumps(json.loads(item.expand), indent=4, ensure_ascii=False)
+        # Authentik 组同步：项目组改名时对齐组名（未配置跳过；同步失败上抛阻断更新）
+        history = db.inspect(item).attrs.name.history
+        old_name = history.deleted[0] if history.deleted else item.name
+        _on_project_updated(item, old_name)
 
     def check_edit_permission(self,item):
         if not g.user.is_admin() and g.user.username not in item.get_creators():
@@ -364,6 +380,13 @@ class Project_ModelView_org_Api(Project_ModelView_Base, MyappModelRestApi):
         creator = Project_User(role='creator', user=g.user, project=item)
         db.session.add(creator)
         db.session.commit()
+        # Authentik 组同步：项目组创建后建组对齐（未配置跳过；失败上抛，幂等重试可恢复）
+        _on_project_added(item)
+
+    def pre_delete(self, item):
+        # Authentik 组同步：删除项目组前删对应组（失败上抛阻断删除；组先删、DB 后删的不一致
+        # 由 sync-authentik-groups 全量命令幂等重建兜底）
+        _on_project_deleted(item)
 
 
     # @pysnooper.snoop(watch_explode=('response',))
@@ -384,3 +407,44 @@ class Project_ModelView_Api(Project_ModelView_Base, MyappModelRestApi):
 
 
 appbuilder.add_api(Project_ModelView_Api)
+
+
+# ------------------------------------------------------------
+# Authentik 组同步（环境受限档：真实 Authentik 部署就绪后联调）。
+# 项目组/成员 CRUD → Authentik 组 cube-<项目组名> 幂等对齐；
+# 未配置 AUTHENTIK_* 时 WARN 跳过（不阻塞业务）；同步失败显式上抛（铁律 8）。
+# ------------------------------------------------------------
+def _sync_authentik_group(project):
+    from myapp.utils import authentik_sync
+    client = authentik_sync.get_client()
+    if client is None:
+        logging.getLogger(__name__).warning(
+            '未配置 AUTHENTIK_BASE_URL/AUTHENTIK_API_TOKEN，跳过项目组「%s」的组同步', project.name)
+        return
+    emails = [u.email for u in db.session.query(MyUser)
+              .join(Project_User, Project_User.user_id == MyUser.id)
+              .filter(Project_User.project_id == project.id).all() if u.email]
+    client.sync_group(project.id, project.name, emails)
+
+
+def _on_project_added(project):
+    _sync_authentik_group(project)
+
+
+def _on_project_updated(project, old_name):
+    if project.name != old_name:
+        _sync_authentik_group(project)
+
+
+def _on_project_deleted(project):
+    from myapp.utils import authentik_sync
+    client = authentik_sync.get_client()
+    if client is None:
+        logging.getLogger(__name__).warning(
+            '未配置 AUTHENTIK_BASE_URL/AUTHENTIK_API_TOKEN，跳过项目组「%s」的组删除', project.name)
+        return
+    client.delete_group(project.name)
+
+
+def _on_member_changed(project):
+    _sync_authentik_group(project)
