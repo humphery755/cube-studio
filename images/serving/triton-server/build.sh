@@ -1,5 +1,6 @@
 set -ex
 hubhost=${HUBHOST:-ccr.ccs.tencentyun.com/cube-studio}
+cd "$(dirname "$0")"
 
 arr=("tritonserver:24.01-py3" "tritonserver:23.12-py3" "tritonserver:22.12-py3" "tritonserver:21.12-py3" "tritonserver:20.12-py3")
 

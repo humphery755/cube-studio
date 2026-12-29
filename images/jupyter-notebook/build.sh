@@ -2,6 +2,7 @@ set -ex
 TARGETARCH=amd64
 
 hubhost=${HUBHOST:-ccr.ccs.tencentyun.com/cube-studio}
+cd "$(dirname "$0")"
 
 base_image=ubuntu:20.04
 docker build --network=host -t $hubhost/notebook:jupyter-ubuntu-cpu-conda-$TARGETARCH --build-arg FROM_IMAGES=$base_image --build-arg PYTHONVERSION=3.9 --build-arg CONDAENV=python39 --build-arg TARGETARCH=$TARGETARCH -f Dockerfile-ubuntu-conda .
