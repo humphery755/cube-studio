@@ -459,6 +459,37 @@ class MyappSecurityManager(SecurityManager):
             return False
 
 
+    # Authentik 统一认证（AUTH_OAUTH）：OIDC 登录 JIT 供给。
+    # 复用键 = email（userinfo['email']）；复用行不动角色（防误降级），新建行按 AUTH_ROLE_MAP 映射 groups claim。
+    def auth_user_oauth(self, userinfo):
+        from myapp import conf
+        userinfo = userinfo or {}
+        email = userinfo.get('email')
+        if not email:
+            raise ValueError('OIDC userinfo 缺少 email，无法供给用户')
+        user = self.find_user(email=email)
+        if user is None:
+            user = self.auth_user_remote_org_user(
+                username=email,
+                email=email,
+                org_name=userinfo.get('org', '') or '',
+            )
+            if user is None:
+                return None
+            # 仅新建行施加角色映射（复用行角色变更走平台管理，防 claim 波动误降级）
+            groups = userinfo.get('groups') or []
+            if isinstance(groups, str):
+                groups = [g.strip() for g in groups.split(',') if g.strip()]
+            for group_name, fab_role in (conf.get('AUTH_ROLE_MAP') or {}).items():
+                if group_name in groups:
+                    role = self.find_role(fab_role)
+                    if role and role not in user.roles:
+                        user.roles.append(role)
+            self.get_session.commit()
+        if not user.is_active:
+            return None
+        return user
+
     # 添加数据库用户
     # @pysnooper.snoop()
     def auth_user_remote_org_user(self, username,org_name='',password='',hashed_password='',email='',first_name='',last_name=''):
