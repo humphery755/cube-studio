@@ -35,10 +35,16 @@ class AuthentikClient:
         return resp
 
     def _find_group_by_attr(self, project_id):
+        # Authentik 2024.x GroupFilter 的 attributes 过滤取 JSON 形态：?attributes={"cube_project_id": N}
+        import json as _json
         resp = self._request('GET', '/api/v3/core/groups/',
-                             params={'attributes__%s' % ATTR_PROJECT_ID: project_id})
+                             params={'attributes': _json.dumps({ATTR_PROJECT_ID: project_id})})
         rows = resp.json().get('results') or []
-        return rows[0] if rows else None
+        for row in rows:
+            # 过滤参数被忽略时会返回未过滤列表——必须校验锚点匹配，防止误改无关组
+            if (row.get('attributes') or {}).get(ATTR_PROJECT_ID) == project_id:
+                return row
+        return None
 
     def _find_group(self, group_name: str):
         resp = self._request('GET', '/api/v3/core/groups/', params={'name': group_name})
@@ -68,12 +74,17 @@ class AuthentikClient:
             group_pk = resp.json()['pk']
         else:
             group_pk = row['pk']
+            patch = {}
             if row.get('name') != group_name:
-                self._request('PATCH', '/api/v3/core/groups/%s/' % group_pk,
-                              json={'name': group_name})
-        # 现状成员（group 详情的 users 数组）
+                patch['name'] = group_name
+            # name 兜底命中的历史组缺锚点：补写（后续改名才能按锚点跟随，防重建漂移）
+            if (row.get('attributes') or {}).get(ATTR_PROJECT_ID) != project_id:
+                patch['attributes'] = {ATTR_PROJECT_ID: project_id}
+            if patch:
+                self._request('PATCH', '/api/v3/core/groups/%s/' % group_pk, json=patch)
+        # 现状成员：Authentik GroupSerializer 的 users 是 PK int 列表，邮箱在 users_obj
         detail = self._request('GET', '/api/v3/core/groups/%s/' % group_pk).json()
-        current = {(u.get('email') or '') for u in (detail.get('users') or [])}
+        current = {(u.get('email') or '') for u in (detail.get('users_obj') or [])}
         target = {e for e in (member_emails or []) if e}
         for email in sorted(target - current):
             user = self._find_user(email)

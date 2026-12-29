@@ -462,20 +462,36 @@ class MyappSecurityManager(SecurityManager):
 
     # Authentik 统一认证（AUTH_OAUTH）：OIDC 登录 JIT 供给。
     # 复用键 = email（userinfo['email']）；复用行不动角色（防误降级），新建行按 AUTH_ROLE_MAP 映射 groups claim。
+    def get_oauth_user_info(self, provider, resp):
+        # FAB 默认分支对未知 provider 返回 {}——authentik 必须真实取 userinfo（email/groups/org）
+        if provider == 'authentik':
+            me = self.oauth_remotes[provider].get('userinfo')
+            data = me.json()
+            return {
+                'email': data.get('email'),
+                'groups': data.get('groups') or [],
+                'org': data.get('org'),
+            }
+        return super().get_oauth_user_info(provider, resp)
+
     def auth_user_oauth(self, userinfo):
         from myapp import conf
         userinfo = userinfo or {}
         email = userinfo.get('email')
         if not email:
             raise ValueError('OIDC userinfo 缺少 email，无法供给用户')
-        user = self.find_user(email=email)
+        # 大小写不敏感复用（对齐 LS 侧 email__iexact 语义，PG 大小写敏感排序下防重复建号）
+        from sqlalchemy import func
+        from myapp import db
+        user = db.session.query(self.user_model).filter(
+            func.lower(self.user_model.email) == email.lower()).first()
         if user is None:
             user = self.auth_user_remote_org_user(
                 username=email,
                 email=email,
                 org_name=userinfo.get('org', '') or '',
             )
-            if user is None:
+            if not user:
                 return None
             # 仅新建行施加角色映射（复用行角色变更走平台管理，防 claim 波动误降级）
             groups = userinfo.get('groups') or []
@@ -489,6 +505,7 @@ class MyappSecurityManager(SecurityManager):
             self.get_session.commit()
         if not user.is_active:
             return None
+        self.update_user_auth_stat(user)
         return user
 
     # 添加数据库用户

@@ -46,7 +46,8 @@ spec:
         - name: labelstudio-app
           image: registry.tydic.com/cube-studio/label-studio:latest
           imagePullPolicy: IfNotPresent
-          command: ["label-studio-uwsgi"]
+          # 保留镜像 ENTRYPOINT（docker-entrypoint.sh 做迁移/初始化），label-studio-uwsgi 是其参数 token
+          args: ["label-studio-uwsgi"]
           env:
             - name: DJANGO_DB
               value: postgresql
@@ -72,7 +73,7 @@ spec:
             - name: LABEL_STUDIO_HOST
               value: ""                              # 部署时填写完整入口，如 https://<domain>/labelstudio
           ports:
-            - containerPort: 8080
+            - containerPort: 8000
           volumeMounts:
             - name: labelstudio-data
               mountPath: /label-studio/data
@@ -90,5 +91,6 @@ spec:
   selector:
     app: labelstudio
   ports:
+    # Service 保持 8080 对齐 Istio 代理；容器实际监听 8000（uwsgi.ini http-socket）
     - port: 8080
-      targetPort: 8080
+      targetPort: 8000

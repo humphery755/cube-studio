@@ -55,7 +55,7 @@ class OauthUserInfoTest(unittest.TestCase):
                     role_mock = mock.Mock()
                     role_mock.name = 'Admin'
                     with mock.patch.object(self.sm, 'find_role', return_value=role_mock):
-                        fake_user = mock.Mock()
+                        fake_user = mock.MagicMock()
                         fake_user.roles = []
                         mock_remote.return_value = fake_user
                         result = self.sm.auth_user_oauth(info)
@@ -74,9 +74,10 @@ class OauthUserInfoTest(unittest.TestCase):
         try:
             with app.app_context():
                 result = self.sm.auth_user_oauth({'email': 'u-oauth-keep@tydic.com'})
-            db.session.expire_all()
-            fresh = db.session.query(MyUser).filter_by(id=result.id).first()
-            self.assertEqual([r.name for r in fresh.roles], ['Gamma'])
+                self.assertEqual(result.id, user.id)
+                db.session.expire_all()
+                fresh = db.session.query(MyUser).filter_by(email='u-oauth-keep@tydic.com').first()
+                self.assertEqual([r.name for r in fresh.roles], ['Gamma'])
         finally:
             self._cleanup('u-oauth-keep')
 
@@ -88,9 +89,10 @@ class OauthUserInfoTest(unittest.TestCase):
         try:
             with app.app_context():
                 result = self.sm.auth_user_oauth({'email': 'u-oauth-admin@tydic.com'})
-            db.session.expire_all()
-            fresh = db.session.query(MyUser).filter_by(id=result.id).first()
-            self.assertEqual([r.name for r in fresh.roles], ['Admin'])
+                self.assertEqual(result.id, user.id)
+                db.session.expire_all()
+                fresh = db.session.query(MyUser).filter_by(email='u-oauth-admin@tydic.com').first()
+                self.assertEqual([r.name for r in fresh.roles], ['Admin'])
         finally:
             self._cleanup('u-oauth-admin')
 
@@ -104,11 +106,34 @@ class OauthUserInfoTest(unittest.TestCase):
         with app.app_context():
             with mock.patch.object(self.sm, 'find_user', return_value=None):
                 with mock.patch.object(self.sm, 'auth_user_remote_org_user') as mock_remote:
-                    fake_user = mock.Mock()
+                    fake_user = mock.MagicMock()
                     fake_user.roles = []
                     mock_remote.return_value = fake_user
                     self.sm.auth_user_oauth(info)
         self.assertEqual(mock_remote.call_args[1]['org_name'], '交付部')
+
+    def test_oauth_userinfo_authentik_fetches_email_and_groups(self):
+        # FAB 默认 get_oauth_user_info 对未知 provider 返回 {}——authentik 必须真实取 userinfo
+        from myapp.security import MyappSecurityManager
+        sm = MyappSecurityManager(app.appbuilder)
+        userinfo_resp = mock.Mock()
+        userinfo_resp.json.return_value = {'email': 'u@tydic.com',
+                                          'groups': ['cube-admin'], 'org': '交付部'}
+        remote = mock.Mock()
+        remote.get.return_value = userinfo_resp
+        sm.oauth_remotes = {'authentik': remote}
+        with app.app_context():
+            result = sm.get_oauth_user_info('authentik', {})
+        self.assertEqual(result['email'], 'u@tydic.com')
+        self.assertEqual(result['groups'], ['cube-admin'])
+
+    def test_oauth_userinfo_other_providers_fallback_to_fab(self):
+        from myapp.security import MyappSecurityManager
+        sm = MyappSecurityManager(app.appbuilder)
+        sm.oauth_remotes = {}
+        with app.app_context():
+            result = sm.get_oauth_user_info('unknown-provider', {})
+        self.assertEqual(result, {})
 
 
 if __name__ == '__main__':

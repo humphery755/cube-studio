@@ -135,8 +135,23 @@ class Project_User_ModelView_Api(Project_User_ModelView_Base, MyappModelRestApi)
     route_base = '/project_user_modelview/api'
 
     def post_add(self, item):
-        # Authentik 组同步：组成员变更后对齐组（失败上抛）
+        # Authentik 组同步：失败时回滚刚建的成员行（防「成员已加但组没同步」残留）
+        try:
+            _on_member_changed(item.project)
+        except Exception:
+            db.session.query(Project_User).filter(Project_User.id == item.id).delete()
+            db.session.commit()
+            raise
+
+    def post_update(self, item):
+        # 成员跨项目组移动（PUT 改 project）时旧组/新组都要对齐
         _on_member_changed(item.project)
+        history = db.inspect(item).attrs.project_id.history
+        for old_pid in history.deleted:
+            if old_pid is not None and old_pid != item.project_id:
+                old_project = db.session.query(Project).filter_by(id=old_pid).first()
+                if old_project is not None:
+                    _on_member_changed(old_project)
 
     def post_delete(self, item):
         # item 已删（detached），按 project_id 反查项目组再对齐
@@ -380,8 +395,14 @@ class Project_ModelView_org_Api(Project_ModelView_Base, MyappModelRestApi):
         creator = Project_User(role='creator', user=g.user, project=item)
         db.session.add(creator)
         db.session.commit()
-        # Authentik 组同步：项目组创建后建组对齐（未配置跳过；失败上抛，幂等重试可恢复）
-        _on_project_added(item)
+        # Authentik 组同步：失败时回滚刚建的项目组行（防「已建但组没同步」的假成功残留，重试不再撞唯一约束）
+        try:
+            _on_project_added(item)
+        except Exception:
+            db.session.query(Project_User).filter(Project_User.project_id == item.id).delete()
+            db.session.query(Project).filter(Project.id == item.id).delete()
+            db.session.commit()
+            raise
 
     def pre_delete(self, item):
         # Authentik 组同步：删除项目组前删对应组（失败上抛阻断删除；组先删、DB 后删的不一致
@@ -432,7 +453,8 @@ def _on_project_added(project):
 
 
 def _on_project_updated(project, old_name):
-    if project.name != old_name:
+    # 仅项目组（org）改名触发同步——模板分组/其它 Project 类型与标注可见性无关
+    if project.type == 'org' and project.name != old_name:
         _sync_authentik_group(project)
 
 

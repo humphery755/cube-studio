@@ -3,6 +3,10 @@
 # 组→项目映射不在本脚本范围：组注册行由 Authentik SCIM 推送时创建（注册行即映射行），
 # 标注项目级绑定由管理员在 LS 管理 UI 配置：
 #   POST /api/iam/organizations/<pk>/idp/groups/  {"scim_group_display", "project"|"unit" 二选一}
+# 已知 LS 侧缺口（2026-12-29 终审发现，属 LS 仓库任务）：LS ScimGroupsView 无 DELETE 端点，
+# Authentik 删组时 SCIM DELETE 得 405，注册/映射行残留——平台删项目组后需在 LS 管理 UI
+# 手工删除对应组映射行（GET /api/iam/organizations/<pk>/idp/groups/ 列表 + DELETE
+# /api/iam/organizations/<pk>/idp/groups/<row_id>/），或待 LS 补 SCIM Groups DELETE。
 import argparse
 import os
 import sys
@@ -40,9 +44,13 @@ def bootstrap(base_url, admin_token, org_pk, payload, dry_run=False):
     """探活 → PUT IdP 配置。LS 不可达/非 2xx 显式报错；dry_run 打印不落网。"""
     headers = {'Authorization': 'Token %s' % admin_token}
     if dry_run:
+        redacted = dict(payload)
+        for secret_key in ('client_secret', 'scim_token'):
+            if secret_key in redacted:
+                redacted[secret_key] = '***'
         print('[dry-run] GET %s/health' % base_url)
         print('[dry-run] PUT %s/api/iam/organizations/%s/idp/' % (base_url, org_pk))
-        print('[dry-run] payload: %s' % payload)
+        print('[dry-run] payload: %s' % redacted)
         return
     try:
         health = requests.get('%s/health' % base_url, timeout=TIMEOUT_SECONDS)

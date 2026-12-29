@@ -34,7 +34,7 @@ class SyncGroupTest(unittest.TestCase):
             req.side_effect = [_resp(200, {'results': []}),   # attributes 过滤空
                                _resp(200, {'results': []}),   # name 过滤空
                                _resp(201, {'pk': 1, 'name': 'cube-演示项目'}),  # POST 建组
-                               _resp(200, {'users': []}),     # GET 详情
+                               _resp(200, {'users': [], 'users_obj': []}),  # GET 详情
                                _resp(200, {'results': []}),   # GET users 查 a 无
                                _resp(201, {'pk': 4, 'email': 'a@tydic.com'}),   # POST users 建 a
                                _resp(200, {'results': [{'pk': 4, 'email': 'a@tydic.com'}]}),  # 再查 a
@@ -47,26 +47,56 @@ class SyncGroupTest(unittest.TestCase):
         self.assertEqual(post_call.kwargs['json']['name'], 'cube-演示项目')
         self.assertEqual(post_call.kwargs['json']['attributes'], {'cube_project_id': 11})
 
+    def test_attributes_filter_uses_json_param_form(self):
+        # Authentik 2024.x GroupFilter：?attributes={"cube_project_id": N}（非 __ 双下划线形态）
+        client = self._client()
+        with mock.patch.object(client, '_request') as req:
+            req.side_effect = [_resp(200, {'results': []}), _resp(200, {'results': []}),
+                               _resp(201, {'pk': 1}), _resp(200, {'users': [], 'users_obj': []})]
+            client.sync_group(11, '项目', [])
+        params = req.call_args_list[0].kwargs.get('params') or {}
+        self.assertIn('attributes', params)
+        import json as _json
+        self.assertEqual(_json.loads(params['attributes']), {'cube_project_id': 11})
+
     def test_rename_patches_by_attributes_anchor(self):
         # 改名场景：attributes 锚定命中旧组 → 按 pk PATCH 新名，不重建
         client = self._client()
         with mock.patch.object(client, '_request') as req:
             req.side_effect = [
-                _resp(200, {'results': [{'pk': 7, 'name': 'cube-旧名'}]}),  # attributes 命中
+                _resp(200, {'results': [
+                    {'pk': 7, 'name': 'cube-旧名', 'attributes': {'cube_project_id': 7}}]}),
                 _resp(200, {'pk': 7}),                                       # PATCH
-                _resp(200, {'users': []}),                                   # GET 详情
+                _resp(200, {'users': [], 'users_obj': []}),                  # GET 详情
             ]
             client.sync_group(7, '新名', [])
         self.assertEqual(req.call_args_list[1].args[0], 'PATCH')
         self.assertIn('/groups/7/', req.call_args_list[1].args[1])
         self.assertEqual(req.call_args_list[1].kwargs['json']['name'], 'cube-新名')
 
+    def test_non_matching_attr_row_falls_back_to_name_lookup(self):
+        # attributes 过滤返回行但 attributes.cube_project_id 不匹配 → 拒绝该行，按 name 兜底
+        client = self._client()
+        with mock.patch.object(client, '_request') as req:
+            req.side_effect = [
+                _resp(200, {'results': [
+                    {'pk': 99, 'name': 'authentik Admins', 'attributes': {}}]}),  # 不匹配行
+                _resp(200, {'results': [{'pk': 7, 'name': 'cube-项目'}]}),         # name 命中
+                _resp(200, {'pk': 7}),                                             # 补 anchor PATCH
+                _resp(200, {'users': [], 'users_obj': []}),
+            ]
+            client.sync_group(7, '项目', [])
+        # 第二个调用应为 GET name 过滤（非 PATCH 99 号组）
+        name_params = req.call_args_list[1].kwargs.get('params') or {}
+        self.assertEqual(name_params.get('name'), 'cube-项目')
+
     def test_members_added_and_removed_aligned(self):
         client = self._client()
         with mock.patch.object(client, '_request') as req:
             req.side_effect = [
-                _resp(200, {'results': [{'pk': 7, 'name': 'cube-项目'}]}),
-                _resp(200, {'users': [
+                _resp(200, {'results': [
+                    {'pk': 7, 'name': 'cube-项目', 'attributes': {'cube_project_id': 7}}]}),
+                _resp(200, {'users': [2, 3], 'users_obj': [
                     {'pk': 2, 'email': 'b@tydic.com'}, {'pk': 3, 'email': 'c@tydic.com'}]}),
                 _resp(200, {'results': []}),                                # 查 a 无
                 _resp(201, {'pk': 4, 'email': 'a@tydic.com'}),              # 建 a
@@ -84,8 +114,9 @@ class SyncGroupTest(unittest.TestCase):
         client = self._client()
         with mock.patch.object(client, '_request') as req:
             req.side_effect = [
-                _resp(200, {'results': [{'pk': 7, 'name': 'cube-项目'}]}),
-                _resp(200, {'users': []}),
+                _resp(200, {'results': [
+                    {'pk': 7, 'name': 'cube-项目', 'attributes': {'cube_project_id': 7}}]}),
+                _resp(200, {'users': [], 'users_obj': []}),
                 _resp(200, {'results': []}),
                 _resp(201, {'pk': 9, 'email': 'a@tydic.com'}),
                 _resp(200, {'results': [{'pk': 9, 'email': 'a@tydic.com'}]}),

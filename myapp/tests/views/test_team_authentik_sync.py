@@ -142,6 +142,34 @@ class TeamAuthentikSyncTest(unittest.TestCase):
         finally:
             _cleanup_project(project.id)
 
+    def test_updated_non_org_project_skips_sync(self):
+        # job-template/模板分组改名不得触发组同步（防误建 cube-<模板名> 组/误清空同名 org 组成员）
+        project = _make_project('sync-tpl-分组', project_type='job-template')
+        try:
+            with mock.patch('myapp.utils.authentik_sync.get_client') as gc:
+                fake = mock.Mock()
+                gc.return_value = fake
+                view_team._on_project_updated(project, '旧名-sync-tpl')
+            fake.sync_group.assert_not_called()
+        finally:
+            _cleanup_project(project.id)
+
+    def test_post_add_sync_failure_rolls_back_project_row(self):
+        # 同步失败时回滚刚建的项目组行（防假成功残留，重试不再撞唯一约束）
+        from myapp.views.view_team import Project_ModelView_org_Api
+        from flask import g
+        admin = db.session.query(MyUser).filter_by(username='admin').first()
+        project = Project(name='sync-rollback-项目', type='org', describe='', expand='{}')
+        with app.test_request_context():
+            g.user = admin
+            with mock.patch.object(view_team, '_on_project_added',
+                                   side_effect=RuntimeError('Authentik 不可达')):
+                with self.assertRaises(RuntimeError):
+                    Project_ModelView_org_Api().post_add(project)
+        db.session.expire_all()
+        leftover = db.session.query(Project).filter(Project.name == 'sync-rollback-项目').first()
+        self.assertIsNone(leftover, '同步失败后项目组行应被回滚删除')
+
 
 if __name__ == '__main__':
     unittest.main()

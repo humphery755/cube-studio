@@ -26,11 +26,14 @@ class ManifestTest(unittest.TestCase):
         dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
         container = dep['spec']['template']['spec']['containers'][0]
         self.assertEqual(container['image'], 'registry.tydic.com/cube-studio/label-studio:latest')
-        self.assertEqual(container['command'], ['label-studio-uwsgi'])
+        # 保留镜像 ENTRYPOINT（迁移/初始化），uwsgi 是 args 参数 token 而非可执行
+        self.assertEqual(container['args'], ['label-studio-uwsgi'])
+        self.assertNotIn('command', container)
         env_names = {e['name'] for e in container['env']}
         self.assertTrue({'DJANGO_DB', 'POSTGRE_HOST', 'POSTGRE_PASSWORD',
                          'SECRET_KEY', 'LABEL_STUDIO_HOST'} <= env_names)
-        self.assertEqual(container['ports'][0]['containerPort'], 8080)
+        # uwsgi.ini http-socket 监听 8000
+        self.assertEqual(container['ports'][0]['containerPort'], 8000)
 
     def test_secret_key_from_secret(self):
         dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
@@ -52,6 +55,7 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(svc['metadata']['name'], 'labelstudio')
         self.assertEqual(svc['metadata']['namespace'], 'kubeflow')
         self.assertEqual(svc['spec']['ports'][0]['port'], 8080)
+        self.assertEqual(svc['spec']['ports'][0]['targetPort'], 8000)
 
 
 if __name__ == '__main__':

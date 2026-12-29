@@ -8,7 +8,7 @@ import sys
 
 from dateutil import tz
 
-from flask_appbuilder.security.manager import AUTH_DB
+from flask_appbuilder.security.manager import AUTH_DB, AUTH_LDAP, AUTH_OAUTH, AUTH_REMOTE_USER, AUTH_OID
 from myapp.stats_logger import DummyStatsLogger
 
 
@@ -76,9 +76,8 @@ LOGO_TARGET_PATH = None
 # ----------------------------------------------------
 # 认证相关的配置
 # ----------------------------------------------------
-# 认证类型
+# 认证类型（AUTH_TYPE 的 env 配置化定义见文末 2026-12-29 块；此处保留注释说明）
 # AUTH_DB : 数据库账号密码配置
-AUTH_TYPE = AUTH_DB
 
 # Uncomment to setup Full admin role name
 # AUTH_ROLE_ADMIN = 'Admin'
@@ -864,6 +863,27 @@ AUTH_TYPE_MAP = {
     'AUTH_REMOTE_USER': AUTH_REMOTE_USER,
     'AUTH_OID': AUTH_OID,
 }
+
+# ---- 2026-12-29 Authentik 统一认证（与 myapp/config.py 保持同步）----
+AUTH_TYPE = AUTH_TYPE_MAP.get(os.getenv('AUTH_TYPE', 'AUTH_DB'), AUTH_DB)
+
+OAUTH_PROVIDERS = [
+    {
+        'name': 'authentik',
+        'icon': 'fa-sign-in',
+        'token_key': 'access_token',
+        'remote_app': {
+            'server_metadata_url': os.getenv('AUTHENTIK_OIDC_METADATA_URL', ''),
+            'client_id': os.getenv('AUTHENTIK_OIDC_CLIENT_ID', ''),
+            'client_secret': os.getenv('AUTHENTIK_OIDC_CLIENT_SECRET', ''),
+            'scope': 'openid profile email groups',
+            'client_kwargs': {'code_challenge_method': 'S256'},
+        },
+    }
+]
+AUTH_ROLE_MAP = {'cube-admin': 'Admin'}
+AUTHENTIK_BASE_URL = os.getenv('AUTHENTIK_BASE_URL', '')
+AUTHENTIK_API_TOKEN = os.getenv('AUTHENTIK_API_TOKEN', '')
 
 ENABLE_RBAC = os.getenv('ENABLE_RBAC', 'false').lower() == 'true'
 

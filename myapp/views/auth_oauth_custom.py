@@ -15,11 +15,17 @@ class MyappAuthOAuthView(AuthOAuthView):
 
     # Authentik 统一认证：交互式登录一律经 Authentik（无密码交互入口），
     # API 侧 token 登录走 /login/api/（行为与 AuthDB 版逐字节一致）。
+    # 注意：FAB 按方法的 _urls 列表注册路由——必须保留父类全部三个 @expose 装饰器，
+    # 否则 /login/<provider>（authorize 跳转目标）随覆写消失导致 302 落 404。
     @expose("/login/", methods=["GET", "POST"])
-    def login(self):
+    @expose("/login/<provider>", methods=["GET", "POST"])
+    @expose("/login/<provider>/<register>", methods=["GET", "POST"])
+    def login(self, provider=None):
         if g.user is not None and getattr(g.user, 'is_authenticated', False):
             return redirect(self.appbuilder.get_url_for_index)
-        return redirect('/login/authentik')
+        if provider is None:
+            return redirect('/login/authentik')
+        return super().login(provider)
 
     @expose("/login/api/", methods=["GET", "POST"])
     def login_api(self):
