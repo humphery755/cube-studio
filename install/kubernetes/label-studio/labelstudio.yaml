@@ -1,0 +1,94 @@
+# Label Studio 纳管部署（Authentik 统一认证子系统）。
+# Service 名 labelstudio + namespace kubeflow + port 8080 对齐既有 Istio 代理
+# （install/kubernetes/virtual.yaml 的 kubeflow-labelstudio VirtualService 无需改动）。
+# SECRET_KEY 持久化（会话不因重启失效）；DB 用内网 PG（Secret labelstudio-db）。
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: labelstudio-data
+  namespace: kubeflow
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: labelstudio-secrets
+  namespace: kubeflow
+type: Opaque
+stringData:
+  SECRET_KEY: "change-me-generate-random"          # 部署时替换为随机值（重启不失效的会话密钥）
+  POSTGRE_PASSWORD: ""                              # 部署时填写内网 PG 密码
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: labelstudio
+  namespace: kubeflow
+  labels:
+    app: labelstudio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: labelstudio
+  template:
+    metadata:
+      labels:
+        app: labelstudio
+    spec:
+      containers:
+        - name: labelstudio-app
+          image: registry.tydic.com/cube-studio/label-studio:latest
+          imagePullPolicy: IfNotPresent
+          command: ["label-studio-uwsgi"]
+          env:
+            - name: DJANGO_DB
+              value: postgresql
+            - name: POSTGRE_NAME
+              value: label_studio
+            - name: POSTGRE_USER
+              value: label_studio
+            - name: POSTGRE_HOST
+              value: ""                              # 部署时填写内网 PG 地址
+            - name: POSTGRE_PORT
+              value: "5432"
+            - name: POSTGRE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: labelstudio-secrets
+                  key: POSTGRE_PASSWORD
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: labelstudio-secrets
+                  key: SECRET_KEY
+            # 子路径部署：Istio 代理以 /labelstudio/ 前缀转发，LS 需感知前缀生成 URL
+            - name: LABEL_STUDIO_HOST
+              value: ""                              # 部署时填写完整入口，如 https://<domain>/labelstudio
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: labelstudio-data
+              mountPath: /label-studio/data
+      volumes:
+        - name: labelstudio-data
+          persistentVolumeClaim:
+            claimName: labelstudio-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: labelstudio
+  namespace: kubeflow
+spec:
+  selector:
+    app: labelstudio
+  ports:
+    - port: 8080
+      targetPort: 8080

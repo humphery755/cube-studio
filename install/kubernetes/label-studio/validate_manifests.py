@@ -1,0 +1,58 @@
+# Label Studio 部署清单静态校验（PyYAML 解析 + 关键字段断言）。
+# 无集群环境下的契约验证：image/command/env/卷/PVC/Service 对齐 Istio 代理（labelstudio.kubeflow:8080）。
+import os
+import sys
+import unittest
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MANIFEST = os.path.join(HERE, 'labelstudio.yaml')
+
+
+def _load():
+    with open(MANIFEST) as f:
+        return list(yaml.safe_load_all(f))
+
+
+class ManifestTest(unittest.TestCase):
+    def setUp(self):
+        self.docs = _load()
+
+    def test_four_documents(self):
+        self.assertEqual(len(self.docs), 4)
+
+    def test_deployment_image_and_command(self):
+        dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
+        container = dep['spec']['template']['spec']['containers'][0]
+        self.assertEqual(container['image'], 'registry.tydic.com/cube-studio/label-studio:latest')
+        self.assertEqual(container['command'], ['label-studio-uwsgi'])
+        env_names = {e['name'] for e in container['env']}
+        self.assertTrue({'DJANGO_DB', 'POSTGRE_HOST', 'POSTGRE_PASSWORD',
+                         'SECRET_KEY', 'LABEL_STUDIO_HOST'} <= env_names)
+        self.assertEqual(container['ports'][0]['containerPort'], 8080)
+
+    def test_secret_key_from_secret(self):
+        dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
+        container = dep['spec']['template']['spec']['containers'][0]
+        secret_env = [e for e in container['env'] if e['name'] == 'SECRET_KEY'][0]
+        self.assertEqual(secret_env['valueFrom']['secretKeyRef']['name'], 'labelstudio-secrets')
+
+    def test_pvc_mounted(self):
+        dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
+        spec = dep['spec']['template']['spec']
+        self.assertEqual(spec['volumes'][0]['persistentVolumeClaim']['claimName'], 'labelstudio-data')
+        self.assertEqual(spec['containers'][0]['volumeMounts'][0]['mountPath'], '/label-studio/data')
+        pvc = [d for d in self.docs if d.get('kind') == 'PersistentVolumeClaim'][0]
+        self.assertEqual(pvc['metadata']['name'], 'labelstudio-data')
+
+    def test_service_aligns_istio_proxy(self):
+        svc = [d for d in self.docs if d.get('kind') == 'Service'][0]
+        # 对齐 install/kubernetes/virtual.yaml kubeflow-labelstudio 的 destination
+        self.assertEqual(svc['metadata']['name'], 'labelstudio')
+        self.assertEqual(svc['metadata']['namespace'], 'kubeflow')
+        self.assertEqual(svc['spec']['ports'][0]['port'], 8080)
+
+
+if __name__ == '__main__':
+    unittest.main()

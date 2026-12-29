@@ -37,7 +37,8 @@ class TestHomeMenu(unittest.TestCase):
         self.assertIsNotNone(item)
         self.assertEqual(item['menu_type'], 'iframe')
         self.assertEqual(item['url'], '/labelstudio/')
-        self.assertTrue(item.get('disable'))
+        # LS 纳管后菜单启用（2026-12-29 Authentik 统一认证）
+        self.assertFalse(item.get('disable'))
 
     def test_model_all(self):
         menu = _menu()
