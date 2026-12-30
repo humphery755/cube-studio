@@ -770,10 +770,11 @@ SERVICE_PIPELINE_JAEGER='tracing.service'
 # 拉取私有仓库镜像默认携带的k8s hubsecret名称
 HUBSECRET = ['hubsecret']
 
-# 私有仓库的组织名，如果完全内网环境，修改为自己的内网
-REPOSITORY_ORG='ccr.ccs.tencentyun.com/cube-studio/'
+# 私有仓库的组织名（IMAGE_REGISTRY 环境变量统一管理仓库地址，种子 JSON 保持上游名，
+# replace_git 装载时替换为本地仓库；默认上游名仅供开源形态）
+REPOSITORY_ORG = (os.getenv('IMAGE_REGISTRY', '') or 'ccr.ccs.tencentyun.com/cube-studio').rstrip('/') + '/'
 # 私有仓库的组织名，用户在线构建的镜像自动推送这个组织下面
-PUSH_REPOSITORY_ORG='ccr.ccs.tencentyun.com/cube-studio/'
+PUSH_REPOSITORY_ORG = (os.getenv('IMAGE_REGISTRY', '') or 'ccr.ccs.tencentyun.com/cube-studio').rstrip('/') + '/'
 
 # 用户常用默认镜像
 USER_IMAGE = 'ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda12.6-cudnn9-python3.9'

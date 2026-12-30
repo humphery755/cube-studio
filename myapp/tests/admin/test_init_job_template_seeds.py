@@ -11,9 +11,10 @@ JOB_TEMPLATE_JSON = os.path.join(HERE, '..', '..', 'init', 'init-job-template.js
 SERVICE_JSON = os.path.join(HERE, '..', '..', 'init', 'init-service.json')
 
 DATA_PROCESS_GITPATH = '/job-template/job/data-process'
-DATA_PROCESS_IMAGE = 'registry.tydic.com/cube-studio/data-process:20261215'
+# 种子 JSON 保持上游名，装载时 replace_git 按 REPOSITORY_ORG（IMAGE_REGISTRY env）替换
+DATA_PROCESS_IMAGE = 'ccr.ccs.tencentyun.com/cube-studio/data-process:20261215'
 ML_PROCESS_GITPATH = '/job-template/job/ml-process'
-ML_PROCESS_IMAGE = 'registry.tydic.com/cube-studio/ml-process:20261225'
+ML_PROCESS_IMAGE = 'ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225'
 
 # 23 个特征处理种子键 → launcher 的 --process_type 值
 FEATURE_PROCESS_TYPES = {
@@ -81,7 +82,7 @@ RESTORED_KEYS = {'hyperparameter-search-ray', 'hyperparameter-search-nni'}
 # S3 落地后指向真实算子的键（其余恢复键仍借 ml-process 单机版占位）
 REAL_OPERATOR_KEYS = {
     'hyperparameter-search-nni': ('/job-template/job/hyperparameter-search-nni',
-                                  'registry.tydic.com/cube-studio/hyperparameter-search-nni:20261225'),
+                                  'ccr.ccs.tencentyun.com/cube-studio/hyperparameter-search-nni:20261225'),
     'hyperparameter-search-ray': ('/job-template/job/hyperparameter-search-ray',
                                   'ccr.ccs.tencentyun.com/cube-studio/hyperparameter-search-ray:20261224'),
 }
@@ -178,7 +179,7 @@ class JobTemplateSeedsTest(unittest.TestCase):
     def test_datax_import_seed_realized(self):
         entry = self.seeds['datax-import']
         self.assertTrue(entry.get('force_update'))
-        self.assertEqual(entry['image_name'], 'registry.tydic.com/cube-studio/datax:20261225')
+        self.assertEqual(entry['image_name'], 'ccr.ccs.tencentyun.com/cube-studio/datax:20261225')
         self.assertEqual(entry['gitpath'], '/job-template/job/datax')
         self.assertEqual(entry['job_template_command'], 'python start.py')
         self.assertNotIn('商业版', entry['job_template_describe'])

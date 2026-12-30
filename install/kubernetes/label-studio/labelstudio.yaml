@@ -44,7 +44,10 @@ spec:
     spec:
       containers:
         - name: labelstudio-app
-          image: registry.tydic.com/cube-studio/label-studio:latest
+          # 短名占位：部署前替换为私有仓全名，如
+          #   sed "s|label-studio:latest|\$IMAGE_REGISTRY/cube-studio/label-studio:latest|" labelstudio.yaml | kubectl apply -f -
+          # （镜像仓库地址经 IMAGE_REGISTRY 环境变量统一管理，清单不硬编码）
+          image: label-studio:latest
           imagePullPolicy: IfNotPresent
           # 保留镜像 ENTRYPOINT（docker-entrypoint.sh 做迁移/初始化），label-studio-uwsgi 是其参数 token
           args: ["label-studio-uwsgi"]

@@ -696,8 +696,8 @@ expect_code "example_group_valid 非法族名返回 1" 0 "code=1"
 run_snippet 'IMAGE_REGISTRY= example_registry_mode'
 expect_code "example_registry_mode 未设 IMAGE_REGISTRY 用上游名且不推" 0 "hub=ccr.ccs.tencentyun.com/cube-studio push=0"
 
-run_snippet 'IMAGE_REGISTRY=registry.tydic.com/cube-studio example_registry_mode'
-expect_code "example_registry_mode 设 IMAGE_REGISTRY 推该仓库" 0 "hub=registry.tydic.com/cube-studio push=1"
+run_snippet 'IMAGE_REGISTRY=example.com/cube-studio example_registry_mode'
+expect_code "example_registry_mode 设 IMAGE_REGISTRY 推该仓库" 0 "hub=example.com/cube-studio push=1"
 
 run_snippet 'example_groups_expand'
 expect_code "example_groups_expand 无参展开全部五族" 0 "notebook serving nni theia pipeline"

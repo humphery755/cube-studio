@@ -25,7 +25,8 @@ class ManifestTest(unittest.TestCase):
     def test_deployment_image_and_command(self):
         dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
         container = dep['spec']['template']['spec']['containers'][0]
-        self.assertEqual(container['image'], 'registry.tydic.com/cube-studio/label-studio:latest')
+        # 镜像短名占位（部署时经 IMAGE_REGISTRY 替换，清单不硬编码仓库地址）
+        self.assertEqual(container['image'], 'label-studio:latest')
         # 保留镜像 ENTRYPOINT（迁移/初始化），uwsgi 是 args 参数 token 而非可执行
         self.assertEqual(container['args'], ['label-studio-uwsgi'])
         self.assertNotIn('command', container)

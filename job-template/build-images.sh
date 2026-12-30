@@ -11,7 +11,7 @@
 # 环境变量:
 #   BUILD_PROXY  构建期代理(默认 http://127.0.0.1:10086，拉 docker.io 基础镜像与
 #                Dockerfile 内 wget github 需要;换机器执行时用 BUILD_PROXY= 置空禁用)
-#   REGISTRY     目标仓库(默认 registry.tydic.com/cube-studio)
+#   REGISTRY     目标仓库（兼容旧名；新惯例用 IMAGE_REGISTRY，二者都未设置时报错）
 #
 # 验收口径(重推/修复后必做，见 docs/测试用例/缺陷与待授权清单.md BUG-007):
 #   docker rmi <镜像> && docker pull <镜像> && docker run --rm --entrypoint python <镜像> -c "<导入冒烟>"
@@ -25,7 +25,11 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 
-REGISTRY="${REGISTRY:-registry.tydic.com/cube-studio}"
+REGISTRY="${REGISTRY:-${IMAGE_REGISTRY:-}}"
+if [ -z "$REGISTRY" ]; then
+  echo "错误: 未设置镜像仓库前缀（REGISTRY 或 IMAGE_REGISTRY）" >&2
+  exit 1
+fi
 PROXY="${BUILD_PROXY:-http://127.0.0.1:10086}"
 
 # name:tag:context(. = job-template 根)
@@ -72,7 +76,7 @@ build_one() {
   echo "=== build $full (context: $ctx) ==="
   local proxy_args=()
   [ -n "$PROXY" ] && proxy_args=(--build-arg HTTP_PROXY="$PROXY" --build-arg HTTPS_PROXY="$PROXY")
-  if docker build --network=host "${proxy_args[@]}" -t "$full" -f "job/$name/Dockerfile" "$ctx"; then
+  if docker build --network=host "${proxy_args[@]}" --build-arg IMAGE_REGISTRY="$REGISTRY" -t "$full" -f "job/$name/Dockerfile" "$ctx"; then
     if [ "$PUSH" = 1 ]; then
       docker push "$full" && echo "PUSHED $full" || echo "BROKEN $full (push failed)"
     else

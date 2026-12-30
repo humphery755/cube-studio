@@ -80,7 +80,7 @@
   },
   "drop-duplicates": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "去除重复样本",
     "job_template_name": "drop-duplicates",
@@ -154,7 +154,7 @@
   },
   "drop-missing": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "删除缺失率过高的值",
     "job_template_name": "drop-missing",
@@ -224,7 +224,7 @@
   },
   "drop-stablize": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "去除值过于单一的变量",
     "job_template_name": "drop-stablize",
@@ -294,7 +294,7 @@
   },
   "fill-missing": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "填充缺失值",
     "job_template_name": "fill-missing",
@@ -383,7 +383,7 @@
   },
   "one-hot": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "枚举类one hot展开",
     "job_template_name": "one-hot",
@@ -466,7 +466,7 @@
   },
   "calculate-metric": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "获取变量的统计量",
     "job_template_name": "calculate-metric",
@@ -512,7 +512,7 @@
   },
   "outlier-detection": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "异常值检测",
     "job_template_name": "outlier-detection",
@@ -613,7 +613,7 @@
   },
   "pca": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "pca降维",
     "job_template_name": "pca",
@@ -696,7 +696,7 @@
   },
   "calculate-correlation": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "计算列的相关性计算",
     "job_template_name": "calculate-correlation",
@@ -758,7 +758,7 @@
   },
   "feature-combine": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征组合",
     "job_template_name": "feature-combine",
@@ -816,7 +816,7 @@
   },
   "feature-importance": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征重要性",
     "job_template_name": "feature-importance",
@@ -902,7 +902,7 @@
   },
   "hadamard-multiply": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "hadamard乘积",
     "job_template_name": "hadamard-multiply",
@@ -948,7 +948,7 @@
   },
   "union-join-data": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "数据合并",
     "job_template_name": "union-join-data",
@@ -1038,7 +1038,7 @@
   },
   "run-sql": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "run-sql",
@@ -1096,7 +1096,7 @@
   },
   "sort": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "sort",
@@ -1181,7 +1181,7 @@
   },
   "index-process": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "index-process",
@@ -1255,7 +1255,7 @@
   },
   "objective-process": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "objective-process",
@@ -1368,7 +1368,7 @@
   },
   "data-tranform": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "data-tranform",
@@ -1550,7 +1550,7 @@
   },
   "data-split": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "data-split",
@@ -1661,7 +1661,7 @@
   },
   "dimension-reduction": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "dimension-reduction",
@@ -1758,7 +1758,7 @@
   },
   "sample": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "sample",
@@ -1869,7 +1869,7 @@
   },
   "standardize-normalize": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "standardize-normalize",
@@ -1943,7 +1943,7 @@
   },
   "discretization": {
     "project_name": "特征处理",
-    "image_name": "registry.tydic.com/cube-studio/data-process:20261215",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/data-process:20261215",
     "gitpath": "/job-template/job/data-process",
     "image_describe": "特征处理相关函数",
     "job_template_name": "discretization",
@@ -2029,7 +2029,7 @@
   },
   "datax": {
     "project_name": "数据导入导出",
-    "image_name": "registry.tydic.com/cube-studio/datax:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/datax:20261225",
     "gitpath": "/job-template/job/datax",
     "image_describe": "datax异构数据源同步",
     "job_template_name": "datax",
@@ -2064,7 +2064,7 @@
   "datax-import": {
     "force_update": true,
     "project_name": "数据导入导出",
-    "image_name": "registry.tydic.com/cube-studio/datax:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/datax:20261225",
     "gitpath": "/job-template/job/datax",
     "image_describe": "datax 数据导入导出",
     "job_template_name": "datax-import",
@@ -2341,7 +2341,7 @@
   },
   "dataset": {
     "project_name": "数据导入导出",
-    "image_name": "registry.tydic.com/cube-studio/dataset:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/dataset:20261225",
     "gitpath": "/job-template/job/dataset",
     "image_describe": "数据集导入",
     "job_template_name": "dataset",
@@ -2428,7 +2428,7 @@
   "model-download": {
     "force_update": true,
     "project_name": "数据导入导出",
-    "image_name": "registry.tydic.com/cube-studio/model_download:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/model_download:20261225",
     "gitpath": "/job-template/job/model_download",
     "image_describe": "模型导入",
     "job_template_name": "model-download",
@@ -2564,7 +2564,7 @@
   },
   "volcanojob": {
     "project_name": "数据处理工具",
-    "image_name": "registry.tydic.com/cube-studio/volcano:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/volcano:20261225",
     "gitpath": "/job-template/job/volcano",
     "image_describe": "有序分布式任务",
     "job_template_name": "volcanojob",
@@ -2716,7 +2716,7 @@
   },
   "sklearn": {
     "project_name": "机器学习框架",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "sklearn训练模型",
     "job_template_name": "sklearn",
@@ -3052,7 +3052,7 @@
   },
   "adaboost": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "adaboost算法",
     "job_template_name": "adaboost",
@@ -3228,7 +3228,7 @@
   },
   "bayesian": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "bayesian算法",
     "job_template_name": "bayesian",
@@ -3386,7 +3386,7 @@
   },
   "decision-tree": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "decision-tree算法",
     "job_template_name": "decision-tree",
@@ -3544,7 +3544,7 @@
   },
   "gbdt": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "gbdt算法",
     "job_template_name": "gbdt",
@@ -3823,7 +3823,7 @@
   },
   "kmeans": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "kmeans算法",
     "job_template_name": "kmeans",
@@ -3981,7 +3981,7 @@
   },
   "knn": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "knn算法",
     "job_template_name": "knn",
@@ -4139,7 +4139,7 @@
   },
   "lightgbm": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "lightgbm算法",
     "job_template_name": "lightgbm",
@@ -4297,7 +4297,7 @@
   },
   "lr": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "lr算法",
     "job_template_name": "lr",
@@ -4455,7 +4455,7 @@
   },
   "random-forest": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "random-forest算法",
     "job_template_name": "random-forest",
@@ -4613,7 +4613,7 @@
   },
   "random-forest-regression": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "random-forest-regression算法",
     "job_template_name": "random-forest-regression",
@@ -4771,7 +4771,7 @@
   },
   "arima": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "arima 时间序列算法",
     "job_template_name": "arima",
@@ -4941,7 +4941,7 @@
   },
   "ar": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "ar 时间序列算法",
     "job_template_name": "ar",
@@ -5111,7 +5111,7 @@
   },
   "tfjob": {
     "project_name": "深度学习",
-    "image_name": "registry.tydic.com/cube-studio/tf:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf:20261225",
     "gitpath": "/job-template/job/tf",
     "image_describe": "tf 分布式训练",
     "job_template_name": "tfjob",
@@ -5182,7 +5182,7 @@
   },
   "pytorchjob": {
     "project_name": "深度学习",
-    "image_name": "registry.tydic.com/cube-studio/pytorch:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/pytorch:20261225",
     "gitpath": "/job-template/job/pytorch",
     "image_describe": "pytorch分布式训练",
     "job_template_name": "pytorchjob",
@@ -5415,7 +5415,7 @@
   },
   "model-evaluation": {
     "project_name": "模型处理",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "模型评估",
     "job_template_name": "model-evaluation",
@@ -5485,7 +5485,7 @@
   },
   "model-convert": {
     "project_name": "模型处理",
-    "image_name": "registry.tydic.com/cube-studio/model_convert:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/model_convert:20261225",
     "gitpath": "/job-template/job/model_convert",
     "image_describe": "模型转换",
     "job_template_name": "model-convert",
@@ -5688,7 +5688,7 @@
   },
   "model-register": {
     "project_name": "模型服务化",
-    "image_name": "registry.tydic.com/cube-studio/model_register:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/model_register:20261225",
     "gitpath": "/job-template/job/model_register",
     "image_describe": "注册模型",
     "job_template_name": "model-register",
@@ -5889,7 +5889,7 @@
   },
   "deploy-service": {
     "project_name": "模型服务化",
-    "image_name": "registry.tydic.com/cube-studio/deploy-service:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/deploy-service:20261225",
     "gitpath": "/job-template/job/deploy-service",
     "image_describe": "模型部署推理服务",
     "job_template_name": "deploy-service",
@@ -6538,7 +6538,7 @@
   },
   "paddleocr-vl": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/paddleocr-vl:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/paddleocr-vl:20261226",
     "gitpath": "/job-template/job/paddleocr-vl",
     "image_describe": "文件图片内容提取",
     "job_template_name": "paddleocr-vl",
@@ -6610,7 +6610,7 @@
   },
   "nlp-clean-data": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "nlp-clean-data",
@@ -6937,7 +6937,7 @@
   },
   "nlp-filter-data": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "nlp-filter-data",
@@ -7069,7 +7069,7 @@
   },
   "nlp-replace-private-data": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "nlp-replace-private-data",
@@ -7165,7 +7165,7 @@
   },
   "nlp-analyze-data": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本数据统计",
     "job_template_name": "nlp-analyze-data",
@@ -7342,7 +7342,7 @@
   },
   "question-generation": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "question-generation",
@@ -7450,7 +7450,7 @@
   },
   "question-answer-generation": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "question-answer-generation",
@@ -7573,7 +7573,7 @@
   },
   "question-answer-extension": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "文本算法类的数据处理",
     "job_template_name": "question-answer-extension",
@@ -7708,7 +7708,7 @@
   },
   "markdown-to-qa": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "markdown转问答对",
     "job_template_name": "markdown-to-qa",
@@ -7927,7 +7927,7 @@
   },
   "expand-qa": {
     "project_name": "文本处理",
-    "image_name": "registry.tydic.com/cube-studio/nlp-process:20261226",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/nlp-process:20261226",
     "gitpath": "/job-template/job/nlp-process",
     "image_describe": "扩展问答对数据集",
     "job_template_name": "expand-qa",
@@ -8210,7 +8210,7 @@
   },
   "vision-quality-assessment": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-quality-assessment",
@@ -8294,7 +8294,7 @@
   },
   "vision-image-blur": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-blur",
@@ -8366,7 +8366,7 @@
   },
   "vision-image-resize": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-resize",
@@ -8438,7 +8438,7 @@
   },
   "vision-image-normalize": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-normalize",
@@ -8510,7 +8510,7 @@
   },
   "vision-image-cropping": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-cropping",
@@ -8582,7 +8582,7 @@
   },
   "vision-image-equalize": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-equalize",
@@ -8654,7 +8654,7 @@
   },
   "vision-image-cvtcolor": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-cvtcolor",
@@ -8726,7 +8726,7 @@
   },
   "vision-image-augmentation": {
     "project_name": "图像处理",
-    "image_name": "registry.tydic.com/cube-studio/vision-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vision-process:20261225",
     "gitpath": "/job-template/job/vision-process",
     "image_describe": "视觉算法类的数据处理",
     "job_template_name": "vision-image-augmentation",
@@ -9432,7 +9432,7 @@
   },
   "sparkjob": {
     "project_name": "数据处理工具",
-    "image_name": "registry.tydic.com/cube-studio/spark:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/spark:20261225",
     "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/spark",
     "image_describe": "spark serverless分布式任务",
     "job_template_name": "sparkjob",
@@ -9587,7 +9587,7 @@
   },
   "catboost": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "catboost算法",
     "job_template_name": "catboost",
@@ -9778,7 +9778,7 @@
   },
   "lda": {
     "project_name": "机器学习算法",
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "lda算法",
     "job_template_name": "lda",
@@ -10982,7 +10982,7 @@
   },
   "tf-model-offline-predict": {
     "project_name": "tf分布式",
-    "image_name": "registry.tydic.com/cube-studio/tf_model_offline_predict:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/tf_model_offline_predict:20261225",
     "gitpath": "https://github.com/tencentmusic/cube-studio/tree/master/job-template/job/tf_model_offline_predict",
     "image_describe": "tf模型离线推理",
     "job_template_name": "tf-model-offline-predict",
@@ -11179,7 +11179,7 @@
     "job_template_old_names": [
       "hyperparameter-search-ray"
     ],
-    "image_name": "registry.tydic.com/cube-studio/ml-process:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/ml-process:20261225",
     "gitpath": "/job-template/job/ml-process",
     "image_describe": "单机网格超参搜索",
     "job_template_describe": "自动超参搜索（单机 GridSearchCV）",
@@ -11359,7 +11359,7 @@
     "project_name": "机器学习算法",
     "job_template_name": "hyperparameter-search-nni",
     "job_template_old_names": [],
-    "image_name": "registry.tydic.com/cube-studio/hyperparameter-search-nni:20261225",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/hyperparameter-search-nni:20261225",
     "gitpath": "/job-template/job/hyperparameter-search-nni",
     "image_describe": "自动超参搜索（nni 分布式后端规划中，当前单机）",
     "job_template_describe": "NNI 超参搜索：make_config→nnictl create(-p PORT1)→sqlite 汇总 CSV+/metric.json 平行坐标图；无 FINAL 指标显式报错（镜像需先执行 build.sh 构建推仓）",
