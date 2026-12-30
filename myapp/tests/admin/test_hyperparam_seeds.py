@@ -28,9 +28,8 @@ class HyperparamSeedContractTest(unittest.TestCase):
             entry = self.data[key]
             self.assertTrue(entry.get('force_update'), '%s 缺 force_update' % key)
             self.assertEqual(entry['gitpath'], '/job-template/job/%s' % directory, key)
-            # nni 已 tydic 化（c931882），ray 的 build.sh/种子仍推 ccr——断言按算子分支
-            expect_reg = r'registry\.tydic\.com/cube-studio/%s:\d{8}' if directory == 'hyperparameter-search-nni' \
-                else r'ccr\.ccs\.tencentyun\.com/cube-studio/%s:\d{8}'
+            # 种子保持上游名（装载时 replace_git 按 IMAGE_REGISTRY 替换为本地仓库）
+            expect_reg = r'ccr\.ccs\.tencentyun\.com/cube-studio/%s:\d{8}'
             self.assertRegex(entry['image_name'], expect_reg % re.escape(directory))
             self.assertEqual(entry['job_template_command'], 'python3 launcher.py', key)
             self.assertIn('镜像需先执行 build.sh 构建推仓', entry['job_template_describe'], key)

@@ -95,7 +95,11 @@ def docker_image_from_buildsh(path):
     with open(path, encoding='utf-8') as f:
         text = f.read()
     m = re.search(r'docker build[^\n]*\s-t\s+([^\s\\]+)', text)
-    return m.group(1) if m else None
+    if not m:
+        return None
+    image = m.group(1).strip('"\'')
+    # build.sh 产物用 $IMAGE_REGISTRY 变量；种子保持上游名（装载时 replace_git 按 IMAGE_REGISTRY 替换）
+    return re.sub(r'^\$\{?IMAGE_REGISTRY\}?', 'ccr.ccs.tencentyun.com/cube-studio', image)
 
 
 class NlpPaddleSeedTest(unittest.TestCase):
