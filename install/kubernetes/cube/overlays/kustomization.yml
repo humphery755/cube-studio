@@ -8,6 +8,10 @@ configMapGenerator:
   - config/config.py
   - config/entrypoint.sh
   - config/project.py
+- name: nginx-configmap
+  files:
+  - config/nginx.conf
+  - config/nginx.80.conf
 # kubectl delete configmap kubeflow-dashboard-config -n infra
 # kubectl create configmap kubeflow-dashboard-config --from-file=config -n infra
 
