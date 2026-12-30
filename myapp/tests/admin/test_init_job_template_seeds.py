@@ -4,6 +4,7 @@
 """
 import json
 import os
+import re
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -160,6 +161,7 @@ class JobTemplateSeedsTest(unittest.TestCase):
     def test_label_studio_seed_realized(self):
         entry = self.seeds['label-studio']
         self.assertTrue(entry.get('force_update'))
+        self.assertEqual(entry['image_name'], 'registry.tydic.com/cube-studio/label-studio-import:20261225')
         self.assertEqual(entry['gitpath'], '/job-template/job/label-studio-import')
         self.assertEqual(entry['job_template_command'], 'python3 launcher.py')
         self.assertNotIn('商业版', entry['job_template_describe'])
@@ -174,6 +176,14 @@ class JobTemplateSeedsTest(unittest.TestCase):
         self.assertEqual(group['--token']['default'], '')  # 凭据不入种子
         self.assertEqual(group['--export_format']['choice'][0], 'JSON')
         self.assertEqual(group['--only_annotated']['type'], 'bool')
+
+    def test_model_offline_predict_seed_uses_built_image(self):
+        # 用户自建镜像地址（tydic）与源镜像地址（ccr offline-predict）/ 悬空 gitpath 不可混
+        entry = self.seeds['model-offline-predict']
+        self.assertTrue(entry.get('force_update'))
+        self.assertEqual(entry['image_name'], 'registry.tydic.com/cube-studio/model_offline_predict:20261225')
+        self.assertEqual(entry['gitpath'], '/job-template/job/model_offline_predict')
+        self.assertEqual(entry['job_template_expand']['help_url'], '/job-template/job/model_offline_predict')
 
     def test_datax_import_seed_realized(self):
         entry = self.seeds['datax-import']
@@ -260,6 +270,35 @@ class JobTemplateSeedsTest(unittest.TestCase):
 
     def test_ray_sklearn_gitpath_matches_directory(self):
         self.assertEqual(self.seeds['ray-sklearn']['gitpath'], '/job-template/job/ray_sklearn')
+
+    def test_distributed_framework_seeds_realized(self):
+        repo = os.path.join(HERE, '..', '..', '..')
+        expected = {
+            'horovod': ('registry.tydic.com/cube-studio/horovod:20261225', 'python start.py',
+                        'horovod', 'start.py'),
+            'mxnet': ('registry.tydic.com/cube-studio/mxnet:20261225', 'python3 launcher.py',
+                      'mxnet', 'launcher.py'),
+            'paddlejob': ('registry.tydic.com/cube-studio/paddle:20261225', 'python3 launcher.py',
+                          'paddle', 'launcher.py'),
+        }
+        for key, (image, command, directory, script) in expected.items():
+            entry = self.seeds[key]
+            self.assertTrue(entry.get('force_update'), key)
+            self.assertEqual(entry['image_name'], image, key)
+            self.assertEqual(entry['job_template_command'], command, key)
+            self.assertNotIn('商业版', entry['job_template_describe'], key)
+            with open(os.path.join(repo, 'job-template', 'job', directory, script),
+                      encoding='utf-8') as f:
+                source = f.read()
+            declared = set(re.findall(r"add_argument\('(--[a-zA-Z0-9_-]+)'", source))
+            group = entry['job_template_args']['分布式训练']
+            self.assertEqual(set(group), declared, key)
+            for arg, spec in group.items():
+                self.assertTrue(spec['label'], '%s/%s' % (key, arg))
+                self.assertIn(spec['require'], (0, 1), '%s/%s' % (key, arg))
+                self.assertIsInstance(spec['choice'], list, '%s/%s' % (key, arg))
+                self.assertIsInstance(spec['default'], (str, int, float, bool),
+                                      '%s/%s' % (key, arg))
 
 
 class ServiceSeedsTest(unittest.TestCase):

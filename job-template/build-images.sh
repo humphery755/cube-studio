@@ -2,7 +2,7 @@
 # 已交付算子镜像统一构建脚本（人工执行）
 #
 # 用法:
-#   bash build-images.sh                    # 构建并推送全部 20 个算子镜像 + label-studio 转推
+#   bash build-images.sh                    # 构建并推送全部 22 个算子镜像 + label-studio 转推
 #   bash build-images.sh datax pytorch      # 只构建指定算子
 #   bash build-images.sh --list             # 查看镜像清单
 #   bash build-images.sh --no-push datax    # 只构建不推送
@@ -20,7 +20,7 @@
 # 注意:
 # - 除 label-studio-import 外，算子 Dockerfile 的 COPY 均以 job/ 前缀取源，
 #   构建上下文必须是本目录(job-template 根)。
-# - data-process 的 tag 是 20261215(历史版本钉版，种子引用此 tag)，其余为 20261225。
+# - data-process 的 tag 是 20261215(历史版本钉版，种子引用此 tag)，nlp-process/paddleocr-vl 为 20261226，其余为 20261225。
 
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -43,7 +43,9 @@ IMAGES=(
   "model_offline_predict:20261225:."
   "model_register:20261225:."
   "mxnet:20261225:."
+  "nlp-process:20261226:."
   "paddle:20261225:."
+  "paddleocr-vl:20261226:."
   "pytorch:20261225:."
   "spark:20261225:."
   "tf:20261225:."

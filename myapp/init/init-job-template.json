@@ -2198,7 +2198,7 @@
   "label-studio": {
     "force_update": true,
     "project_name": "数据导入导出",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/label-studio-import:20261225",
     "gitpath": "/job-template/job/label-studio-import",
     "image_describe": "标注数据集导入导出（Label Studio 对接）",
     "job_template_name": "label-studio",
@@ -5252,12 +5252,13 @@
     "force_update": true
   },
   "paddlejob": {
+    "force_update": true,
     "project_name": "深度学习",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/paddle:20261225",
     "gitpath": "/job-template/job/paddle",
     "image_describe": "paddle分布式训练",
     "job_template_name": "paddlejob",
-    "job_template_describe": "paddle 分布式训练(商业版)",
+    "job_template_describe": "paddle 分布式训练",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "kubeflow-pipeline",
@@ -5267,7 +5268,72 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/paddle"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "分布式训练": {
+        "--image": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker运行镜像",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda10.1-cudnn7-python3.6",
+          "placeholder": "",
+          "describe": "worker镜像，直接运行你代码的环境镜像",
+          "editable": 1
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddle",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "bash start.sh",
+          "placeholder": "启动命令，例如 python3 xxx.py",
+          "describe": "启动命令，例如 python3 xxx.py",
+          "editable": 1
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker数量",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "3",
+          "placeholder": "分布式训练worker的数目",
+          "describe": "分布式训练worker的数目",
+          "editable": 1,
+          "regex": "^[0-9]*$"
+        },
+        "--num_ps": {
+          "type": "str",
+          "item_type": "str",
+          "label": "ps数量",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "0",
+          "placeholder": "分布式训练ps的数目",
+          "describe": "分布式训练ps的数目",
+          "editable": 1,
+          "regex": "^[0-9]*$"
+        }
+      }
+    }
   },
   "mindspore": {
     "project_name": "深度学习",
@@ -5306,12 +5372,13 @@
     "job_template_args": {}
   },
   "mxnet": {
+    "force_update": true,
     "project_name": "深度学习",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/mxnet:20261225",
     "gitpath": "/job-template/job/mxnet",
     "image_describe": "mxnet分布式训练",
     "job_template_name": "mxnet",
-    "job_template_describe": "mxnet 分布式训练(商业版)",
+    "job_template_describe": "mxnet 分布式训练",
     "job_template_command": "python3 launcher.py",
     "job_template_volume": "",
     "job_template_account": "kubeflow-pipeline",
@@ -5321,16 +5388,82 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/mxnet"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "分布式训练": {
+        "--image": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker运行镜像",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda10.1-cudnn7-python3.6",
+          "placeholder": "",
+          "describe": "worker镜像，直接运行你代码的环境镜像",
+          "editable": 1
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/mxnet",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "bash start.sh",
+          "placeholder": "启动命令，例如 python3 xxx.py",
+          "describe": "启动命令，例如 python3 xxx.py",
+          "editable": 1
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker数量",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "3",
+          "placeholder": "分布式训练worker的数目",
+          "describe": "分布式训练worker的数目",
+          "editable": 1,
+          "regex": "^[0-9]*$"
+        },
+        "--num_ps": {
+          "type": "str",
+          "item_type": "str",
+          "label": "ps数量",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "0",
+          "placeholder": "分布式训练ps的数目",
+          "describe": "分布式训练ps的数目",
+          "editable": 1,
+          "regex": "^[0-9]*$"
+        }
+      }
+    }
   },
   "horovod": {
+    "force_update": true,
     "project_name": "分布式加速",
-    "image_name": "python:3.9",
+    "image_name": "registry.tydic.com/cube-studio/horovod:20261225",
     "gitpath": "/job-template/job/horovod",
     "image_describe": "horovod 分布式训练",
     "job_template_name": "horovod",
-    "job_template_describe": "horovod 分布式训练(商业版)",
-    "job_template_command": "python3 launcher.py",
+    "job_template_describe": "horovod 分布式训练",
+    "job_template_command": "python start.py",
     "job_template_volume": "",
     "job_template_account": "kubeflow-pipeline",
     "job_template_env": "",
@@ -5339,7 +5472,59 @@
       "rec_job_template": "自定义镜像",
       "help_url": "/job-template/job/horovod"
     },
-    "job_template_args": {}
+    "job_template_args": {
+      "分布式训练": {
+        "--work_images": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker运行镜像",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "registry.tydic.com/cube-studio/horovod:20261225",
+          "placeholder": "",
+          "describe": "worker的运行镜像，直接运行你代码的环境镜像",
+          "editable": 1
+        },
+        "--working_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "启动目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/horovod",
+          "placeholder": "",
+          "describe": "命令的启动目录",
+          "editable": 1
+        },
+        "--command": {
+          "type": "str",
+          "item_type": "str",
+          "label": "启动命令",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "python train_hvd_tiny.py",
+          "placeholder": "启动命令，例如 python3 xxx.py",
+          "describe": "启动命令，例如 python3 xxx.py",
+          "editable": 1
+        },
+        "--num_worker": {
+          "type": "str",
+          "item_type": "str",
+          "label": "worker数量",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "2",
+          "placeholder": "分布式训练worker的数目",
+          "describe": "分布式训练worker的数目",
+          "editable": 1,
+          "regex": "^[0-9]*$"
+        }
+      }
+    }
   },
   "megatron": {
     "project_name": "分布式加速",
@@ -5818,9 +6003,10 @@
     "force_update": true
   },
   "model-offline-predict": {
+    "force_update": true,
     "project_name": "模型服务化",
-    "image_name": "ccr.ccs.tencentyun.com/cube-studio/offline-predict:20230801",
-    "gitpath": "/job-template/job/offline-predict",
+    "image_name": "registry.tydic.com/cube-studio/model_offline_predict:20261225",
+    "gitpath": "/job-template/job/model_offline_predict",
     "image_describe": "分布式离线推理",
     "job_template_name": "model-offline-predict",
     "job_template_describe": "分布式离线推理",
@@ -5831,7 +6017,7 @@
     "job_template_expand": {
       "index": 2,
       "rec_job_template": "自定义镜像",
-      "help_url": "/job-template/job/offline-predict"
+      "help_url": "/job-template/job/model_offline_predict"
     },
     "job_template_args": {
       "模型离线推理": {
