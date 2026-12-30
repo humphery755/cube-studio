@@ -83,6 +83,30 @@ class PredictWithAutoResizeTest(unittest.TestCase):
             start._predict_image_with_auto_resize(stub, self.img, 0, 0, self.tmp)
 
 
+class FakePaddlexResult(dict):
+    """仿 paddlex PaddleOCRVLResult：dict 子类 + .markdown 属性。"""
+
+    def __init__(self, markdown_texts):
+        super().__init__({'page_index': 0})
+        self._markdown_texts = markdown_texts
+
+    @property
+    def markdown(self):
+        return {'markdown_texts': self._markdown_texts, 'markdown_images': {}}
+
+
+class ToMarkdownTest(unittest.TestCase):
+    def test_paddlex_result_objects_multi_page(self):
+        result = [FakePaddlexResult('# 标题'), FakePaddlexResult('第二页内容')]
+        self.assertEqual(start._to_markdown(result), ['# 标题', '第二页内容'])
+
+    def test_single_paddlex_result_object_wrapped(self):
+        self.assertEqual(start._to_markdown(FakePaddlexResult('单页')), ['单页'])
+
+    def test_plain_string_and_dict_still_supported(self):
+        self.assertEqual(start._to_markdown(['a', {'markdown': 'b'}]), ['a', 'b'])
+
+
 class PredictPdfTest(unittest.TestCase):
     def test_multi_page_stitched_to_single_markdown(self):
         stub = StubPredictor(pages=['第一页内容', '第二页内容'])
