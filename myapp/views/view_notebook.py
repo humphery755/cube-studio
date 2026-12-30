@@ -62,9 +62,9 @@ class Notebook_ModelView_Base():
     order_columns = ['id']
     search_columns = ['created_by', 'name']
 
-    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu']
+    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma']
     list_columns = ['project', 'ide_type_html', 'name_url', 'status', 'describe','reset', 'resource', 'renew', 'save']
-    show_columns = ['project', 'name', 'namespace', 'describe', 'images', 'working_dir', 'env', 'volume_mount','resource_memory', 'resource_cpu', 'resource_gpu', 'expand']
+    show_columns = ['project', 'name', 'namespace', 'describe', 'images', 'working_dir', 'env', 'volume_mount','resource_memory', 'resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma', 'expand']
     cols_width = {
         "project": {"type": "ellip2", "width": 120},
         "ide_type_html": {"type": "ellip2", "width": 200},
@@ -909,8 +909,8 @@ appbuilder.add_api(Notebook_ModelView_Api)
 class Notebook_ModelView_SDK_Api(Notebook_ModelView_Base, MyappModelRestApi):
     datamodel = SQLAInterface(Notebook)
     route_base = '/notebook_modelview/sdk'
-    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu','volume_mount','image_pull_policy','expand']
+    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma','volume_mount','image_pull_policy','expand']
     edit_columns = add_columns
     list_columns = ['project', 'ide_type_html', 'name_url', 'status', 'describe', 'reset', 'resource', 'renew']
-    show_columns = ['project', 'name', 'namespace', 'describe', 'images', 'working_dir', 'env', 'volume_mount','resource_memory', 'resource_cpu', 'resource_gpu', 'status', 'ide_type', 'image_pull_policy', 'expand']
+    show_columns = ['project', 'name', 'namespace', 'describe', 'images', 'working_dir', 'env', 'volume_mount','resource_memory', 'resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma', 'status', 'ide_type', 'image_pull_policy', 'expand']
 appbuilder.add_api(Notebook_ModelView_SDK_Api)

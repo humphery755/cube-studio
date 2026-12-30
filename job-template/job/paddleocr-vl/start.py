@@ -31,29 +31,38 @@ def _is_oom(exc):
                                           'cuda out of memory', 'vram'))
 
 
-def _to_markdown(result):
-    """把 predictor 返回结果规整为 Markdown 文本列表（每元素一页）。
+def _item_markdown_text(item):
+    """从单个 predict 结果取 Markdown 文本。
 
-    兼容 PaddleOCR-VL 常见返回形态：list[str] 或 list[dict]，dict 取 markdown/page/result 键。
+    兼容 PaddleOCR 3.x（paddlex Result：dict 子类，且 `.markdown` 属性返回
+    {'markdown_texts': str, ...}）、纯 str 及旧 dict 键。
     """
+    md = getattr(item, 'markdown', None)
+    if isinstance(md, dict):
+        text = md.get('markdown_texts')
+        if isinstance(text, str):
+            return text
+    if isinstance(item, str):
+        return item
+    if isinstance(item, dict):
+        for key in ('markdown_texts', 'markdown', 'page', 'result', 'text'):
+            if isinstance(item.get(key), str):
+                return item[key]
+    return str(item)
+
+
+def _to_markdown(result):
+    """把 predictor 返回结果规整为 Markdown 文本列表（每元素一页）。"""
     if isinstance(result, str):
         return [result]
     if not isinstance(result, list):
-        return [str(result)]
+        result = [result]
     pages = []
     for item in result:
-        if isinstance(item, str):
-            pages.append(item)
-        elif isinstance(item, dict):
-            for key in ('markdown', 'page', 'result', 'text'):
-                if isinstance(item.get(key), str):
-                    pages.append(item[key])
-                    break
-            else:
-                pages.append(str(item))
-        else:
-            pages.append(str(item))
-    return [p for p in pages if p.strip()]
+        text = _item_markdown_text(item)
+        if text and text.strip():
+            pages.append(text)
+    return pages
 
 
 def _stitch_pages(pages, source_name):
@@ -223,9 +232,9 @@ def build_predictor():
     try:
         from paddleocr import PaddleOCRVL
     except ImportError as e:
-        raise RuntimeError('未安装 paddleocr（生产镜像必需）: %s' % e)
+        raise RuntimeError('未安装 paddleocr（生产镜像必需，要求 paddleocr[doc-parser]>=3.8.0）: %s' % e)
     try:
-        return PaddleOCRVL(kwargs={'use_quantization': True, 'use_onnx': True})
+        return PaddleOCRVL()
     except Exception as e:
         raise RuntimeError('PaddleOCR-VL 初始化失败: %s' % e)
 

@@ -33,8 +33,9 @@
 
 ## 构建
 
-依赖 paddleocr/paddlepaddle/onnxruntime/weasyprint 及 LibreOffice；模型下载与依赖拉取需联网，
-网络不可达时 `build.sh` 构建失败属预期（如实记档，不静默跳过）。本次不随批构建镜像。
+依赖 `paddleocr[doc-parser]==3.8.0` + `paddlepaddle==3.2.1`（PaddleOCR-VL 需 paddleocr>=3.8.0、paddlepaddle>=3.2.1）+ onnxruntime/weasyprint 及 LibreOffice；
+模型下载与依赖拉取需联网，网络不可达时 `build.sh` 构建失败属预期（如实记档，不静默跳过）。
+镜像已构建推送：`registry.tydic.com/cube-studio/paddleocr-vl:20261226`（首次运行自动联网下载模型）。
 
 ## 测试
 

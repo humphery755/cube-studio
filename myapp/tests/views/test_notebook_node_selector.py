@@ -71,6 +71,30 @@ class TestNotebookFormNodeSelector(unittest.TestCase):
         self.assertIn('node_selector', v.add_columns)
         self.assertIn('node_selector', v.edit_columns)
 
+    def test_model_schema_covers_dynamic_columns(self):
+        # 回归：schema 在启动时按类级列构建，set_column 动态加的列必须在 schema 中（否则 _info KeyError）
+        from myapp.views.view_notebook import Notebook_ModelView_Api, Notebook_ModelView_SDK_Api
+        fake_user = SimpleNamespace(username='humphery', id=1,
+                                    is_admin=lambda: False, is_authenticated=True)
+        for cls in (Notebook_ModelView_Api, Notebook_ModelView_SDK_Api):
+            v = cls()
+            v._init_model_schemas()
+            with app.test_request_context('/'), \
+                 mock.patch.object(conf, 'get', side_effect=lambda k, d=None: {
+                     'NOTEBOOK_IMAGES': [['img/cpu', 'jupyter（cpu）']],
+                 }.get(k, d)):
+                g.user = fake_user
+                v.pre_add_web()
+            for col in v.add_columns:
+                self.assertIn(col, v.add_model_schema.fields,
+                              '%s add schema 缺列 %s' % (cls.__name__, col))
+            for col in v.edit_columns:
+                self.assertIn(col, v.edit_model_schema.fields,
+                              '%s edit schema 缺列 %s' % (cls.__name__, col))
+        for cls in (Notebook_ModelView_Api, Notebook_ModelView_SDK_Api):
+            self.assertIn('node_selector', cls.show_columns)
+            self.assertIn('resource_rdma', cls.show_columns)
+
 
 class TestProjectGroupNodeSelector(unittest.TestCase):
 
