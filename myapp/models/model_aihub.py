@@ -11,6 +11,7 @@ from sqlalchemy import Column, Integer, String
 
 from flask import Markup,request
 from myapp.models.base import MyappModelBase
+from myapp.utils.aihub_card import render_card_ops
 metadata = Model.metadata
 conf = app.config
 
@@ -52,15 +53,7 @@ class Aihub(Model,MyappModelBase):
         if 'http://' in self.pic or "https://" in self.pic:
             pic_url=self.pic
 
-        ops_html=f'''
-            <a class="flex1 ta-c" target=_blank style="color:Gray;border-right: 1px solid rgba(0,0,0,.06);" href='javascript:void(0)'>开发</a>
-            <a class="flex1 ta-c" target=_blank style="color:Gray;border-right: 1px solid rgba(0,0,0,.06);" href="javascript:void(0)">训练</a>
-            <a class="flex1 ta-c" target=_blank style="color:Gray;border-right: 1px solid rgba(0,0,0,.06);" href='javascript:void(0)'>部署web</a>
-        '''
-        if self.price and int(self.price)>0:
-            ops_html = f'''
-            <a class="flex1 ta-c" style="color:Gray;border-right: 1px solid rgba(0,0,0,.06);" href="javascript:void(0)">商业版</a>
-            '''
+        ops_html = render_card_ops(self.price, self.status)
 
         return Markup(f'''
 <div style="border: 3px solid rgba({'29,152,29,.6' if self.status=='online' else '0,0,0,.2'});border-radius: 3px;">
