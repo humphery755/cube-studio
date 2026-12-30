@@ -147,7 +147,9 @@ class SyncGroupTest(unittest.TestCase):
         self.assertEqual(req.call_args_list[1].args[0], 'DELETE')
 
     def test_missing_config_raises(self):
-        with mock.patch.dict(os.environ, {'AUTHENTIK_BASE_URL': '', 'AUTHENTIK_API_TOKEN': ''}):
+        # conf 启动时缓存 env——须 patch conf 而非 os.environ（真实 env 已配置时仍可测）
+        from myapp import conf
+        with mock.patch.dict(conf, {'AUTHENTIK_BASE_URL': '', 'AUTHENTIK_API_TOKEN': ''}):
             with self.assertRaises(RuntimeError):
                 self.mod.sync_all_groups()
 

@@ -1,5 +1,5 @@
-# Authentik 统一认证（环境受限档）：auth_user_oauth JIT 供给覆写——
-# email 复用防误降级 + groups claim 角色映射（仅新建行施加）。
+# Authentik 统一认证：auth_user_oauth JIT 供给覆写——
+# email 复用防重复建号 + groups claim 角色映射（每次登录对齐 AUTH_ROLE_MAP）。
 import sys
 import os
 import unittest
@@ -81,8 +81,9 @@ class OauthUserInfoTest(unittest.TestCase):
         finally:
             self._cleanup('u-oauth-keep')
 
-    def test_existing_admin_kept_when_claim_absent(self):
-        # 既有 Admin 用户、userinfo 无 groups → roles 保持 Admin
+    def test_existing_admin_demoted_when_claim_absent(self):
+        # 设计 §7.1「否则 Gamma」：既有 Admin 用户、userinfo 无 groups（不含 cube-admin）
+        # → 映射角色 Admin 被移除（AUTH_ROLE_MAP 外的角色不受影响）
         from myapp.security import MyUser
         admin = self._role('Admin')
         user = self._make_user('u-oauth-admin', 'u-oauth-admin@tydic.com', [admin])
@@ -92,9 +93,25 @@ class OauthUserInfoTest(unittest.TestCase):
                 self.assertEqual(result.id, user.id)
                 db.session.expire_all()
                 fresh = db.session.query(MyUser).filter_by(email='u-oauth-admin@tydic.com').first()
-                self.assertEqual([r.name for r in fresh.roles], ['Admin'])
+                self.assertEqual([r.name for r in fresh.roles], [])
         finally:
             self._cleanup('u-oauth-admin')
+
+    def test_existing_user_promoted_when_claim_present(self):
+        # 存量 Gamma 用户加入 cube-admin 组后重登 → 授予 Admin（每次登录对齐）
+        from myapp.security import MyUser
+        gamma = self._role('Gamma')
+        user = self._make_user('u-oauth-promo', 'u-oauth-promo@tydic.com', [gamma])
+        try:
+            with app.app_context():
+                result = self.sm.auth_user_oauth(
+                    {'email': 'u-oauth-promo@tydic.com', 'groups': ['cube-admin']})
+                self.assertEqual(result.id, user.id)
+                db.session.expire_all()
+                fresh = db.session.query(MyUser).filter_by(email='u-oauth-promo@tydic.com').first()
+                self.assertEqual(sorted(r.name for r in fresh.roles), ['Admin', 'Gamma'])
+        finally:
+            self._cleanup('u-oauth-promo')
 
     def test_missing_email_raises(self):
         with app.app_context():
@@ -113,17 +130,22 @@ class OauthUserInfoTest(unittest.TestCase):
         self.assertEqual(mock_remote.call_args[1]['org_name'], '交付部')
 
     def test_oauth_userinfo_authentik_fetches_email_and_groups(self):
-        # FAB 默认 get_oauth_user_info 对未知 provider 返回 {}——authentik 必须真实取 userinfo
+        # FAB 默认 get_oauth_user_info 对未知 provider 返回 {}——authentik 必须真实取 userinfo；
+        # OIDC 无 api_base_url：userinfo 端点来自 server_metadata，Bearer token 直接 GET
         from myapp.security import MyappSecurityManager
         sm = MyappSecurityManager(app.appbuilder)
+        remote = mock.Mock()
+        remote.server_metadata = {'userinfo_endpoint': 'http://ak.test/application/o/userinfo/'}
+        sm.oauth_remotes = {'authentik': remote}
         userinfo_resp = mock.Mock()
         userinfo_resp.json.return_value = {'email': 'u@tydic.com',
                                           'groups': ['cube-admin'], 'org': '交付部'}
-        remote = mock.Mock()
-        remote.get.return_value = userinfo_resp
-        sm.oauth_remotes = {'authentik': remote}
         with app.app_context():
-            result = sm.get_oauth_user_info('authentik', {})
+            with mock.patch('requests.get', return_value=userinfo_resp) as mock_get:
+                result = sm.get_oauth_user_info('authentik', {'access_token': 'tok-1'})
+        mock_get.assert_called_once_with(
+            'http://ak.test/application/o/userinfo/',
+            headers={'Authorization': 'Bearer tok-1'}, timeout=15)
         self.assertEqual(result['email'], 'u@tydic.com')
         self.assertEqual(result['groups'], ['cube-admin'])
 

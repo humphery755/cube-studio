@@ -411,7 +411,7 @@ class MyappSecurityManager(SecurityManager):
             self.user_view = self.userldapmodelview
             self.auth_view = self.authldapview()
         elif self.auth_type == AUTH_OAUTH:
-            from myapp.views.auth_oauth_custom import MyappAuthOAuthView  # 函数内延迟 import 防循环
+            from myapp.security_auth_oauth import MyappAuthOAuthView  # 函数内延迟 import 防循环
             self.user_view = self.useroauthmodelview
             self.auth_view = MyappAuthOAuthView()
         elif self.auth_type == AUTH_REMOTE_USER:
@@ -465,7 +465,16 @@ class MyappSecurityManager(SecurityManager):
     def get_oauth_user_info(self, provider, resp):
         # FAB 默认分支对未知 provider 返回 {}——authentik 必须真实取 userinfo（email/groups/org）
         if provider == 'authentik':
-            me = self.oauth_remotes[provider].get('userinfo')
+            # OIDC 无 api_base_url（FAB 风格的 .get('userinfo') 会拼不出 URL）；
+            # userinfo 端点来自 server_metadata（authorize_access_token 时 authlib 已加载）
+            import requests
+            remote = self.oauth_remotes[provider]
+            url = remote.server_metadata.get('userinfo_endpoint')
+            if not url:
+                raise RuntimeError('Authentik OIDC metadata 缺少 userinfo_endpoint')
+            token = resp.get('access_token')
+            me = requests.get(url, headers={'Authorization': f'Bearer {token}'}, timeout=15)
+            me.raise_for_status()
             data = me.json()
             return {
                 'email': data.get('email'),
@@ -493,16 +502,21 @@ class MyappSecurityManager(SecurityManager):
             )
             if not user:
                 return None
-            # 仅新建行施加角色映射（复用行角色变更走平台管理，防 claim 波动误降级）
-            groups = userinfo.get('groups') or []
-            if isinstance(groups, str):
-                groups = [g.strip() for g in groups.split(',') if g.strip()]
-            for group_name, fab_role in (conf.get('AUTH_ROLE_MAP') or {}).items():
-                if group_name in groups:
-                    role = self.find_role(fab_role)
-                    if role and role not in user.roles:
-                        user.roles.append(role)
-            self.get_session.commit()
+        # 每次登录按 groups claim 对齐 AUTH_ROLE_MAP 内的角色：
+        # 组内 → 授予映射角色；组外 → 移除映射角色（映射外的角色不动，防误伤手工授权）
+        groups = userinfo.get('groups') or []
+        if isinstance(groups, str):
+            groups = [g.strip() for g in groups.split(',') if g.strip()]
+        for group_name, fab_role in (conf.get('AUTH_ROLE_MAP') or {}).items():
+            role = self.find_role(fab_role)
+            if not role:
+                continue
+            if group_name in groups:
+                if role not in user.roles:
+                    user.roles.append(role)
+            elif role in user.roles:
+                user.roles.remove(role)
+        self.get_session.commit()
         if not user.is_active:
             return None
         self.update_user_auth_stat(user)

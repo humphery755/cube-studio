@@ -13,8 +13,9 @@ from flask_appbuilder.security.views import AuthOAuthView
 class MyappAuthOAuthView(AuthOAuthView):
     login_template = "appbuilder/general/security/login_oauth.html"
 
-    # Authentik 统一认证：交互式登录一律经 Authentik（无密码交互入口），
-    # API 侧 token 登录走 /login/api/（行为与 AuthDB 版逐字节一致）。
+    # Authentik 统一认证：交互式登录一律经 Authentik（GET /login/ 直跳，无密码交互入口），
+    # 自动化组件（airflow dag_factory 等）仍以 form POST /login/ 登录——保留密码认证
+    # 通道（设计 §8-3 自动化脚本行为与切换前一致）；API 侧 token 登录走 /login/api/。
     # 注意：FAB 按方法的 _urls 列表注册路由——必须保留父类全部三个 @expose 装饰器，
     # 否则 /login/<provider>（authorize 跳转目标）随覆写消失导致 302 落 404。
     @expose("/login/", methods=["GET", "POST"])
@@ -24,6 +25,15 @@ class MyappAuthOAuthView(AuthOAuthView):
         if g.user is not None and getattr(g.user, 'is_authenticated', False):
             return redirect(self.appbuilder.get_url_for_index)
         if provider is None:
+            # 自动化兼容通道：form POST 密码认证（成功 302 首页；失败继续直跳 Authentik）
+            if request.method == 'POST':
+                username = request.form.get('username', '')
+                password = request.form.get('password', '')
+                if username and password:
+                    user = self.appbuilder.sm.auth_user_db(username, password)
+                    if user:
+                        login_user(user, remember=False)
+                        return redirect(self.appbuilder.get_url_for_index)
             return redirect('/login/authentik')
         return super().login(provider)
 

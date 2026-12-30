@@ -33,11 +33,11 @@ class AuthOauthViewTest(unittest.TestCase):
         return sm, ab
 
     def _view(self):
-        from myapp.views.auth_oauth_custom import MyappAuthOAuthView
+        from myapp.security_auth_oauth import MyappAuthOAuthView
         return MyappAuthOAuthView()
 
     def test_oauth_branch_uses_custom_view(self):
-        from myapp.views.auth_oauth_custom import MyappAuthOAuthView
+        from myapp.security_auth_oauth import MyappAuthOAuthView
         sm, _ = self._init_sm(AUTH_OAUTH)
         self.assertIsInstance(sm.auth_view, MyappAuthOAuthView)
 
@@ -73,7 +73,7 @@ class AuthOauthViewTest(unittest.TestCase):
         view.appbuilder.sm.oauth_remotes = {'authentik': fake_remote}
         with app.test_request_context('/login/authentik'):
             g.user = None
-            with mock.patch('myapp.views.auth_oauth_custom.session', {}) as sess:
+            with mock.patch('myapp.security_auth_oauth.session', {}) as sess:
                 try:
                     response = view.login('authentik')
                 except Exception:
@@ -82,8 +82,10 @@ class AuthOauthViewTest(unittest.TestCase):
                     response = fake_remote.authorize_redirect.return_value
             self.assertIsNot(response.headers.get('Location'), None)
             # provider 指定时不应再重定向回 /login/authentik 自环
-            if getattr(response, 'headers', None) and response.headers.get('Location'):
-                self.assertNotIn('/login/authentik', response.headers['Location'])
+            # （headers 为 mock 替身时无真实 Location，仅真实 str 响应断言）
+            loc = response.headers.get('Location')
+            if isinstance(loc, str):
+                self.assertNotIn('/login/authentik', loc)
 
     def test_login_authenticated_goes_index(self):
         view = self._view()
@@ -93,6 +95,39 @@ class AuthOauthViewTest(unittest.TestCase):
             g.user.is_authenticated = True
             response = view.login()
             self.assertEqual(response.status_code, 302)
+
+    def test_login_form_post_automation_compat(self):
+        # 自动化组件（airflow dag_factory）form POST /login/ 登录——
+        # AUTH_OAUTH 下保留密码认证通道（设计 §8-3 自动化脚本行为不变）
+        view = self._view()
+        view.appbuilder = app.appbuilder
+        fake_sm = mock.Mock()
+        fake_user = mock.Mock()
+        fake_user.is_active = True
+        fake_sm.auth_user_db.return_value = fake_user
+        view.appbuilder.sm = fake_sm
+        with app.test_request_context('/login/', method='POST',
+                                      data={'username': 'svc', 'password': 'pwd'}):
+            g.user = None
+            with mock.patch('myapp.security_auth_oauth.login_user') as mock_login:
+                response = view.login()
+        fake_sm.auth_user_db.assert_called_once_with('svc', 'pwd')
+        mock_login.assert_called_once_with(fake_user, remember=False)
+        self.assertEqual(response.status_code, 302)
+
+    def test_login_form_post_bad_password_falls_to_authentik(self):
+        # 表单凭据无效：不误登录，302 回 Authentik 直跳（交互入口语义不变）
+        view = self._view()
+        view.appbuilder = app.appbuilder
+        fake_sm = mock.Mock()
+        fake_sm.auth_user_db.return_value = None
+        view.appbuilder.sm = fake_sm
+        with app.test_request_context('/login/', method='POST',
+                                      data={'username': 'svc', 'password': 'bad'}):
+            g.user = None
+            response = view.login()
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/authentik', response.headers['Location'])
 
     def test_login_api_token_still_works(self):
         view = self._view()
