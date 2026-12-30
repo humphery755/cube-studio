@@ -125,3 +125,14 @@
 - **跳板机用户名歧义裁决**：`<notebook名>-<owner>` 中 notebook 名本身可含 `-`（默认就是 `user-xxxx` 形态），router.py 用 `rsplit('-', 1)` 取最后一段为 owner；归属校验在路由层（notebook 行不存在/owner 不匹配/expand status=offline 一律拒绝并 WARN 日志）。OS 账号与登录名同名（`router.py sync-users` 按 notebook 表批量 useradd），sshd `ForceCommand ... forward %u` 转发，端到端加密到 notebook sshd。
 - **G4-3 项目组机器选择控件落点**：项目组编辑表单即 `view_team.py` 的 `expand_columns['expand']`（FAB expand 展开机制，`to_expand` 自动回写 project.expand JSON，`Project.node_selector` property 既有链路直接消费）；数据源描述指向机器管理页 `/node/api/list`（choices 静态化会陈旧，故为 StringField 多值分号分隔，裁决记 README/describe）。notebook 侧 `get_node_selector` 由「完全平台决定」改为用户选择与项目组约束取交集。
 - **kustomize configMapGenerator 引文件**：jumpserver 的 router.py/sshd_config 经 `configMapGenerator.files` 直接嵌文件内容（改脚本后 `kubectl apply -k .` 即生效），不必维护 configmap.yaml 里的手抄副本；`disableNameSuffixHash: true` 让 deployment 的固定名引用成立。
+
+## BUG-008 回归与 dev 事件链踩坑（2026-12-29）
+
+- **dev 环境 run.sh 不起 watch_workflow/celery**：BUG-008 事件链（watch 落 workflow 表 + beat reconcile 每 2 分钟校正异常等待态）在 dev 验证需手动起两个进程，且都要 source .env.local 并推导环境变量（config.py 只认 `REDIS_HOST/REDIS_PORT/REDIS_PASSWORD`，不认 `REDIS_URL`；`.env.local` 无 `ENVIRONMENT` 键，watch_workflow 无它会 `exit(1) no cluster`）：
+  - watch：`ENVIRONMENT=dev KUBECONFIG=install/docker/kubeconfig/dev-kubeconfig python myapp/tools/watch_workflow.py`
+  - celery：`celery -A myapp.tasks.celery_app:celery_app worker -B`——**必须带 `:celery_app` 实例名**，只写模块名会解析到 Flask `app` 报 `AttributeError: 'Flask' object has no attribute 'user_options'`
+- **构造失败任务回归 reconcile 的平台原生方式**：task 用「自定义镜像」模板（job_template id=1，`CUSTOMIZE_JOB`），args 带 `images` 参数指向不存在的 tag（make_container_template 里「模板配置了 images 参数就用它」）→ pod ImagePullBackOff → reconcile 落 Failed。task 的 args 会被 `validate_task_args` 按模板参数定义过滤——不支持的键会被丢掉，必须用带 images 参数的模板。
+- **task API 创建必须带 resource_memory/resource_cpu/resource_gpu**：pre_add 里 `item.resource_memory.upper()` 对 None 崩 500（列默认值 marshmallow load 不自动填）。
+- **`flask init` 对已存在 pipeline 不补 task**（create_pipeline 的 `else: return` 既有语义）：种子 pipeline 的 task 被删后 init 无法自愈，只能按 `init-pipeline.json` 手动 INSERT（「add pipeline xxx」日志是循环体的无条件打印，不代表真的新增）。
+- **task 列表 filter 用 `?q=` 查询参数易失配**：baseApi list 的 q 参数格式严格（filters/opr），失配时静默返回全量——批量删除前务必先验证过滤结果只含目标行，勿用 curl 盲删。
+- **前端 dev server 与 run.sh dev start 后台任务生命周期绑定**：后台任务被 kill/超时时 npm start 连带死亡（8080 flask 也会停），回归后如需页面要重跑 dev start。
