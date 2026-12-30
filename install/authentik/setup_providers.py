@@ -3,6 +3,8 @@
 
 对应设计文档 docs/superpowers/specs/2026-12-29-labelstudio-authentik-sso-design.md §6：
   1. OIDC Provider「cube-studio」：authorization code + PKCE，redirect URI = 平台 /oauth-authorized/authentik；
+     另登记登出回跳地址（redirect_uri_type=logout，缺省由回调推导为平台 /login/）供 RP-initiated logout，
+     invalidation_flow 用 default-invalidation-flow（含 User Logout Stage，真正结束 Authentik 会话）；
   2. OIDC Provider「label-studio」：redirect URI = LS /oidc/<org_pk>/callback/；
   3. SCIM Provider（outbound，可选）：URL = LS /scim/v2/，组过滤 cube-*（--scim-url/--scim-token 提供时创建）；
   4. 自定义 scope「groups」：property mapping 输出用户组名列表（平台角色映射 + LS claim→角色映射共用）。
@@ -15,6 +17,7 @@ client_secret 仅创建时写入（Authentik 只写不回读），本脚本生�
   AUTHENTIK_API_TOKEN=<token> python3 setup_providers.py \
       --cube-redirect http://localhost:8080/oauth-authorized/authentik \
       --ls-redirect 'http://localhost:8090/oidc/1/callback/' \
+      [--cube-logout-redirect http://localhost:8080/login/] \
       [--scim-url https://<ls>/scim/v2/ --scim-token <bearer>] [--print-secrets]
 """
 
@@ -32,8 +35,11 @@ API_TOKEN = os.getenv("AUTHENTIK_API_TOKEN", "")
 
 # 默认 authorization flow（新装即存在）：隐式同意，登录即授权
 DEFAULT_AUTH_FLOW_SLUG = "default-provider-authorization-implicit-consent"
-# 默认登出 flow（2026.x OAuth2 Provider 必填）
+# 默认登出 flow（2026.x OAuth2 Provider 必填）：provider 缺省（仅显示「You've logged out of …」提示页）
 DEFAULT_INVALIDATION_FLOW_SLUG = "default-provider-invalidation-flow"
+# 平台全量登出（RP-initiated logout）用的 invalidation flow：含 default-invalidation-logout
+# User Logout Stage，才会真正结束 Authentik 会话（否则回跳 /login/ 被静默重登）
+FULL_LOGOUT_INVALIDATION_FLOW_SLUG = "default-invalidation-flow"
 # 默认签名 key（新装自带 self-signed）
 DEFAULT_KEY_NAME = "authentik Self-signed Certificate"
 
@@ -72,6 +78,14 @@ def _api(method, path, body=None, params=None):
         raise RuntimeError(f"Authentik API {method} {path} -> {e.code}: {detail}") from e
 
 
+def derive_logout_redirect(cube_redirect):
+    """平台登录页（post_logout_redirect_uri）：回调地址去掉 /oauth-authorized/<provider> 后接 /login/。"""
+    if "/oauth-authorized/" not in cube_redirect:
+        raise RuntimeError(
+            f"无法由 --cube-redirect 推导登出回跳地址（需显式 --cube-logout-redirect）: {cube_redirect}")
+    return cube_redirect.rsplit("/oauth-authorized/", 1)[0].rstrip("/") + "/login/"
+
+
 def _find_by_name(path, name):
     res = _api("GET", path, params={"search": name})
     for item in res.get("results", []):
@@ -95,9 +109,12 @@ def ensure_scope(name="groups"):
     return _api("POST", "/propertymappings/provider/scope/", payload)["pk"]
 
 
-def ensure_provider(name, redirect_uris, scopes, client_type="confidential"):
+def ensure_provider(name, redirect_uris, scopes, client_type="confidential", logout_redirect_uris=(),
+                    invalidation_flow=DEFAULT_INVALIDATION_FLOW_SLUG):
     """OIDC Provider：存在则 PATCH 更新同值；client_secret 仅新建时生成。
 
+    logout_redirect_uris 登记为 redirect_uri_type=logout 的条目——平台全量登出
+    （RP-initiated logout）跳 end_session 时 post_logout_redirect_uri 的严格匹配白名单。
     返回 (pk, secret, client_id)——client_id 由 Authentik 自动生成（非 slug），
     每次执行后回读，保证接入端拿到真实值。
     """
@@ -105,11 +122,13 @@ def ensure_provider(name, redirect_uris, scopes, client_type="confidential"):
     payload = {
         "name": name,
         "authorization_flow": _flow_pk(),
-        "invalidation_flow": _flow_pk(DEFAULT_INVALIDATION_FLOW_SLUG),
+        "invalidation_flow": _flow_pk(invalidation_flow),
         "client_type": client_type,
         # 2026.x: grant_types 白名单，缺省不含 authorization_code——平台/LS 都是 code+PKCE 流
         "grant_types": ["authorization_code", "refresh_token"],
-        "redirect_uris": [{"matching_mode": "strict", "url": u} for u in redirect_uris],  # 2026.x: dict 列表
+        "redirect_uris": [{"matching_mode": "strict", "url": u} for u in redirect_uris]  # 2026.x: dict 列表
+        + [{"matching_mode": "strict", "url": u, "redirect_uri_type": "logout"}
+           for u in logout_redirect_uris],
         "property_mappings": _scope_pks(scopes),
         "include_claims_in_id_token": True,
         "signing_key": _key_pk(),
@@ -232,6 +251,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cube-redirect", required=True, help="平台回调：/oauth-authorized/authentik 完整 URL")
+    ap.add_argument("--cube-logout-redirect", default="",
+                    help="平台登出后回跳地址（post_logout_redirect_uri，即平台 /login/ 完整 URL；"
+                         "缺省由 --cube-redirect 推导）")
     ap.add_argument("--ls-redirect", required=True, help="LS 回调：/oidc/<org_pk>/callback/ 完整 URL（多个用逗号分隔）")
     ap.add_argument("--scim-url", default="", help="LS SCIM 端点（提供则创建 SCIM Provider）")
     ap.add_argument("--scim-token", default="", help="LS SCIM Bearer token（--scim-url 一起提供）")
@@ -245,12 +267,19 @@ def main():
 
     cube_uris = [u.strip() for u in args.cube_redirect.split(",")]
     ls_uris = [u.strip() for u in args.ls_redirect.split(",")]
+    cube_logout_uris = ([u.strip() for u in args.cube_logout_redirect.split(",")]
+                        if args.cube_logout_redirect
+                        else [derive_logout_redirect(u) for u in cube_uris])
     scope_pk = ensure_scope("groups")
     print(f"[scope] groups -> {scope_pk}")
 
     out = {}
-    for name, uris in (("cube-studio", cube_uris), ("label-studio", ls_uris)):
-        pk, secret, client_id = ensure_provider(name, uris, ["openid", "profile", "email", "groups"])
+    for name, uris, logout_uris, invalidation_flow in (
+            ("cube-studio", cube_uris, cube_logout_uris, FULL_LOGOUT_INVALIDATION_FLOW_SLUG),
+            ("label-studio", ls_uris, [], DEFAULT_INVALIDATION_FLOW_SLUG)):
+        pk, secret, client_id = ensure_provider(name, uris, ["openid", "profile", "email", "groups"],
+                                                logout_redirect_uris=logout_uris,
+                                                invalidation_flow=invalidation_flow)
         ensure_application(name, name, pk)
         out[name] = {"provider_pk": pk, "client_id": client_id, "client_secret": secret}
         shown = secret if (secret and args.print_secrets) else "***"

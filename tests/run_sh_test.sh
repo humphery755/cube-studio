@@ -618,6 +618,38 @@ for pair in "frontend:2" "vision:1" "visionPlus:1"; do
   fi
 done
 
+# --- dev 代理 /logout ---
+# 前端「退出登录」跳 //<host>/logout：dev server 必须把 /logout 转发给后端，
+# 否则只导航到 SPA、后端会话不清（退出登录静默失效）。
+if [ ! -d "$ROOT/myapp/frontend/node_modules/http-proxy-middleware" ]; then
+  skip "frontend setupProxy 代理 /logout" "缺少 myapp/frontend/node_modules"
+else
+  if node -e '
+    const path = require("path");
+    const file = path.join(process.env.ROOT, "myapp/frontend/src/setupProxy.js");
+    const hpm = require.resolve("http-proxy-middleware", { paths: [path.dirname(file)] });
+    require.cache[hpm] = {
+      id: hpm,
+      filename: hpm,
+      loaded: true,
+      exports: { createProxyMiddleware: (opts) => ({ __opts: opts }) },
+    };
+    const uses = [];
+    require(file)({ use: (...args) => uses.push(args) });
+    const proxied = uses
+      .filter((args) => args.length === 2 && args[1] && args[1].__opts && Array.isArray(args[0]))
+      .flatMap((args) => args[0]);
+    if (!proxied.includes("/logout")) {
+      console.error("代理路径缺少 /logout: " + JSON.stringify(proxied));
+      process.exit(1);
+    }
+  ' >/dev/null 2>&1; then
+    ok "frontend setupProxy 代理 /logout"
+  else
+    bad "frontend setupProxy 代理 /logout" "代理路径里没有 /logout"
+  fi
+fi
+
 # --- po→mo 编译（G5-3）---
 # pybabel 缺失/空 po/无 po 变更时跳过不失败；po 变更时执行 compile；compile 失败时报错。
 mkdir -p "$TMP_ROOT/tr-repo/myapp/translations/zh/LC_MESSAGES"

@@ -9,7 +9,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
 from phase1_env import ensure_mysql_service
 ensure_mysql_service()
 
-from flask import g
+import urllib.parse
+
+from flask import g, session
 from flask_appbuilder.security.manager import AUTH_OAUTH, AUTH_DB
 from flask_appbuilder.security.sqla.manager import SecurityManager
 
@@ -149,6 +151,50 @@ class AuthOauthViewTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()['status'], 1)
         self.assertEqual(response.get_json()['message'], '未发现用户')
+
+    def test_logout_with_oidc_context_redirects_to_authentik_end_session(self):
+        # OIDC 建立的会话：清本地会话后跳 IdP end_session（id_token_hint + 回跳平台 /login/）
+        view = self._view()
+        view.appbuilder = app.appbuilder
+        with app.test_request_context('/logout/', base_url='http://localhost:8080'):
+            session['_user_id'] = '1'
+            session['oauth'] = ('at-1', '')
+            session['oauth_logout'] = {
+                'id_token': 'id-token-xyz',
+                'end_session': 'http://idp.test/application/o/cube-studio/end-session/',
+            }
+            response = view.logout()
+            self.assertNotIn('_user_id', session)
+            self.assertNotIn('oauth', session)
+            self.assertNotIn('oauth_logout', session)
+        self.assertEqual(response.status_code, 302)
+        location = response.headers['Location']
+        self.assertTrue(location.startswith(
+            'http://idp.test/application/o/cube-studio/end-session/?'), location)
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(location).query)
+        self.assertEqual(query['id_token_hint'], ['id-token-xyz'])
+        self.assertEqual(query['post_logout_redirect_uri'], ['http://localhost:8080/login/'])
+
+    def test_logout_without_oidc_context_redirects_to_login_page(self):
+        # 非 OIDC 建立的会话（form POST 密码通道 / token 登录）：只清本地会话，回平台登录页
+        view = self._view()
+        view.appbuilder = app.appbuilder
+        with app.test_request_context('/logout/', base_url='http://localhost:8080'):
+            session['_user_id'] = '1'
+            session['oauth'] = ('at-1', '')
+            response = view.logout()
+            self.assertNotIn('_user_id', session)
+            self.assertNotIn('oauth', session)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers['Location'], 'http://localhost:8080/login/')
+
+    def test_logout_reachable_with_and_without_trailing_slash(self):
+        # 前端跳 /logout（无尾斜杠），FAB 默认路由是 /logout/；两者都要注册
+        view = self._view()
+        urls = view.logout._urls if hasattr(view.logout, '_urls') else []
+        paths = [u[0] for u in urls]
+        self.assertIn('/logout', paths)
+        self.assertIn('/logout/', paths)
 
     def test_oauth_user_edit_view_has_no_password_field(self):
         sm, _ = self._init_sm(AUTH_OAUTH)

@@ -3,9 +3,10 @@
 # 2) /login/api/ token 登录端点迁入——原定义在 AuthDB 分支视图（Myauthdbview），
 #    切 AUTH_OAUTH 后该视图不再注册，端点必须随本视图注册（k8s watch/集成脚本依赖）。
 import logging
+from urllib.parse import urlencode
 
 from flask import flash, g, redirect, request, session, jsonify
-from flask_login import login_user
+from flask_login import login_user, logout_user
 from flask_appbuilder import expose
 from flask_appbuilder.security.views import AuthOAuthView
 
@@ -36,6 +37,26 @@ class MyappAuthOAuthView(AuthOAuthView):
                         return redirect(self.appbuilder.get_url_for_index)
             return redirect('/login/authentik')
         return super().login(provider)
+
+    # 全量登出（RP-initiated logout）：清平台本地会话后跳 Authentik end_session_endpoint，
+    # 带 id_token_hint（标识 IdP 会话）与 post_logout_redirect_uri（回平台登录页）；
+    # Authentik 结束会话后再访问 /login/ 落到 Authentik 登录页，不再静默重登。
+    # 前端跳 /logout（无尾斜杠），FAB 默认只注册 /logout/——两个都注册。
+    @expose("/logout")
+    @expose("/logout/")
+    def logout(self):
+        context = session.pop('oauth_logout', None)
+        session.pop('oauth', None)
+        logout_user()
+        login_url = request.host_url.rstrip('/') + '/login/'
+        if not context:
+            # 非 OIDC 建立的会话（form POST 密码通道 / token 登录）没有 IdP 会话可结束
+            return redirect(login_url)
+        params = {'id_token_hint': context['id_token'],
+                  'post_logout_redirect_uri': login_url}
+        return redirect('%s%s%s' % (context['end_session'],
+                                    '&' if '?' in context['end_session'] else '?',
+                                    urlencode(params)))
 
     @expose("/login/api/", methods=["GET", "POST"])
     def login_api(self):

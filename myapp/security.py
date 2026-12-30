@@ -22,7 +22,7 @@ from flask_appbuilder.widgets import ListWidget
 
 from flask_appbuilder.security.views import expose
 
-from flask import g, flash, request
+from flask import g, flash, request, session
 from sqlalchemy import (
     Boolean,
     Text
@@ -482,6 +482,23 @@ class MyappSecurityManager(SecurityManager):
                 'org': data.get('org'),
             }
         return super().get_oauth_user_info(provider, resp)
+
+    # 全量登出（RP-initiated logout）：回调时保存 id_token（end_session 的 id_token_hint）与
+    # IdP 的 end_session_endpoint（取自登录时已加载的 OIDC discovery，登出不再发网络请求）。
+    # 缺任一即协议/配置错误，显式报错（登录不建半截会话）。
+    def set_oauth_session(self, provider, oauth_response):
+        if provider != 'authentik':
+            super().set_oauth_session(provider, oauth_response)
+            return
+        id_token = oauth_response.get('id_token')
+        if not id_token:
+            raise RuntimeError('Authentik OIDC 回调缺少 id_token，无法执行全量登出')
+        remote = self.oauth_remotes[provider]
+        end_session = (remote.server_metadata or {}).get('end_session_endpoint')
+        if not end_session:
+            raise RuntimeError('Authentik OIDC metadata 缺少 end_session_endpoint，无法执行全量登出')
+        super().set_oauth_session(provider, oauth_response)
+        session['oauth_logout'] = {'id_token': id_token, 'end_session': end_session}
 
     def auth_user_oauth(self, userinfo):
         from myapp import conf

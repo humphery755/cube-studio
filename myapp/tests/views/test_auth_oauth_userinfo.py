@@ -158,5 +158,44 @@ class OauthUserInfoTest(unittest.TestCase):
         self.assertEqual(result, {})
 
 
+    def test_set_oauth_session_stores_logout_context(self):
+        # 回调时保存 id_token + end_session_endpoint——登出跳 IdP 用（登出时不再拉 discovery）
+        from flask import session
+        from myapp.security import MyappSecurityManager
+        sm = MyappSecurityManager(app.appbuilder)
+        remote = mock.Mock()
+        remote.server_metadata = {
+            'end_session_endpoint': 'http://ak.test/application/o/cube-studio/end-session/'}
+        sm.oauth_remotes = {'authentik': remote}
+        with app.test_request_context():
+            sm.set_oauth_session('authentik', {'access_token': 'at-1', 'id_token': 'idt-1'})
+            self.assertEqual(session['oauth_logout'], {
+                'id_token': 'idt-1',
+                'end_session': 'http://ak.test/application/o/cube-studio/end-session/'})
+
+    def test_set_oauth_session_missing_id_token_raises(self):
+        from myapp.security import MyappSecurityManager
+        sm = MyappSecurityManager(app.appbuilder)
+        remote = mock.Mock()
+        remote.server_metadata = {
+            'end_session_endpoint': 'http://ak.test/application/o/cube-studio/end-session/'}
+        sm.oauth_remotes = {'authentik': remote}
+        with app.test_request_context():
+            with self.assertRaises(RuntimeError) as ctx:
+                sm.set_oauth_session('authentik', {'access_token': 'at-1'})
+        self.assertIn('id_token', str(ctx.exception))
+
+    def test_set_oauth_session_missing_end_session_endpoint_raises(self):
+        from myapp.security import MyappSecurityManager
+        sm = MyappSecurityManager(app.appbuilder)
+        remote = mock.Mock()
+        remote.server_metadata = {'userinfo_endpoint': 'http://ak.test/u'}
+        sm.oauth_remotes = {'authentik': remote}
+        with app.test_request_context():
+            with self.assertRaises(RuntimeError) as ctx:
+                sm.set_oauth_session('authentik', {'access_token': 'at-1', 'id_token': 'idt-1'})
+        self.assertIn('end_session_endpoint', str(ctx.exception))
+
+
 if __name__ == '__main__':
     unittest.main()
