@@ -41,6 +41,16 @@ GROUPS_SCOPE_EXPRESSION = (
     "return list(request.user.groups.values_list(\"name\", flat=True))"
 )
 
+# SCIM 用户映射：userName=email（LS 侧按 email 复用账号；默认映射用 username 会
+# 为 akadmin 这类 username≠email 的账号在 LS 建重复行）
+CUSTOM_SCIM_USER_EXPRESSION = (
+    "# cube-studio 集成：userName=email，LS 侧按 email 复用既有账号\n"
+    "return {\n"
+    "    \"userName\": request.user.email,\n"
+    "    \"active\": request.user.is_active,\n"
+    "}\n"
+)
+
 
 def _api(method, path, body=None, params=None):
     """调用 Authentik API，非 2xx 上抛（铁律 8/11：系统错误显式失败）。"""
@@ -130,20 +140,66 @@ def ensure_application(name, slug, provider_pk):
         _api("POST", "/core/applications/", payload)
 
 
-def ensure_scim_provider(name, url, token, group_filter="cube-*"):
-    """SCIM Provider（outbound）：LS SCIM 端点 + 组过滤。"""
+def ensure_scim_provider(name, url, token):
+    """SCIM Provider（outbound）：LS SCIM 端点 + cube-* 组过滤；须绑 Application 才执行同步。
+
+    2026.x 契约：property_mappings/property_mappings_group 引用 SCIM 映射对象
+    （缺省则同步报 "No mappings configured" 停止）；group_filters 是组 uuid 列表
+    （sync-scope：只推这些组；空列表=推全部组）。
+    """
     existing = _find_by_name("/providers/scim/", name)
+    user_mapping = ensure_scim_user_mapping()
+    _, group_mapping = _default_scim_mappings()
     payload = {
         "name": name,
         "url": url,
         "token": token,
         "exclude_users_service_account": True,
-        "filter_group": group_filter,
+        "property_mappings": [user_mapping],
+        "property_mappings_group": [group_mapping] if group_mapping else [],
+        "group_filters": _cube_group_pks(),
     }
     if existing:
         _api("PATCH", f"/providers/scim/{existing['pk']}/", payload)
+        pk = existing["pk"]
+    else:
+        pk = _api("POST", "/providers/scim/", payload)["pk"]
+    ensure_application(name, name, pk)
+    return pk
+
+
+def ensure_scim_user_mapping():
+    """自定义 SCIM User 映射（userName=email），存在则更新 expression。"""
+    name = "cube-studio SCIM Mapping: User"
+    existing = _find_by_name("/propertymappings/provider/scim/", name)
+    payload = {
+        "name": name,
+        "expression": CUSTOM_SCIM_USER_EXPRESSION,
+    }
+    if existing:
+        _api("PATCH", f"/propertymappings/provider/scim/{existing['pk']}/", payload)
         return existing["pk"]
-    return _api("POST", "/providers/scim/", payload)["pk"]
+    return _api("POST", "/propertymappings/provider/scim/", payload)["pk"]
+
+
+def _default_scim_mappings():
+    """默认 SCIM User/Group 映射（新装自带）的 pk 对。"""
+    user_pk = group_pk = None
+    for m in _api("GET", "/propertymappings/provider/scim/").get("results", []):
+        if m.get("name") == "authentik default SCIM Mapping: User":
+            user_pk = m["pk"]
+        elif m.get("name") == "authentik default SCIM Mapping: Group":
+            group_pk = m["pk"]
+    return user_pk, group_pk
+
+
+def _cube_group_pks():
+    """cube-* 组（平台项目组同步产物）的 uuid 列表——SCIM 组推送范围。"""
+    pks = []
+    for g in _api("GET", "/core/groups/", params={"ordering": "name"}).get("results", []):
+        if g["name"].startswith("cube-"):
+            pks.append(g["pk"])
+    return pks
 
 
 def _flow_pk(slug=DEFAULT_AUTH_FLOW_SLUG):
