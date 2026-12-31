@@ -16,6 +16,7 @@ import threading
 import logging
 from myapp import conf
 from myapp.utils import core
+from myapp.utils.rdma import rdma_resource_requests
 from kubernetes.config import kube_config,load_incluster_config
 
 class K8s():
@@ -1038,7 +1039,7 @@ class K8s():
     # @pysnooper.snoop(watch_explode=())
     def make_container(self, name, command, args, volume_mount, working_dir, resource_memory, resource_cpu,
                        resource_gpu, image_pull_policy, image, env, privileged=False, username='', ports=None,
-                       health=None,hostPort=[],security_context=None):
+                       health=None,hostPort=[],security_context=None,resource_rdma=''):
 
         k8s_volumes, k8s_volume_mounts = self.get_volume_mounts(volume_mount, username)
 
@@ -1095,6 +1096,10 @@ class K8s():
             if resource_name not in resources_limits:
                 resources_requests[resource_name] = DEFAULT_POD_RESOURCES[resource_name]
                 resources_limits[resource_name] = DEFAULT_POD_RESOURCES[resource_name]
+
+        for resource_name, quantity in rdma_resource_requests(resource_rdma).items():
+            resources_requests[resource_name] = str(quantity)
+            resources_limits[resource_name] = str(quantity)
 
         resources_obj = client.V1ResourceRequirements(requests=resources_requests, limits=resources_limits)
 
@@ -1161,7 +1166,7 @@ class K8s():
                  resource_memory, resource_cpu, resource_gpu, image_pull_policy, image_pull_secrets, image, hostAliases,
                  env, privileged, accounts, username, ports=None, restart_policy='OnFailure',
                  scheduler_name='default-scheduler', node_name='', health=None, annotations={}, hostPort=[],
-                 sidecar=[],security_context=None):
+                 sidecar=[],security_context=None,resource_rdma=''):
         if not labels:
             labels={}
 
@@ -1224,7 +1229,8 @@ class K8s():
                                           ports=ports,
                                           health=health,
                                           hostPort=hostPort,
-                                          security_context=security_context
+                                          security_context=security_context,
+                                          resource_rdma=resource_rdma
                                           )]
         if sidecar:
             containers = sidecar+containers
@@ -1251,7 +1257,8 @@ class K8s():
     def create_debug_pod(self, namespace, name, labels, command, args, volume_mount, working_dir, node_selector,
                          resource_memory, resource_cpu, resource_gpu, image_pull_policy, image_pull_secrets, image,
                          hostAliases, env, privileged, accounts, username, scheduler_name='default-scheduler',
-                         node_name='',annotations={},hostPort=[],sidecar=[],health=None,security_context=None):
+                         node_name='',annotations={},hostPort=[],sidecar=[],health=None,security_context=None,
+                         resource_rdma=''):
         try:
             self.v1.delete_namespaced_pod(name=name, namespace=namespace, grace_period_seconds=0)
             # time.sleep(1)
@@ -1289,7 +1296,8 @@ class K8s():
             hostPort=hostPort,
             sidecar=sidecar,
             health=health,
-            security_context=security_context
+            security_context=security_context,
+            resource_rdma=resource_rdma
         )
         # print(pod)
         pod = self.v1.create_namespaced_pod(namespace, pod)

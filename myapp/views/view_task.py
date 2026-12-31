@@ -13,6 +13,7 @@ from myapp.models.model_job import Job_Template, Task, Pipeline
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
 from myapp.utils import resource_quota
+from myapp.utils.rdma import rdma_env_items
 from myapp.models.model_approval import get_task_approve_hook
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
@@ -500,6 +501,9 @@ class Task_ModelView_Base():
         task_env += 'KFJ_RUNNER=' + str(g.user.username) + "\n"
         task_env += 'KFJ_PIPELINE_NAME=' + str(task.pipeline.name) + "\n"
         task_env += 'KFJ_NAMESPACE=pipeline' + "\n"
+        # RDMA：申请数非 0 时下发 KFJ_TASK_RESOURCE_RDMA/RDMA_RESOURCE_NAME（launcher 同语义）
+        for key, value in rdma_env_items(task.resource_rdma):
+            task_env += '%s=%s\n' % (key, value)
 
         template_kwargs={}
         def template_str(src_str):
@@ -573,6 +577,7 @@ class Task_ModelView_Base():
                                     resource_memory=resource_memory,
                                     resource_cpu=resource_cpu,
                                     resource_gpu=resource_gpu,
+                                    resource_rdma=task.resource_rdma,
                                     image_pull_policy=conf.get('IMAGE_PULL_POLICY', 'Always'),
                                     image_pull_secrets=image_pull_secrets,
                                     image=image,

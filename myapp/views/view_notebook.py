@@ -15,6 +15,7 @@ from flask_appbuilder.actions import action
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
 from myapp.utils import notebook_security as notebook_security
+from myapp.utils.rdma import rdma_env_items
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from wtforms.validators import DataRequired, Length, Regexp
@@ -509,6 +510,8 @@ class Notebook_ModelView_Base():
             env = {
                 "JUPYTER_TOKEN": notebook_security.ensure_jupyter_token(notebook),
             }
+            # RDMA：申请数非 0 时下发 KFJ_TASK_RESOURCE_RDMA/RDMA_RESOURCE_NAME（launcher 同语义）
+            env.update(dict(rdma_env_items(notebook.resource_rdma)))
             pod, pod_spec = k8s_client.make_pod(
                 namespace=namespace,
                 name=name,
@@ -522,6 +525,7 @@ class Notebook_ModelView_Base():
                 resource_memory="0G~" + notebook.resource_memory,
                 resource_cpu="0~" + notebook.resource_cpu,
                 resource_gpu=notebook.resource_gpu,
+                resource_rdma=notebook.resource_rdma,
                 image_pull_policy=conf.get('IMAGE_PULL_POLICY', 'Always'),
                 image_pull_secrets=conf.get('HUBSECRET', []),
                 image=notebook.images,
@@ -658,6 +662,8 @@ class Notebook_ModelView_Base():
             env.update(notebook_env)
         if SERVICE_EXTERNAL_IP:
             env["SERVICE_EXTERNAL_IP"] = SERVICE_EXTERNAL_IP[0].split('|')[-1].split(':')[0]
+        # RDMA：申请数非 0 时下发 KFJ_TASK_RESOURCE_RDMA/RDMA_RESOURCE_NAME（launcher 同语义）
+        env.update(dict(rdma_env_items(notebook.resource_rdma)))
 
 
         annotations={
@@ -679,6 +685,7 @@ class Notebook_ModelView_Base():
             resource_memory=notebook.resource_memory if conf.get('NOTEBOOK_EXCLUSIVE',False) else ("0G~" + notebook.resource_memory),
             resource_cpu=notebook.resource_cpu if conf.get('NOTEBOOK_EXCLUSIVE',False) else ("0G~" + notebook.resource_cpu),
             resource_gpu=notebook.resource_gpu,
+            resource_rdma=notebook.resource_rdma,
             image_pull_policy=conf.get('IMAGE_PULL_POLICY', 'Always'),
             image_pull_secrets=image_pull_secrets,
             image=notebook.images,

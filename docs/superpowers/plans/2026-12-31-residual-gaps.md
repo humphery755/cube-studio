@@ -27,11 +27,11 @@
 
 ### R2 单任务 debug/run 与 notebook 的 RDMA 下发
 
-- [ ] R2-1 测试先红：`myapp/tests/utils/test_rdma.py`（parse/env/requests 契约 + make_pod 资源注入 + 视图 env 构建）
-- [ ] R2-2 实现 `myapp/utils/rdma.py`；`py_k8s.make_pod`/`create_debug_pod` 增 `resource_rdma=''`；
+- [x] R2-1 测试先红：`myapp/tests/utils/test_rdma.py`（parse/env/requests 契约 + make_pod 资源注入 + 视图 env 构建）
+- [x] R2-2 实现 `myapp/utils/rdma.py`；`py_k8s.make_pod`/`create_debug_pod` 增 `resource_rdma=''`；
       `view_task.run_pod`、`view_notebook` 两处、`view_pipeline` 接线
-- [ ] R2-3 测试绿 + 回归 `myapp/tests/utils/test_py_k8s.py`、`test_get_gpu.py`
-- [ ] R2-4 commit：`feat(rdma): 单任务 debug/run 与 notebook pod 下发 RDMA env 与扩展资源`
+- [x] R2-3 测试绿 + 回归 `myapp/tests/utils/test_py_k8s.py`、`test_get_gpu.py`
+- [x] R2-4 commit：`feat(rdma): 单任务 debug/run 与 notebook pod 下发 RDMA env 与扩展资源`
 
 ### R3 Project_User.org 消费点
 

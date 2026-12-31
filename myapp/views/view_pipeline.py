@@ -20,6 +20,7 @@ from flask_appbuilder.actions import action
 from flask import jsonify, Response, request, render_template
 from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
+from myapp.utils.rdma import rdma_env_items
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from jinja2 import Environment, BaseLoader, DebugUndefined,Undefined
@@ -433,9 +434,7 @@ def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
                     logger.info("任务 %s 非共享模式（gpu=%s），忽略 gpu_card_seq=%s", task.name, resource_gpu, gpu_card_seq)
 
         # G2-4 RDMA：resource_rdma 申请数非 0 时下发 KFJ_TASK_RESOURCE_RDMA/RDMA_RESOURCE_NAME（launcher 消费端在库）
-        if str(task.resource_rdma or '').strip() not in ('', '0'):
-            container_envs.append(('KFJ_TASK_RESOURCE_RDMA', str(task.resource_rdma)))
-            container_envs.append(('RDMA_RESOURCE_NAME', str(conf.get('RDMA_RESOURCE_NAME', '') or '')))
+        container_envs.extend(rdma_env_items(task.resource_rdma))
         # 配置host
         host_aliases = {}
 

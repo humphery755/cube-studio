@@ -43,14 +43,15 @@ LLM 推理镜像（vllm/ollama/triton-llm/mindie）、`MAX_PARALLEL_TASK_*`、`R
 
 **方案**：
 - 新模块 `myapp/utils/rdma.py`：`parse_rdma_count`（非法值显式报错）、`rdma_env_items(count)`
-  （`[('KFJ_TASK_RESOURCE_RDMA', n), ('RDMA_RESOURCE_NAME', name)]`）、`rdma_resource_requests(count)`
-  （count>0 且 `RDMA_RESOURCE_NAME` 未配置 → `MyappException` 显式拒绝，不静默降级；configured → `{name: count}`）。
-- `py_k8s.make_pod` / `create_debug_pod` 增可选参数 `resource_rdma=''`（默认零行为变化），在资源对象上追加
+  （`[('KFJ_TASK_RESOURCE_RDMA', n), ('RDMA_RESOURCE_NAME', name)]`，申请数非 0 时恒下发）、`rdma_resource_requests(count)`
+  （count>0 且 `RDMA_RESOURCE_NAME` 未配置 → 返回 `{}` 并记 WARNING，对齐 pipeline 既有契约
+  `test_pipeline_gpu_env.test_rdma_env_when_config_empty`：env 恒下发、扩展资源申请依赖配置；已配置 → `{name: count}`）。
+- `py_k8s.make_container` / `make_pod` / `create_debug_pod` 增可选参数 `resource_rdma=''`（默认零行为变化），在资源对象上追加
   RDMA requests/limits（与 launcher 293-295 行同语义）。
 - `view_task.run_pod`：env 追加 RDMA 项并传 `resource_rdma`；`view_notebook` 两处 pod 创建：env dict 追加并传参；
-  `view_pipeline` 分布式路径同样走 `rdma_resource_requests` 校验（统一三路径 fail-fast，缺配置显式报错）。
+  `view_pipeline` 分布式路径改用 `rdma_env_items`（行为与既有契约一致）。
 
-**验收**：单测覆盖（1）count 解析/非法值；（2）未配 `RDMA_RESOURCE_NAME` 且 count>0 → 显式异常；（3）`make_pod`
+**验收**：单测覆盖（1）count 解析/非法值；（2）未配 `RDMA_RESOURCE_NAME` 且 count>0 → env 仍含两项、不申请扩展资源且记 WARNING；（3）`make_container`
 产物 requests/limits 含 RDMA 资源（mock k8s）且未申请时零变化；（4）notebook/单任务 env 构建含两项 env（回归既有用例）。
 
 ## R3. Project_User.org 消费点（任务/Notebook 创建时资源组过滤 + 校验）
