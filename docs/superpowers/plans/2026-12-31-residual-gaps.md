@@ -67,9 +67,9 @@
 
 ### R7 组织架构
 
-- [ ] R7-1 测试先红：`myapp/tests/utils/test_department.py` + `myapp/tests/migrations/test_migration_f8a9b0c1d2e3.py`
-- [ ] R7-2 实现 `model_department.py`、`view_department.py`、MyUser.department_id、用户视图表单、home.py 菜单、迁移
-- [ ] R7-3 测试绿 + 回归用户/角色相关测试；dev 库升级；commit
+- [x] R7-1 测试先红：`myapp/tests/utils/test_department.py` + `myapp/tests/migrations/test_migration_f8a9b0c1d2e3.py`
+- [x] R7-2 实现 `model_department.py`、`view_department.py`、MyUser.department_id、用户视图表单、home.py 菜单、迁移
+- [x] R7-3 测试绿 + 回归用户/角色相关测试；dev 库升级到 `f8a9b0c1d2e3`；commit
 
 ### R8 前端构建互斥
 

@@ -739,6 +739,14 @@ class Myapp(BaseMyappView):
                     "url": "/roles/list/" if is_admin else "",
                     "disable": not is_admin
                 },
+                {
+                    "name": 'security-department',
+                    "title": __('组织架构'),
+                    "icon": '<svg class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="200" height="200"><path d="M512 128 128 320v384l384 192 384-192V320L512 128z m0 64 320 160-320 160-320-160 320-160z m-320 480V352l320 160v384L192 672z m640 0-320 224V512l320-160v320z"/></svg>',
+                    "menu_type": "api",
+                    "url": "/department_modelview/api/" if is_admin else "",
+                    "disable": not is_admin
+                },
 
             ]
         }

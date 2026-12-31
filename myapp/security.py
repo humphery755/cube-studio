@@ -36,12 +36,12 @@ from flask_appbuilder.const import (
     LOGMSG_WAR_SEC_LOGIN_FAILED
 )
 from flask_appbuilder.security.views import SimpleFormView
-from wtforms import StringField
+from wtforms import SelectField, StringField
 from wtforms.validators import (
     DataRequired, Regexp, Length, ValidationError
 )
 
-from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
+from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2Widget
 from flask_appbuilder.forms import DynamicForm
 
 # G1-2 密码策略与登录锁定参数（默认值，可经 config 覆盖）
@@ -144,6 +144,7 @@ class MyUser(User,MyappModelBase):
     __tablename__ = 'ab_user'
     nickname = Column(String(200))   # 昵称
     org = Column(String(200))   # Organization
+    department_id = Column(Integer, ForeignKey('department.id'), nullable=True)   # R7 组织架构：所属部门
     quota = Column(String(2000))  # 资源配额
     active = Column(Boolean,default=True)
     balance = Column(Text(),default="{}")  # 余额，冻结余额，余额不足是否关机，真实还是虚拟余额
@@ -220,9 +221,9 @@ class MyUserRemoteUserModelView_Base():
 
     list_columns = ["username",'nickname', "active", "roles"]
 
-    edit_columns = ["username",'nickname','password', "active", "email", "roles", 'org']
-    add_columns = ["username",'nickname','password', "email", "roles", 'org']
-    show_columns = ["username", 'nickname', "active",'email','org', "roles",'secret']
+    edit_columns = ["username",'nickname','password', "active", "email", "roles", 'org', 'department_id']
+    add_columns = ["username",'nickname','password', "email", "roles", 'org', 'department_id']
+    show_columns = ["username", 'nickname', "active",'email','org', "roles",'secret', 'department_id']
     describe_columns={
         "roles": "Admin角色拥有管理员权限，Gamma为普通用户角色"
     }
@@ -246,7 +247,8 @@ class MyUserRemoteUserModelView_Base():
         "changed_on": _("修改时间"),
         "changed_by": _("修改者"),
         "secret": _("秘钥"),
-        "org": _("组织架构")
+        "org": _("组织架构"),
+        "department_id": _("部门")
     }
     spec_label_columns = label_columns
 
@@ -294,6 +296,26 @@ class MyUserRemoteUserModelView_Base():
     }
     edit_form_extra_fields = add_form_extra_fields
 
+    # R7 组织架构：部门下拉（按部门路径），空=未分配
+    def pre_add_web(self, user=None):
+        from myapp import db
+        from myapp.models.model_department import Department
+        departments = sorted([[d.id, d.path] for d in db.session.query(Department).all()], key=lambda x: x[1])
+        self.add_form_extra_fields['department_id'] = SelectField(
+            _('部门'),
+            widget=Select2Widget(),
+            choices=[['', '未分配']] + departments,
+            description=_('所属部门（组织架构）；留空=未分配'),
+        )
+
+    pre_update_web = pre_add_web
+
+    def pre_add_req(self, req_json, *args, **kwargs):
+        if isinstance(req_json, dict) and str(req_json.get('department_id', '')).strip() == '':
+            req_json['department_id'] = None
+        return req_json
+
+    pre_update_req = pre_add_req
 
     # 添加默认gamma角色
     # @pysnooper.snoop()

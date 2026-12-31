@@ -27,7 +27,7 @@ from myapp.exceptions import MyappException
 
 class User_ModelView_Base(MyUserRemoteUserModelView_Base):
 
-    list_columns = ["username",'nickname', "active", "roles_html", 'org']
+    list_columns = ["username",'nickname', "active", "roles_html", 'org', 'department_id']
     cols_width = {
         "username": {"type": "ellip1", "width": 150},
         "nickname": {"type": "ellip1", "width": 100},
@@ -53,7 +53,8 @@ class User_ModelView_Base(MyUserRemoteUserModelView_Base):
         "changed_on": _("修改时间"),
         "changed_by": _("修改者"),
         "secret": _("秘钥"),
-        "org": _("组织架构")
+        "org": _("组织架构"),
+        "department_id": _("部门")
     }
 
 # G1-4 平台用户删除保护：在跑 notebook/task/service 归属拒绝；否则历史数据 created_by 置空保留、级联删 project_user 行。
