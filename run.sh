@@ -150,6 +150,16 @@ verify_frontend_output() {
     || die "$name 产物缺少主 bundle（static/js/main.*.js）: $dir"
 }
 
+# 前端构建互斥（R8）：三个前端共享 myapp/static/appbuilder 产物目录（emptyDirSync/copyPublicFolder 非原子），
+# 并发构建会互相清空触发 EEXIST/产物缺失。flock 非阻塞独占锁，抢不到即报错退出；锁随 run.sh 进程持有。
+acquire_frontend_build_lock() {
+  require_cmd flock
+  mkdir -p "$DEV_RUNTIME_DIR"
+  exec {FRONTEND_BUILD_LOCK_FD}>"$DEV_RUNTIME_DIR/frontend-build.lock"
+  flock -n "$FRONTEND_BUILD_LOCK_FD" \
+    || die "已有前端构建在进行（锁文件 $DEV_RUNTIME_DIR/frontend-build.lock），请等其结束后重试"
+}
+
 # 镜像里的三份前端产物和 distChat 都要在；缺哪个就报哪个。
 verify_frontend_image() {
   local image=$1
@@ -465,6 +475,7 @@ dev_build_frontends() {
 
 dev_build() {
   require_cmd npm yarn
+  acquire_frontend_build_lock
   dev_build_frontends
 }
 
@@ -640,6 +651,7 @@ dev_logs() {
 
 # 三个前端都构建到 myapp/static/appbuilder 下；distChat 备份后无论成败都会恢复。
 build_frontends() {
+  acquire_frontend_build_lock
   log "node $(node -v) / npm $(npm -v) / yarn $(yarn -v)"
   backup_distchat
   trap 'restore_distchat' EXIT

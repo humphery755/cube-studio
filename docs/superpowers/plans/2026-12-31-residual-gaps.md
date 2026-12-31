@@ -73,6 +73,6 @@
 
 ### R8 前端构建互斥
 
-- [ ] R8-1 测试先红：`tests/run_sh_test.sh` 新增锁用例
-- [ ] R8-2 实现 run.sh flock 互斥
-- [ ] R8-3 `bash tests/run_sh_test.sh` 全绿；commit
+- [x] R8-1 测试先红：`tests/run_sh_test.sh` 新增锁用例
+- [x] R8-2 实现 run.sh flock 互斥
+- [x] R8-3 `bash tests/run_sh_test.sh` 全绿（89 passed）；commit

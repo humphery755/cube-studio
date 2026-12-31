@@ -119,6 +119,44 @@ expect_code "缺 index.html 时校验失败" 1 "$TMP_ROOT/out-no-index"
 run_snippet 'verify_frontend_output "$TMP_ROOT/out-no-bundle" "缺 bundle"'
 expect_code "缺主 bundle 时校验失败" 1 "$TMP_ROOT/out-no-bundle"
 
+# --- 前端构建互斥（flock）---
+if ! command -v flock >/dev/null; then
+  skip "前端构建互斥" "缺少 flock"
+else
+  LOCK_DIR="$TMP_ROOT/runtime-lock"
+  export LOCK_DIR
+  run_snippet 'DEV_RUNTIME_DIR="$LOCK_DIR"; acquire_frontend_build_lock; echo acquired'
+  expect_output "锁空闲时前端构建可获取互斥锁" "acquired"
+
+  # 另一个进程持锁时，第二个构建入口必须快速失败并给出明确提示
+  bash -c '
+    DEV_RUNTIME_DIR="$LOCK_DIR"
+    exec {held}>"$DEV_RUNTIME_DIR/frontend-build.lock"
+    flock -n "$held" || exit 90
+    echo ready > "$LOCK_DIR/held.flag"
+    exec sleep 30
+  ' &
+  HOLDER=$!
+  for _ in $(seq 1 50); do
+    [ -f "$LOCK_DIR/held.flag" ] && break
+    sleep 0.1
+  done
+  run_snippet 'DEV_RUNTIME_DIR="$LOCK_DIR"; acquire_frontend_build_lock'
+  expect_code "持锁时前端构建互斥锁被拒并提示" 1 "已有前端构建在进行"
+  kill "$HOLDER" 2>/dev/null
+  wait "$HOLDER" 2>/dev/null
+
+  run_snippet 'DEV_RUNTIME_DIR="$LOCK_DIR"; acquire_frontend_build_lock; echo released'
+  expect_output "持锁进程退出后可再次获取" "released"
+fi
+
+if awk '/^dev_build\(\)/,/^}/' "$RUN_SH" | grep -q acquire_frontend_build_lock \
+   && awk '/^build_frontends\(\)/,/^}/' "$RUN_SH" | grep -q acquire_frontend_build_lock; then
+  ok "dev_build 与 prod build_frontends 均先取互斥锁"
+else
+  bad "dev_build 与 prod build_frontends 均先取互斥锁" "构建入口未调用 acquire_frontend_build_lock"
+fi
+
 # --- 端口预检 ---
 # ss 执行失败和「没有监听」必须分得开，否则会把查不到的端口当成空闲。
 run_snippet 'ss() { return 1; }; check_port_free 12345 "测试监听"'
