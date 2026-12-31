@@ -17,6 +17,7 @@ from myapp.utils import core
 from myapp.utils import notebook_security as notebook_security
 from myapp.utils.rdma import rdma_env_items
 from myapp.utils import resource_group
+from myapp.utils import resource_quota
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from wtforms.validators import DataRequired, Length, Regexp
@@ -224,6 +225,9 @@ class Notebook_ModelView_Base():
         item.resource_gpu = core.check_resource_gpu(item.resource_gpu,self.src_item_json.get('resource_gpu',None))
         # R3 成员可用资源组（Project_User.org）：notebook 选择的资源组必须在当前用户可用资源组内，空=沿用可用集
         item.org = ','.join(resource_group.resolve_task_org(item.project, g.user, item.org))
+        # R6 单任务配额（显式配额行生效）：超限显式拒绝；无配额行=沿用既有自动收敛
+        resource_quota.enforce_task_limits(item.project, g.user,
+                                           item.resource_cpu, item.resource_memory, item.resource_gpu)
         if not item.namespace:
             item.namespace = item.project.notebook_namespace
 

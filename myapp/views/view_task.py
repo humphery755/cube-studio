@@ -354,6 +354,10 @@ class Task_ModelView_Base():
             approve_hook=get_task_approve_hook(),
         )
 
+        # R6 单任务配额（显式配额行生效）：超限显式拒绝；无配额行=沿用既有自动收敛
+        resource_quota.enforce_task_limits(item.pipeline.project, g.user,
+                                           item.resource_cpu, item.resource_memory, item.resource_gpu)
+
         # R3 成员可用资源组（Project_User.org）：任务选择的资源组必须在当前用户可用资源组内，空=沿用可用集
         item.org = ','.join(resource_group.resolve_task_org(item.pipeline.project, g.user, item.org))
 

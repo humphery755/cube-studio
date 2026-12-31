@@ -61,9 +61,9 @@
 
 ### R6 配额管理对象与界面
 
-- [ ] R6-1 测试先红：`myapp/tests/utils/test_quota_management.py` + `myapp/tests/migrations/test_migration_e7f8a9b0c1d2.py`
-- [ ] R6-2 实现 `model_quota.py`、`view_quota.py`、`resource_quota.py` 扩展、view_task/view_notebook 接线、home.py 菜单、迁移
-- [ ] R6-3 测试绿 + 回归 `test_resource_quota.py`/`test_max_task_gpu.py`；dev 库升级；commit
+- [x] R6-1 测试先红：`myapp/tests/utils/test_quota_management.py` + `myapp/tests/migrations/test_migration_e7f8a9b0c1d2.py`
+- [x] R6-2 实现 `model_quota.py`、`view_quota.py`、`resource_quota.py` 扩展、view_task/view_notebook 接线、home.py 菜单、迁移
+- [x] R6-3 测试绿 + 回归 `test_resource_quota.py`/`test_max_task_gpu.py`；dev 库升级到 `e7f8a9b0c1d2`；commit
 
 ### R7 组织架构
 

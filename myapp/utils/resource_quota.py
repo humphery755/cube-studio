@@ -50,8 +50,49 @@ def _quota_namespaces():
     })
 
 
-def get_quota_limits(project=None):
-    """全局默认 + 项目组 expand.max_parallel_resources 覆盖（只覆盖出现的资源类型）。"""
+def _user_id(user):
+    """user 可为 MyUser 或用户名字符串；返回用户 id（未知返回 None）。"""
+    if user is None:
+        return None
+    uid = getattr(user, 'id', None)
+    if isinstance(uid, int):
+        return uid
+    from myapp import db
+    from myapp.security import MyUser
+    return db.session.query(MyUser.id).filter_by(username=str(user)).scalar()
+
+
+def _quota_row(project=None, user=None):
+    """R6 配额行解析：用户配额（项目+用户）> 项目组配额（项目行）> 用户级配额（无项目）> None。"""
+    from myapp import db
+    from myapp.models.model_quota import Quota
+    project_id = getattr(project, 'id', None)
+    project_id = project_id if isinstance(project_id, int) else None
+    user_id = _user_id(user)
+    if project_id is None and user_id is None:
+        return None
+    if project_id is not None and user_id is not None:
+        row = db.session.query(Quota).filter_by(project_id=project_id, user_id=user_id).first()
+        if row:
+            return row
+    if project_id is not None:
+        row = db.session.query(Quota).filter_by(project_id=project_id, user_id=None).first()
+        if row:
+            return row
+    if user_id is not None:
+        return db.session.query(Quota).filter_by(project_id=None, user_id=user_id).first()
+    return None
+
+
+def get_quota_limits(project=None, user=None):
+    """并行任务总和上限：配额行（用户 > 项目组）> 项目组 expand 覆盖 > 全局默认（0=不限）。"""
+    row = _quota_row(project, user)
+    if row is not None:
+        return {
+            "cpu": int(row.max_parallel_cpu or 0),
+            "memory": int(row.max_parallel_mem or 0),
+            "gpu": int(row.max_parallel_gpu or 0),
+        }
     limits = {
         "cpu": int(conf.get('MAX_PARALLEL_TASK_CPU', 0) or 0),
         "memory": int(conf.get('MAX_PARALLEL_TASK_MEM', 0) or 0),
@@ -67,6 +108,40 @@ def get_quota_limits(project=None):
             if key in override and str(override[key]).strip() != '':
                 limits[key] = int(override[key])
     return limits
+
+
+def get_task_limits(project=None, user=None):
+    """单任务上限：配额行 max_task_* > config MAX_TASK_*（0=不限）。"""
+    row = _quota_row(project, user)
+    if row is not None:
+        return {
+            "cpu": int(row.max_task_cpu or 0),
+            "memory": int(row.max_task_mem or 0),
+            "gpu": int(row.max_task_gpu or 0),
+        }
+    return {
+        "cpu": int(conf.get('MAX_TASK_CPU', 0) or 0),
+        "memory": int(conf.get('MAX_TASK_MEM', 0) or 0),
+        "gpu": int(conf.get('MAX_TASK_GPU', 0) or 0),
+    }
+
+
+def enforce_task_limits(project, user, resource_cpu='0', resource_memory='0', resource_gpu='0'):
+    """单任务上限校验（仅显式配额行生效）：超限显式拒绝；无配额行=沿用既有 check_resource_* 自动收敛。"""
+    row = _quota_row(project, user)
+    if row is None:
+        return
+    requested = parse_request_resources(resource_cpu, resource_memory, resource_gpu)
+    limits = {
+        "cpu": int(row.max_task_cpu or 0),
+        "memory": int(row.max_task_mem or 0),
+        "gpu": int(row.max_task_gpu or 0),
+    }
+    for key in _QUOTA_KEYS:
+        limit = limits.get(key, 0)
+        if limit > 0 and requested.get(key, 0) > limit:
+            raise MyappException(
+                '单任务%s资源超限：本次申请 %s，配额上限 %s' % (key, requested.get(key, 0), limit))
 
 
 def _pod_belongs(pod, username, org):
@@ -107,13 +182,13 @@ def sum_running_resources(username=None, org=None, project=None):
 
 
 def check_parallel_quota(username, org=None, resource_cpu='0', resource_memory='0',
-                         resource_gpu='0', project=None, approve_hook=None):
+                         resource_gpu='0', project=None, approve_hook=None, user=None):
     """提交任务前的并行配额校验；超限 raise MyappException（含用量/申请/上限）。
 
     approve_hook(dimension, usage, requested, limits) -> bool：G3-3 审批放行钩子，
     返回 True 放行，False/缺省=拒绝。
     """
-    limits = get_quota_limits(project)
+    limits = get_quota_limits(project, user=user or username)
     if not any(limits.values()):
         # 全部维度不限制：跳过无谓的 k8s 核算
         return
