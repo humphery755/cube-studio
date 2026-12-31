@@ -9,8 +9,6 @@ import {
 import dayjs from "dayjs";
 import { DeleteOutlined } from "@ant-design/icons";
 
-const { TabPane } = Tabs;
-
 interface Pipeline {
   id: number;
   name: string;
@@ -243,44 +241,52 @@ const PipelineList: React.FC = () => {
 
   return (
     <Card>
-      <Tabs activeKey={activeTab} onChange={handleTabChange}>
-        <TabPane tab={'我的'} key="my">
-          <Table
-            columns={getColumns()}
-            dataSource={pipelineList}
-            rowKey="id"
-            loading={loading}
-            pagination={{
-              current: pagination.current,
-              pageSize: pagination.pageSize,
-              total: pagination.total,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              pageSizeOptions: ["10", "20", "50", "100"],
-              showTotal: (total) => `${'共'} ${total} ${'条'}`,
-            }}
-            onChange={handleTableChange}
-          />
-        </TabPane>
-        <TabPane tab={'协作'} key="all">
-          <Table
-            columns={getColumns()}
-            dataSource={pipelineList}
-            rowKey="id"
-            loading={loading}
-            pagination={{
-              current: pagination.current,
-              pageSize: pagination.pageSize,
-              total: pagination.total,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              pageSizeOptions: ["10", "20", "50", "100"],
-              showTotal: (total) => `共 ${total} 条`,
-            }}
-            onChange={handleTableChange}
-          />
-        </TabPane>
-      </Tabs>
+      <Tabs activeKey={activeTab} onChange={handleTabChange} items={[
+        {
+          key: 'my',
+          label: '我的',
+          children: (
+              <Table
+                columns={getColumns()}
+                dataSource={pipelineList}
+                rowKey="id"
+                loading={loading}
+                pagination={{
+                  current: pagination.current,
+                  pageSize: pagination.pageSize,
+                  total: pagination.total,
+                  showSizeChanger: true,
+                  showQuickJumper: true,
+                  pageSizeOptions: ["10", "20", "50", "100"],
+                  showTotal: (total) => `${'共'} ${total} ${'条'}`,
+                }}
+                onChange={handleTableChange}
+              />
+          ),
+        },
+        {
+          key: 'all',
+          label: '协作',
+          children: (
+              <Table
+                columns={getColumns()}
+                dataSource={pipelineList}
+                rowKey="id"
+                loading={loading}
+                pagination={{
+                  current: pagination.current,
+                  pageSize: pagination.pageSize,
+                  total: pagination.total,
+                  showSizeChanger: true,
+                  showQuickJumper: true,
+                  pageSizeOptions: ["10", "20", "50", "100"],
+                  showTotal: (total) => `共 ${total} 条`,
+                }}
+                onChange={handleTableChange}
+              />
+          ),
+        },
+      ]} />
     </Card>
   );
 };

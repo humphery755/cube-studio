@@ -8,9 +8,9 @@ import {
 } from "react-router-dom";
 
 import { Drawer, Dropdown, Menu, Spin, Tag } from 'antd';
+import type { MenuProps } from 'antd';
 import { IRouterConfigPlusItem } from './api/interface/baseInterface';
 import { formatRoute, getDefaultOpenKeys, routerConfigPlus } from './routerConfig';
-import SubMenu from 'antd/lib/menu/SubMenu';
 import { clearWaterNow, drawWater, drawWaterNow, getParam, obj2UrlParam, parseParam2Obj } from './util'
 import { getAppHeaderConfig, getAppMenu, getCustomDialog, userLogout } from './api/kubeflowApi';
 import { IAppHeaderItem, IAppMenuItem, ICustomDialog } from './api/interface/kubeflowInterface';
@@ -20,6 +20,8 @@ import { handleTips } from './api';
 import globalConfig from './global.config'
 import AiChatBot from './components/AiChatBot/AiChatBot'
 const userName = Cookies.get('myapp_username')
+
+type MenuItem = Required<MenuProps>['items'][number]
 
 const RouterConfig = (config: RouteObject[]) => {
   let element = useRoutes(config);
@@ -172,91 +174,68 @@ const AppWrapper = (props: IProps) => {
       const currentAppMenu = currentNavMap[currentSelected].children
       if (currentAppMenu && currentAppMenu.length) {
 
-        const menuContent = currentAppMenu.map(menu => {
-          if (menu.isMenu) {
-            return <SubMenu key={menu.path} title={menu.title}>
-              {
-                menu.children?.map(sub => {
-                  if (sub.isMenu) {
-                    return <Menu.ItemGroup key={sub.path} title={sub.title}>
-                      {
-                        sub.children?.map(thr => {
-                          return <Menu.Item disabled={!!thr.disable} hidden={!!thr.hidden} key={thr.path} onClick={() => {
-                            if (!menu.isCollapsed) {
-                              setIsMenuCollapsed(false)
-                            }
-                            if (thr.menu_type === 'out_link' || thr.menu_type === 'in_link') {
-                              window.open(thr.url, 'blank')
-                            } else {
-                              navigate(thr.path || '')
-                            }
-                          }}>
-                            <div className="icon-wrapper">
-                              {
-                                Object.prototype.toString.call(thr.icon) === '[object String]' ? <div className="icon-custom svg16 mr8" dangerouslySetInnerHTML={{ __html: thr.icon }}></div> : sub.icon
-                              }
-                              {thr.title}
-                            </div>
-                          </Menu.Item>
-                        })
-                      }
-                    </Menu.ItemGroup>
-                  }
-                  return <Menu.Item disabled={!!sub.disable} hidden={!!sub.hidden} key={sub.path} onClick={() => {
-                    if (!menu.isCollapsed) {
-                      setIsMenuCollapsed(false)
-                    }
-                    if (sub.menu_type === 'out_link' || sub.menu_type === 'in_link') {
-                      window.open(sub.url, 'blank')
-                    } else {
-                      navigate(sub.path || '')
-                    }
-                  }}>
-                    <div className="icon-wrapper">
-                      {
-                        Object.prototype.toString.call(sub.icon) === '[object String]' ? <div className="icon-custom svg16 mr8" dangerouslySetInnerHTML={{ __html: sub.icon }}></div> : sub.icon
-                      }
-                      {sub.title}
-                    </div>
-                  </Menu.Item>
-                })
-              }
-            </SubMenu>
+        // 叶子菜单：图标为 SVG 字符串时渲染成图标，非字符串时沿用上级图标；hidden 叶子不渲染
+        const toLeafItem = (leaf: IRouterConfigPlusItem, fallbackIcon: any, parent: IRouterConfigPlusItem): MenuItem | null => {
+          if (leaf.hidden) {
+            return null
           }
-          return <Menu.Item disabled={!!menu.disable} hidden={!!menu.hidden} key={menu.path} onClick={() => {
-            if (!menu.isCollapsed) {
-              setIsMenuCollapsed(false)
-            }
-            if (menu.menu_type === 'out_link' || menu.menu_type === 'in_link') {
-              window.open(menu.url, 'blank')
-            } else {
-              navigate(menu.path || '')
-            }
-          }}>
-            <div className="icon-wrapper">
+          return {
+            key: leaf.path || '',
+            disabled: !!leaf.disable,
+            label: <div className="icon-wrapper">
               {
-                Object.prototype.toString.call(menu.icon) === '[object String]' ? <div className="icon-custom svg16 mr8" dangerouslySetInnerHTML={{ __html: menu.icon }}></div> : menu.icon
+                Object.prototype.toString.call(leaf.icon) === '[object String]' ? <div className="icon-custom svg16 mr8" dangerouslySetInnerHTML={{ __html: leaf.icon }}></div> : fallbackIcon
               }
-              {menu.title}
-            </div>
-          </Menu.Item>
-        })
+              {leaf.title}
+            </div>,
+            onClick: () => {
+              if (!parent.isCollapsed) {
+                setIsMenuCollapsed(false)
+              }
+              if (leaf.menu_type === 'out_link' || leaf.menu_type === 'in_link') {
+                window.open(leaf.url, 'blank')
+              } else {
+                navigate(leaf.path || '')
+              }
+            }
+          }
+        }
+
+        const menuItems: MenuItem[] = currentAppMenu.map(menu => {
+          if (menu.isMenu) {
+            return {
+              key: menu.path,
+              label: menu.title,
+              children: (menu.children || []).map(sub => {
+                if (sub.isMenu) {
+                  return {
+                    key: sub.path,
+                    type: 'group' as const,
+                    label: sub.title,
+                    children: (sub.children || []).map(thr => toLeafItem(thr, sub.icon, menu)).filter((item): item is MenuItem => !!item)
+                  }
+                }
+                return toLeafItem(sub, sub.icon, menu)
+              }).filter((item): item is MenuItem => !!item)
+            }
+          }
+          return toLeafItem(menu, menu.icon, menu)
+        }).filter((item): item is MenuItem => !!item)
 
         return <div className="side-menu">
           <div className="h100 ov-h d-f fd-c" style={{ width: isMenuCollapsed ? 0 : 'auto' }}>
             <Menu
               selectedKeys={[pathname]}
-              openKeys={openKeys}
-              mode="inline"
-              onOpenChange={(openKeys) => {
-                setOpenKeys(openKeys)
-              }}
-              onSelect={(info) => {
-                const key = info.key
-              }}
-            >
-              {menuContent}
-            </Menu>
+                openKeys={openKeys}
+                mode="inline"
+                items={menuItems}
+                onOpenChange={(openKeys) => {
+                  setOpenKeys(openKeys)
+                }}
+                onSelect={(info) => {
+                  const key = info.key
+                }}
+              />
             <div className="p16 ta-r bor-t" style={{ borderColor: '#e5e6eb' }}>
               <div className="d-il bor-l pl16" style={isMenuCollapsed ? { position: 'absolute', bottom: 16, left: 0, borderColor: '#e5e6eb' } : { borderColor: '#e5e6eb' }}>
                 {
@@ -276,14 +255,12 @@ const AppWrapper = (props: IProps) => {
     return null
   }
 
-  const renderNavTopMenu = () => {
-    return currentNavList.map((app) => {
-      if (!!app.hidden) {
-        return null
-      }
+  const renderNavTopMenu = (): MenuItem[] => {
+    return currentNavList.filter(app => !app.hidden).map((app) => {
       if (app.isSingleModule || app.isDropdown) {
-        return <Menu.SubMenu key={app.path} title={
-          <div className="star-topnav-submenu" onClick={() => {
+        return {
+          key: app.path || '',
+          label: <div className="star-topnav-submenu" onClick={() => {
             if (app.isDropdown) {
               return
             }
@@ -294,32 +271,33 @@ const AppWrapper = (props: IProps) => {
             }
             <div className="mainapp-topmenu-name">{app.title}</div>
             <DownOutlined className="ml8" />
-          </div>
-        }>
-          {
-            (app.children || []).map(subapp => {
-              return <Menu.Item key={subapp.path} onClick={() => {
-                handleClickNav(subapp, subapp.path)
-              }}>
-                <div className="d-f ac">
-                  {
-                    Object.prototype.toString.call(subapp.icon) === '[object String]' ? <div className="icon-custom" dangerouslySetInnerHTML={{ __html: subapp.icon }}></div> : subapp.icon
-                  }
-                  <div className="pl8">{subapp.title}</div>
-                </div>
-              </Menu.Item>
-            })
-          }
-        </Menu.SubMenu>
-      }
-      return <Menu.Item key={app.path} onClick={() => {
-        handleClickNav(app)
-      }}>
-        {
-          Object.prototype.toString.call(app.icon) === '[object String]' ? <div className="icon-custom" dangerouslySetInnerHTML={{ __html: app.icon }}></div> : app.icon
+          </div>,
+          children: (app.children || []).map(subapp => ({
+            key: subapp.path || '',
+            label: <div className="d-f ac">
+              {
+                Object.prototype.toString.call(subapp.icon) === '[object String]' ? <div className="icon-custom" dangerouslySetInnerHTML={{ __html: subapp.icon }}></div> : subapp.icon
+              }
+              <div className="pl8">{subapp.title}</div>
+            </div>,
+            onClick: () => {
+              handleClickNav(subapp, subapp.path)
+            }
+          }))
         }
-        <div className="mainapp-topmenu-name">{app.title}</div>
-      </Menu.Item>
+      }
+      return {
+        key: app.path || '',
+        label: <>
+          {
+            Object.prototype.toString.call(app.icon) === '[object String]' ? <div className="icon-custom" dangerouslySetInnerHTML={{ __html: app.icon }}></div> : app.icon
+          }
+          <div className="mainapp-topmenu-name">{app.title}</div>
+        </>,
+        onClick: () => {
+          handleClickNav(app)
+        }
+      }
     })
   }
 
@@ -351,9 +329,7 @@ const AppWrapper = (props: IProps) => {
               }
             </div>
             <div className="star-topmenu">
-              <Menu mode="horizontal" selectedKeys={navSelected}>
-                {renderNavTopMenu()}
-              </Menu>
+              <Menu mode="horizontal" selectedKeys={navSelected} items={renderNavTopMenu()} />
             </div>
           </div>
 
@@ -382,16 +358,25 @@ const AppWrapper = (props: IProps) => {
               })
             }
 
-            <Dropdown overlay={<Menu>
-              <Menu.Item onClick={() => {
-                navigate('/user')
-              }}>{"用户中心"}</Menu.Item>
-              <Menu.Item onClick={() => {
-                Cookies.remove('myapp_username');
-                handleTips.userlogout()
-              }}>{"退出登录"}</Menu.Item>
-            </Menu>
-            }>
+            <Dropdown menu={{
+              items: [
+                {
+                  key: 'user',
+                  label: "用户中心",
+                  onClick: () => {
+                    navigate('/user')
+                  }
+                },
+                {
+                  key: 'logout',
+                  label: "退出登录",
+                  onClick: () => {
+                    Cookies.remove('myapp_username');
+                    handleTips.userlogout()
+                  }
+                }
+              ]
+            }}>
               <img className="mr8 cp" style={{ borderRadius: 200, height: 32 }} src={imgUrlProtraits} onError={() => {
                 setImgUrlProtraits(require('./images/male.png'))
               }} alt="img" />
@@ -413,7 +398,7 @@ const AppWrapper = (props: IProps) => {
               mask={false}
               contentWrapperStyle={{ width: 'auto' }}
               title={customDialogInfo?.title} placement="right" onClose={() => { setCustomDialogVisable(false) }}
-              visible={customDialogVisable}>
+              open={customDialogVisable}>
               <div className="h100" dangerouslySetInnerHTML={{ __html: customDialogInfo?.content || '' }}></div>
             </Drawer> : null
           }

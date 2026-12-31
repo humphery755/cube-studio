@@ -8,7 +8,6 @@ import {
   Row,
   message,
   Space,
-  Menu,
   Dropdown,
   Modal,
   Spin,
@@ -696,11 +695,11 @@ export default function TaskListManager(props?: IAppMenuItem) {
               <Space size="middle">
                 {hasAction ? (
                   <Dropdown
-                    overlay={
-                      <Menu>
-                        {isShowCollectRef.current &&
-                        isAllDataListRef.current ? (
-                          <Menu.Item>
+                  menu={{ items: [
+                    ...(isShowCollectRef.current &&
+                    isAllDataListRef.current ? [{
+                      key: 'favorite',
+                      label: (
                             <div
                               className="link"
                               onClick={() => {
@@ -741,11 +740,12 @@ export default function TaskListManager(props?: IAppMenuItem) {
                             >
                               {"收藏"}
                             </div>
-                          </Menu.Item>
-                        ) : null}
-                        {isShowCollectRef.current &&
-                        !isAllDataListRef.current ? (
-                          <Menu.Item>
+                      ),
+                    }] : []),
+                    ...(isShowCollectRef.current &&
+                    !isAllDataListRef.current ? [{
+                      key: 'cancelFavorite',
+                      label: (
                             <div
                               className="link"
                               onClick={() => {
@@ -786,10 +786,11 @@ export default function TaskListManager(props?: IAppMenuItem) {
                             >
                               {"取消收藏"}
                             </div>
-                          </Menu.Item>
-                        ) : null}
-                        {permissions.includes("can_show") ? (
-                          <Menu.Item>
+                      ),
+                    }] : []),
+                    ...(permissions.includes("can_show") ? [{
+                      key: 'detail',
+                      label: (
                             <div
                               className="link"
                               onClick={() => {
@@ -799,10 +800,11 @@ export default function TaskListManager(props?: IAppMenuItem) {
                             >
                               {"详情"}
                             </div>
-                          </Menu.Item>
-                        ) : null}
-                        {permissions.includes("can_edit") ? (
-                          <Menu.Item>
+                      ),
+                    }] : []),
+                    ...(permissions.includes("can_edit") ? [{
+                      key: 'edit',
+                      label: (
                             <div
                               className="link"
                               onClick={() => {
@@ -878,10 +880,11 @@ export default function TaskListManager(props?: IAppMenuItem) {
                             >
                               {"修改"}
                             </div>
-                          </Menu.Item>
-                        ) : null}
-                        {permissions.includes("can_delete") ? (
-                          <Menu.Item>
+                      ),
+                    }] : []),
+                    ...(permissions.includes("can_delete") ? [{
+                      key: 'delete',
+                      label: (
                             <div
                               className="c-fail cp"
                               onClick={() => {
@@ -923,11 +926,11 @@ export default function TaskListManager(props?: IAppMenuItem) {
                             >
                               {"删除"}
                             </div>
-                          </Menu.Item>
-                        ) : null}
-                        {props?.related?.map((item, index) => {
-                          return (
-                            <Menu.Item key={`moreAction_${index}`}>
+                      ),
+                    }] : []),
+                    ...(props?.related || []).map((item, index) => ({
+                    key: `moreAction_${index}`,
+                    label: (
                               <div
                                 className="link"
                                 onClick={() => {
@@ -944,13 +947,12 @@ export default function TaskListManager(props?: IAppMenuItem) {
                               >
                                 {item.title}
                               </div>
-                            </Menu.Item>
-                          );
-                        })}
-                        {!!singleAction.length &&
-                          singleAction.map((action, index) => {
-                            return (
-                              <Menu.Item key={`table_action_${index}`}>
+                      ),
+                    })),
+                    ...(!!singleAction.length ?
+                    singleAction.map((action, index) => ({
+                    key: `table_action_${index}`,
+                    label: (
                                 <div
                                   className="link"
                                   onClick={() => {
@@ -1006,11 +1008,9 @@ export default function TaskListManager(props?: IAppMenuItem) {
                                 >
                                   {action.text}
                                 </div>
-                              </Menu.Item>
-                            );
-                          })}
-                      </Menu>
-                    }
+                      ),
+                  })) : []),
+                  ] }}
                   >
                     <div className="link">
                       {"更多"}
@@ -1698,7 +1698,7 @@ export default function TaskListManager(props?: IAppMenuItem) {
       {/* 详情 */}
       <Modal
         title={`${labelTitle} ${"详情"}`}
-        visible={visableDetail}
+        open={visableDetail}
         footer={null}
         width={800}
         destroyOnClose
@@ -1913,22 +1913,19 @@ export default function TaskListManager(props?: IAppMenuItem) {
                   {multipleAction && multipleAction.length ? (
                     <div>
                       <Dropdown
-                        overlay={
-                          <Menu>
-                            {multipleAction.map((action, index) => {
-                              return (
-                                <Menu.Item key={`table_muliple_${index}`}>
+                        menu={{ items:
+                            multipleAction.map((action, index) => ({
+                              key: `table_muliple_${index}`,
+                              label: (
                                   <span
                                     className="link"
                                     onClick={() => handleMultiRecord(action)}
                                   >
                                     {`${"批量"} ${action.text}`}
                                   </span>
-                                </Menu.Item>
-                              );
-                            })}
-                          </Menu>
-                        }
+                                ),
+                            }))
+                        }}
                       >
                         <Button>
                           {"批量操作"} <DownOutlined />

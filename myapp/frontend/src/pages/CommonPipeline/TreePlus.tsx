@@ -135,7 +135,7 @@ export default function TreePlus(props: IProps) {
 				width={800}
 				closable={false}
 				onClose={() => { setVisableDrawer(false) }}
-				visible={visableDrawer}
+				open={visableDrawer}
 				className="nodedetail-wapper"
 			>
 				<Spin spinning={loadingDetail}>

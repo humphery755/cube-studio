@@ -442,159 +442,160 @@ export default function DataSearch() {
     return (
         <div className="datasearch-container fade-in d-f">
             <div className="flex1 ptb16 pl16">
-                <Tabs type="editable-card" onChange={onChange} activeKey={activeKey} onEdit={onEdit}>
-                    {panes.map((pane, index) => (
-                        <Tabs.TabPane tab={`${'新查询'} ${index + 1}`} key={pane.tabId} closable={index !== 0}>
-                            <div className="d-f fd-c h100">
-                                <div className="flex2 s0 ov-a">
-                                    {
-                                        editorStore[activeKey]?.loading ? <div className="codeedit-mark">
-                                            <div className="d-f jc ac fd-c">
-                                                <LoadingStar />
-                                                <div>
-                                                    {'结果生成中'}
+                <Tabs type="editable-card" onChange={onChange} activeKey={activeKey} onEdit={onEdit} items={panes.map((pane, index) => ({
+                    key: pane.tabId,
+                    label: `${'新查询'} ${index + 1}`,
+                    closable: index !== 0,
+                    children: (
+                                <div className="d-f fd-c h100">
+                                    <div className="flex2 s0 ov-a">
+                                        {
+                                            editorStore[activeKey]?.loading ? <div className="codeedit-mark">
+                                                <div className="d-f jc ac fd-c">
+                                                    <LoadingStar />
+                                                    <div>
+                                                        {'结果生成中'}
+                                                    </div>
+                                                </div>
+                                            </div> : null
+                                        }
+
+                                        <CodeEdit
+                                            value={editorStore[activeKey]?.content}
+                                            onChange={(value: any) => {
+                                                setEditorState({
+                                                    content: value === '' ? undefined : value,
+                                                    title: pane.title,
+                                                })
+                                            }} />
+                                    </div>
+
+                                    <div className="ov-h" id="showBox" style={{ height: 500 }}>
+                                        <Draggable
+                                            axis="y"
+                                            onStart={() => { }}
+                                            onDrag={(e: any) => {
+                                                const showBoxDom = document.getElementById('showBox')
+                                                if (showBoxDom) {
+                                                    const res = document.body.clientHeight - e.y
+                                                    showBoxDom.style.height = `${res}px`
+                                                }
+                                            }}
+                                            onStop={() => { }}>
+                                            <div className="ta-c" style={{ cursor: 'ns-resize' }}><MenuOutlined /></div>
+                                        </Draggable>
+                                        <div className="ptb8 plr16 bor-l bor-r b-side d-f ac jc-b bg-w">
+                                            <div className="d-f ac">
+                                                <Switch className="mr8"
+                                                    checked={editorStore[activeKey].smartShow}
+                                                    unCheckedChildren={'正常模式'}
+                                                    checkedChildren={'智能模式'} onChange={(checked) => {
+                                                        setEditorState({ smartShow: checked })
+                                                    }} />
+                                                {
+                                                    editorStore[activeKey].smartShow ? <InputSearch
+                                                        value={editorStore[activeKey].smartContent}
+                                                        isOpenSearchMatch
+                                                        onChange={(value: any) => {
+                                                            setEditorState({
+                                                                smartContent: value,
+                                                            })
+                                                        }}
+                                                        onSearch={(value) => {
+                                                            setEditorState({
+                                                                smartCache: sqlMap[value],
+                                                                loading: true,
+                                                            })
+
+                                                            const timer = setInterval(() => {
+                                                                const currentContent = editorStoreRef.current[activeKey].content || ''
+                                                                if (editorStoreRef.current[activeKey].smartCache) {
+                                                                    let smartCache = editorStoreRef.current[activeKey].smartCache || ''
+                                                                    const tarStr = smartCache.substr(0, 20)
+                                                                    smartCache = smartCache.replace(tarStr, '')
+
+                                                                    setEditorState({
+                                                                        smartCache,
+                                                                        content: currentContent + tarStr
+                                                                    })
+                                                                } else {
+                                                                    clearInterval(editorStoreRef.current[activeKey].smartTimer)
+                                                                    setEditorState({
+                                                                        smartCache: '',
+                                                                        smartTimer: undefined,
+                                                                        loading: false,
+                                                                    })
+                                                                }
+                                                            }, 800)
+
+                                                            setEditorState({
+                                                                smartTimer: timer,
+                                                            })
+                                                        }}
+                                                        options={[
+                                                            'test',
+                                                        ]} placeholder={'AI智能生成'} width={'240px'} /> : null
+                                                }
+                                            </div>
+                                            <div className="d-f ac">
+                                                <ConfigFormData
+                                                    ref={configDataComponentRefs}
+                                                    dataValue={editorStore[activeKey]}
+                                                    onChange={(dataValue) => {
+                                                        setEditorState(dataValue)
+                                                    }}
+                                                    onConfigChange={(option) => {
+                                                        setConfigOption(option)
+                                                        setEditorState({
+                                                            database: 'db'
+                                                        })
+                                                    }}
+                                                    option={configOptionRef.current} />
+                                                <Button className="ml16" type="primary" loading={editorStore[activeKey].status === 'running'} onClick={() => {
+                                                    configDataComponentRefs.current.onSubmit().then((res: any) => {
+                                                        runTask()
+                                                    })
+                                                }}>{'运行'}<RightCircleOutlined /></Button>
+                                            </div>
+                                        </div>
+                                        <div className="flex1 bor b-side s0 bg-w p-r ov-a" style={{ height: 'calc(100% - 80px)' }}>
+                                            <div className="pt8">
+                                                <div className="tag-result bg-theme c-text-w mr16">
+                                                    {'结果'}
                                                 </div>
                                             </div>
-                                        </div> : null
-                                    }
-
-                                    <CodeEdit
-                                        value={editorStore[activeKey]?.content}
-                                        onChange={(value: any) => {
-                                            setEditorState({
-                                                content: value === '' ? undefined : value,
-                                                title: pane.title,
-                                            })
-                                        }} />
-                                </div>
-
-                                <div className="ov-h" id="showBox" style={{ height: 500 }}>
-                                    <Draggable
-                                        axis="y"
-                                        onStart={() => { }}
-                                        onDrag={(e: any) => {
-                                            const showBoxDom = document.getElementById('showBox')
-                                            if (showBoxDom) {
-                                                const res = document.body.clientHeight - e.y
-                                                showBoxDom.style.height = `${res}px`
-                                            }
-                                        }}
-                                        onStop={() => { }}>
-                                        <div className="ta-c" style={{ cursor: 'ns-resize' }}><MenuOutlined /></div>
-                                    </Draggable>
-                                    <div className="ptb8 plr16 bor-l bor-r b-side d-f ac jc-b bg-w">
-                                        <div className="d-f ac">
-                                            <Switch className="mr8"
-                                                checked={editorStore[activeKey].smartShow}
-                                                unCheckedChildren={'正常模式'}
-                                                checkedChildren={'智能模式'} onChange={(checked) => {
-                                                    setEditorState({ smartShow: checked })
-                                                }} />
-                                            {
-                                                editorStore[activeKey].smartShow ? <InputSearch
-                                                    value={editorStore[activeKey].smartContent}
-                                                    isOpenSearchMatch
-                                                    onChange={(value: any) => {
-                                                        setEditorState({
-                                                            smartContent: value,
-                                                        })
-                                                    }}
-                                                    onSearch={(value) => {
-                                                        setEditorState({
-                                                            smartCache: sqlMap[value],
-                                                            loading: true,
-                                                        })
-
-                                                        const timer = setInterval(() => {
-                                                            const currentContent = editorStoreRef.current[activeKey].content || ''
-                                                            if (editorStoreRef.current[activeKey].smartCache) {
-                                                                let smartCache = editorStoreRef.current[activeKey].smartCache || ''
-                                                                const tarStr = smartCache.substr(0, 20)
-                                                                smartCache = smartCache.replace(tarStr, '')
-
+                                            <div className="plr16 pt8">
+                                                <TaskList
+                                                    option={editorStore[activeKey].taskMap}
+                                                    onDelete={(id) => {
+                                                        Modal.confirm({
+                                                            title: '删除',
+                                                            icon: <ExclamationCircleOutlined />,
+                                                            content: `${'确定删除'}?`,
+                                                            okText: '确认删除',
+                                                            cancelText: '取消',
+                                                            okButtonProps: { danger: true },
+                                                            onOk() {
+                                                                let taskMap = editorStore[activeKey].taskMap
+                                                                clearTaskTimer(activeKey, id)
+                                                                delete taskMap[id]
                                                                 setEditorState({
-                                                                    smartCache,
-                                                                    content: currentContent + tarStr
+                                                                    taskMap
                                                                 })
-                                                            } else {
-                                                                clearInterval(editorStoreRef.current[activeKey].smartTimer)
-                                                                setEditorState({
-                                                                    smartCache: '',
-                                                                    smartTimer: undefined,
-                                                                    loading: false,
-                                                                })
-                                                            }
-                                                        }, 800)
-
-                                                        setEditorState({
-                                                            smartTimer: timer,
-                                                        })
+                                                            },
+                                                            onCancel() { },
+                                                        });
                                                     }}
-                                                    options={[
-                                                        'test',
-                                                    ]} placeholder={'AI智能生成'} width={'240px'} /> : null
-                                            }
-                                        </div>
-                                        <div className="d-f ac">
-                                            <ConfigFormData
-                                                ref={configDataComponentRefs}
-                                                dataValue={editorStore[activeKey]}
-                                                onChange={(dataValue) => {
-                                                    setEditorState(dataValue)
-                                                }}
-                                                onConfigChange={(option) => {
-                                                    setConfigOption(option)
-                                                    setEditorState({
-                                                        database: 'db'
-                                                    })
-                                                }}
-                                                option={configOptionRef.current} />
-                                            <Button className="ml16" type="primary" loading={editorStore[activeKey].status === 'running'} onClick={() => {
-                                                configDataComponentRefs.current.onSubmit().then((res: any) => {
-                                                    runTask()
-                                                })
-                                            }}>{'运行'}<RightCircleOutlined /></Button>
-                                        </div>
-                                    </div>
-                                    <div className="flex1 bor b-side s0 bg-w p-r ov-a" style={{ height: 'calc(100% - 80px)' }}>
-                                        <div className="pt8">
-                                            <div className="tag-result bg-theme c-text-w mr16">
-                                                {'结果'}
+                                                    onRetry={(id) => {
+                                                        pollGetRes(id)
+                                                    }}
+                                                />
                                             </div>
                                         </div>
-                                        <div className="plr16 pt8">
-                                            <TaskList
-                                                option={editorStore[activeKey].taskMap}
-                                                onDelete={(id) => {
-                                                    Modal.confirm({
-                                                        title: '删除',
-                                                        icon: <ExclamationCircleOutlined />,
-                                                        content: `${'确定删除'}?`,
-                                                        okText: '确认删除',
-                                                        cancelText: '取消',
-                                                        okButtonProps: { danger: true },
-                                                        onOk() {
-                                                            let taskMap = editorStore[activeKey].taskMap
-                                                            clearTaskTimer(activeKey, id)
-                                                            delete taskMap[id]
-                                                            setEditorState({
-                                                                taskMap
-                                                            })
-                                                        },
-                                                        onCancel() { },
-                                                    });
-                                                }}
-                                                onRetry={(id) => {
-                                                    pollGetRes(id)
-                                                }}
-                                            />
-                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        </Tabs.TabPane>
-                    ))}
-                </Tabs>
+                    )
+                }))} />
             </div>
         </div>
     )

@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import unittest
 
@@ -32,6 +33,39 @@ def _find(entries, name):
 
 
 class TestHomeMenu(unittest.TestCase):
+    def test_enabled_inner_route_menus_have_frontend_page(self):
+        # innerRoute 菜单靠 name 对齐 routerConfig.tsx 的 innerDynamicRouterConfig key；
+        # 对不上时 formatRoute 回退到 ADUGTemplate，请求 `${url}_info` 得到空白页
+        router_config = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            'frontend', 'src', 'routerConfig.tsx')
+        with open(router_config, encoding='utf-8') as f:
+            source = f.read()
+        inner_keys = set(re.findall(r"key: '([^']+)'", source))
+
+        def leaves(entries):
+            for entry in entries:
+                if entry.get('children'):
+                    yield from leaves(entry['children'])
+                else:
+                    yield entry
+
+        enabled = [e for e in leaves(_menu())
+                   if e.get('menu_type') == 'innerRoute' and not e.get('disable')]
+        self.assertTrue(enabled)
+        for item in enabled:
+            self.assertIn(item['name'], inner_keys, '%s（%s）在 routerConfig.tsx 没有对应页面' % (item['name'], item.get('title')))
+
+    def test_navbar_right_link_is_relative(self):
+        # 顶栏入口必须用站内相对路径：后端 host 在 dev 下与前端不同源，绝对地址会 404（BUG-016）
+        view = next(v for v in appbuilder.baseviews if isinstance(v, Myapp))
+        with app.test_request_context('/myapp/navbar_right', base_url='http://backend.example.com:8085'):
+            ret = view.navbar_right()
+            data = ret.get_json() if hasattr(ret, 'get_json') else ret
+        self.assertTrue(data)
+        aihub = data[0]['link']
+        self.assertEqual(aihub, '/frontend/ai_hub/model_market/model_visual')
+
     def test_label_platform(self):
         item = _find(_menu(), 'label_platform')
         self.assertIsNotNone(item)
@@ -39,6 +73,8 @@ class TestHomeMenu(unittest.TestCase):
         self.assertEqual(item['url'], '/labelstudio/')
         # LS 纳管后菜单启用（2026-12-29 Authentik 统一认证）
         self.assertFalse(item.get('disable'))
+        # 入口可用性由接入状态端点如实告知（BUG-015），不靠空白 iframe
+        self.assertEqual(item.get('check_api'), '/myapp/label_platform/status')
 
     def test_model_all(self):
         menu = _menu()

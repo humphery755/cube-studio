@@ -192,7 +192,11 @@ class Sqllab_Query_View(BaseMyappView):
     @expose_api(description="获取sqllab结果",url='/result/<task_id>', methods=(["GET"]))
     def get_result(self, task_id):
         qid, engine_impl = check_task_engine(task_id)
-        res = engine_impl.get_result(qid)
+        try:
+            res = engine_impl.get_result(qid)
+        except FileNotFoundError as e:
+            # 结果文件缺失属预期外状态：明确告知且不回传堆栈；其它读取/解析异常按系统错误上抛
+            return self.json_response({"err_msg": str(e)}, status=404)
         res_keys = ["err_msg", "result"]
         return check_process_res(res_keys, res)
 

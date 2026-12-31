@@ -143,45 +143,27 @@ class Base_Impl():
 
     # 检查任务运行状态和结果
     def check_task_status(self, qid):
-        stage = 'unknow'
-        status = 'unknow'
-        err_msg = ""
-        result = []
-        ui_url = ""
-        log_url = ""
-        try:
-            with session_scope(nullpool=True) as dbsession:
-                # 获取数据库记录
-                q = dbsession.query(Sqllab_Query).filter(Sqllab_Query.id == int(qid)).first()
-                if not q:
-                    raise RuntimeError(__("任务异常，数据库记录不存在"))
-                status = q.status
-                stage = q.stage
-                err_msg = q.err_msg
-                ui_url = q.ui_url
-                log_url = q.log_url
-
-        except:
-            status = 'failure'
-            err_msg = traceback.format_exc()
-
-        return {'stage': stage, 'state': status, 'err_msg': err_msg, "spark_log_url": ui_url, "spark_ui_url": log_url}
+        # DB 读取失败属系统错误，直接上抛（不伪装成业务 failure、不回传 traceback）
+        with session_scope(nullpool=True) as dbsession:
+            q = dbsession.query(Sqllab_Query).filter(Sqllab_Query.id == int(qid)).first()
+            if not q:
+                raise RuntimeError(__("任务异常，数据库记录不存在"))
+            return {
+                'stage': q.stage, 'state': q.status, 'err_msg': q.err_msg,
+                "spark_log_url": q.ui_url, "spark_ui_url": q.log_url,
+            }
 
     # 同步或者异步的任务
     # @pysnooper.snoop()
     def get_result(self, task_id):
-        err_msg = ""
-        qid = task_id
-        try:
-            csv_path = f"/data/k8s/kubeflow/global/sqllab/result/{qid}.csv"
-            df = pd.read_csv(csv_path, encoding='utf-8-sig', header=0)
-            df = df.fillna('')
-
-            res = [df.columns.values.tolist()] + df.values.tolist()
-        except:
-            err_msg = traceback.format_exc()
-            raise RuntimeError(__("下载失败，desc: ") + err_msg)
-        return {"err_msg": err_msg, "result": res}
+        csv_path = f"/data/k8s/kubeflow/global/sqllab/result/{task_id}.csv"
+        if not os.path.exists(csv_path):
+            logging.error("sqllab 结果文件不存在: %s", csv_path)
+            raise FileNotFoundError(__("结果文件不存在，可能已被清理：") + csv_path)
+        df = pd.read_csv(csv_path, encoding='utf-8-sig', header=0)
+        df = df.fillna('')
+        res = [df.columns.values.tolist()] + df.values.tolist()
+        return {"err_msg": "", "result": res}
 
     # 根据分隔符生成下载文件地址
     def download_url(self, task_id):

@@ -8,6 +8,8 @@ export interface IAppMenuItem {
     menu_type: string,
     model_name?: string,
     url?: string,
+    // iframe 菜单的接入状态端点（返回 {available, reason, entry_url}），不可用时页面给出可读提示
+    check_api?: string,
     breadcrumbs?: string[],
     hidden?: boolean,
     disable?: boolean
@@ -23,6 +25,13 @@ export interface IAppHeaderItem {
     icon?: string
     link: string
     pic_url?: string
+}
+
+// iframe 菜单接入状态端点（check_api）的响应
+export interface IIframeMenuStatus {
+    available: boolean
+    entry_url?: string
+    reason?: string
 }
 export interface IADUGTemplateInfo {
     action?: Record<string, IADUGTemplateActionItem>

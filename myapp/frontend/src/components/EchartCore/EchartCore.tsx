@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import * as echarts from 'echarts';
 // import * as echarts from 'echarts/core';
 // import {
@@ -93,27 +93,29 @@ const defaultChartStyle: React.CSSProperties = {
 
 // https://echarts.apache.org/handbook/zh/how-to/data/dynamic-data
 export default function EchartCore(props: IProps) {
-    const [chartInstance, setChartInstance] = useState<echarts.ECharts>()
-    const id = Math.random().toString(36).substring(2);
+    const chartDomRef = useRef<HTMLDivElement>(null)
+    const chartRef = useRef<echarts.ECharts>()
 
-    const option = {}
+    // 图表实例跟随组件生命周期：挂载初始化一次、卸载释放，option 变化仅重建配置
+    useEffect(() => {
+        if (!chartDomRef.current) return
+        const chart = echarts.init(chartDomRef.current)
+        chartRef.current = chart
+        return () => {
+            chart.dispose()
+            chartRef.current = undefined
+        }
+    }, [])
 
     useEffect(() => {
-        const chartDom = document.getElementById(id)
-        if (chartDom) {
-            const chart = echarts.init(chartDom);
-            chart.setOption({ ...option, ...props.option })
-
-            if (!chartInstance) {
-                setChartInstance(chart)
-            }
-        }
+        // notMerge：与原「重新 init 后整份 setOption」一致，避免旧 series 残留
+        chartRef.current?.setOption(props.option, true)
     }, [props.option, props.data])
 
     return (
         <Spin spinning={props.loading}>
             <div className="chart-container">
-                <div id={id} style={{ ...defaultChartStyle, ...props.style }}></div>
+                <div ref={chartDomRef} style={{ ...defaultChartStyle, ...props.style }}></div>
                 {
                     props.isNoData ? <div className="chart-nodata">
                         <div>{'暂无数据'}</div>

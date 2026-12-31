@@ -1,10 +1,15 @@
 import { AxiosResponse } from 'axios'
 import axios, { AxiosResFormat } from '.'
-import { IADUGTemplateInfo, IAppHeaderItem, IAppMenuItem, ICustomDialog, INavbarBottomItem } from './interface/kubeflowInterface'
+import { IADUGTemplateInfo, IAppHeaderItem, IAppMenuItem, ICustomDialog, IIframeMenuStatus, INavbarBottomItem } from './interface/kubeflowInterface'
 import { ITabsModalData } from './interface/tabsModalInterface'
 
 export const getAppMenu = (): Promise<AxiosResponse<IAppMenuItem[]>> => {
     return axios.get('/myapp/menu')
+}
+
+// iframe 菜单的接入状态端点（菜单 check_api）
+export const getIframeStatus = (url: string): Promise<AxiosResponse<IIframeMenuStatus>> => {
+    return axios.get(url)
 }
 
 export const getAppHeaderConfig = (): Promise<AxiosResponse<IAppHeaderItem[]>> => {

@@ -41,7 +41,7 @@ const ModalForm = (props: ModalFormProps): JSX.Element => {
 			destroyOnClose={true}
 			maskClosable={false}
 			width={props.width || 680}
-			visible={props.visible}
+			open={props.visible}
 			title={props.title}
 			okText={'确定'}
 			cancelText={'取消'}

@@ -196,71 +196,65 @@ export default function TabsDetail(props: IProps) {
         <>
             {
                 props.data.length>1?
-                <Tabs className="tabsdetail-tab">
+                <Tabs className="tabsdetail-tab" items={props.data.map((tab, tabIndex) => ({
+                    key: `tabsDetailTab${tabIndex}`,
+                    label: tab.tabName,
+                    children: (
 
-                    {
-                         props.data.map((tab, tabIndex) => {
-                            return <Tabs.TabPane tab={tab.tabName} key={`tabsDetailTab${tabIndex}`}>
+                                    <div className="d-f fd-c jc-b h100">
 
-                                <div className="d-f fd-c jc-b h100">
+                                        <div className="flex1">
 
-                                    <div className="flex1">
+                                            {
 
-                                        {
+                                                tab.content.map((group, groupIndex) => {
 
-                                            tab.content.map((group, groupIndex) => {
+                                                    return <div className={tab.bottomButton?"mb32":"mb2"} key={`tabsGroup${groupIndex}`}>
 
-                                                return <div className={tab.bottomButton?"mb32":"mb2"} key={`tabsGroup${groupIndex}`}>
+                                                        <div className="fs16 mb16 bor-l b-theme pl4" style={{ borderLeftWidth: 2 }} dangerouslySetInnerHTML={{ __html: group.groupName }}></div>
 
-                                                    <div className="fs16 mb16 bor-l b-theme pl4" style={{ borderLeftWidth: 2 }} dangerouslySetInnerHTML={{ __html: group.groupName }}></div>
+                                                        <div>
 
-                                                    <div>
+                                                            {handleGroupContent(group.groupContent.type, group.groupContent.value, tab.tabName, group.groupName)}
 
-                                                        {handleGroupContent(group.groupContent.type, group.groupContent.value, tab.tabName, group.groupName)}
+                                                        </div>
 
                                                     </div>
 
-                                                </div>
+                                                })
 
-                                            })
+                                            }
 
-                                        }
+                                        </div>
+
+                                        <div className="tabsdetail-tool">
+
+                                            {
+
+                                                tab.bottomButton?.map(button => {
+
+                                                    return <Button className="mr12 icon-tool-wrapper" onClick={() => {
+
+                                                        window.open(button.url, 'blank')
+
+                                                    }}>
+
+                                                        <span className="icon-tool" dangerouslySetInnerHTML={{ __html: button.icon }}></span>
+
+                                                        <span className="ml6">{button.text}</span>
+
+                                                    </Button>
+
+                                                })
+
+                                            }
+
+                                        </div>
 
                                     </div>
 
-                                    <div className="tabsdetail-tool">
-
-                                        {
-
-                                            tab.bottomButton?.map(button => {
-
-                                                return <Button className="mr12 icon-tool-wrapper" onClick={() => {
-
-                                                    window.open(button.url, 'blank')
-
-                                                }}>
-
-                                                    <span className="icon-tool" dangerouslySetInnerHTML={{ __html: button.icon }}></span>
-
-                                                    <span className="ml6">{button.text}</span>
-
-                                                </Button>
-
-                                            })
-
-                                        }
-
-                                    </div>
-
-                                </div>
-
-                            </Tabs.TabPane>
-
-                        })
-
-                    }
-
-                </Tabs>:
+                    )
+                }))} />:
                 <div className="d-f fd-c jc-b h100">
 
                     <div className="flex1">

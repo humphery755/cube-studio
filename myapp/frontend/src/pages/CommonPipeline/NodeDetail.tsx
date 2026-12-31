@@ -137,40 +137,38 @@ export default function NodeDetail(props: IProps) {
 
     return (
         <>
-            <Tabs className="nodedetail-tab">
-                {
-                    props.data.map((tab, tabIndex) => {
-                        return <Tabs.TabPane tab={tab.tabName} key={`nodeDetailTab${tabIndex}`}>
-                            <div className="d-f fd-c jc-b h100">
-                                <div className="flex1">
-                                    {
-                                        tab.content.map((group, groupIndex) => {
-                                            return <div className="mb32" key={`nodeGroup${groupIndex}`}>
-                                                <div className="fs16 mb16 bor-l b-theme pl4" style={{ borderLeftWidth: 2 }} dangerouslySetInnerHTML={{ __html: group.groupName }}></div>
-                                                <div>
-                                                    {handleGroupContent(group.groupContent.type, group.groupContent.value, tab.tabName, group.groupName)}
+            <Tabs className="nodedetail-tab" items={props.data.map((tab, tabIndex) => ({
+                key: `nodeDetailTab${tabIndex}`,
+                label: tab.tabName,
+                children: (
+                                <div className="d-f fd-c jc-b h100">
+                                    <div className="flex1">
+                                        {
+                                            tab.content.map((group, groupIndex) => {
+                                                return <div className="mb32" key={`nodeGroup${groupIndex}`}>
+                                                    <div className="fs16 mb16 bor-l b-theme pl4" style={{ borderLeftWidth: 2 }} dangerouslySetInnerHTML={{ __html: group.groupName }}></div>
+                                                    <div>
+                                                        {handleGroupContent(group.groupContent.type, group.groupContent.value, tab.tabName, group.groupName)}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        })
-                                    }
+                                            })
+                                        }
+                                    </div>
+                                    <div className="nodedetail-tool">
+                                        {
+                                            tab.bottomButton.map(button => {
+                                                return <Button className="mr12 icon-tool-wrapper" onClick={() => {
+                                                    window.open(button.url, 'blank')
+                                                }}>
+                                                    <span className="icon-tool" dangerouslySetInnerHTML={{ __html: button.icon }}></span>
+                                                    <span className="ml6">{button.text}</span>
+                                                </Button>
+                                            })
+                                        }
+                                    </div>
                                 </div>
-                                <div className="nodedetail-tool">
-                                    {
-                                        tab.bottomButton.map(button => {
-                                            return <Button className="mr12 icon-tool-wrapper" onClick={() => {
-                                                window.open(button.url, 'blank')
-                                            }}>
-                                                <span className="icon-tool" dangerouslySetInnerHTML={{ __html: button.icon }}></span>
-                                                <span className="ml6">{button.text}</span>
-                                            </Button>
-                                        })
-                                    }
-                                </div>
-                            </div>
-                        </Tabs.TabPane>
-                    })
-                }
-            </Tabs>
+                )
+            }))} />
         </>
     )
 }

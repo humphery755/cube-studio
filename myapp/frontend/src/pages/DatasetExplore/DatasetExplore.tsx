@@ -137,27 +137,35 @@ export default function DatasetExplore() {
                         />
                     )
                 }
-                <Tabs className="dataset-explore-tabs" defaultActiveKey="columns">
-                    <Tabs.TabPane tab="列统计" key="columns">
-                        <Table
-                            rowKey="name"
-                            size="small"
-                            dataSource={result.columns}
-                            columns={profileColumns}
-                            pagination={false}
-                        />
-                    </Tabs.TabPane>
-                    <Tabs.TabPane tab="数据预览" key="head">
-                        <Table
-                            rowKey="row_idx"
-                            size="small"
-                            dataSource={result.head}
-                            columns={headColumns}
-                            pagination={{ pageSize: 10, hideOnSinglePage: true }}
-                            scroll={{ x: 'max-content' }}
-                        />
-                    </Tabs.TabPane>
-                </Tabs>
+                <Tabs className="dataset-explore-tabs" defaultActiveKey="columns" items={[
+                    {
+                        key: 'columns',
+                        label: '列统计',
+                        children: (
+                            <Table
+                                rowKey="name"
+                                size="small"
+                                dataSource={result.columns}
+                                columns={profileColumns}
+                                pagination={false}
+                            />
+                        ),
+                    },
+                    {
+                        key: 'head',
+                        label: '数据预览',
+                        children: (
+                            <Table
+                                rowKey="row_idx"
+                                size="small"
+                                dataSource={result.head}
+                                columns={headColumns}
+                                pagination={{ pageSize: 10, hideOnSinglePage: true }}
+                                scroll={{ x: 'max-content' }}
+                            />
+                        ),
+                    },
+                ]} />
             </Card>
         </div>
     );

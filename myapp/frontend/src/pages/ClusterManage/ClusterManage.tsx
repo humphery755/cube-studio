@@ -229,7 +229,7 @@ export default function ClusterManage() {
                 />
                 {/* forceRender 让表单常挂载，保证打开弹窗时 setFieldsValue 能写入编辑的集群名与 HOST */}
                 <Modal
-                    visible={modalOpen}
+                    open={modalOpen}
                     forceRender
                     title={editing ? `编辑集群 ${editing.name}` : '新增集群'}
                     width={640}
@@ -266,7 +266,7 @@ export default function ClusterManage() {
                     </Form>
                 </Modal>
                 <Modal
-                    visible={probeState.open}
+                    open={probeState.open}
                     title={probeState.probe ? `探活结果：${probeState.probe.name}` : '探活中'}
                     width={640}
                     footer={null}

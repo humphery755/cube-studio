@@ -168,7 +168,7 @@ export default function TaskList(props: IProps) {
 
             <Modal
                 title={'结果'}
-                visible={visibleDownload}
+                open={visibleDownload}
                 footer={null}
                 destroyOnClose
                 onCancel={() => {
@@ -219,12 +219,12 @@ export default function TaskList(props: IProps) {
                                     >{'重试'}<RedoOutlined /></Button>
                                 </>
                             }>
-                                <Steps size="small" current={stepMap[item.step]}>
-                                    <Steps.Step title={'准备开始'} icon={stepMap[item.step] === 0 ? statusIconMap(item.status) : null} />
-                                    <Steps.Step title={'解析'} icon={stepMap[item.step] === 1 ? statusIconMap(item.status) : null} />
-                                    <Steps.Step title={'执行'} icon={stepMap[item.step] === 2 ? statusIconMap(item.status) : null} />
-                                    <Steps.Step title={'输出结果'} icon={stepMap[item.step] === 3 ? statusIconMap(item.status) : null} />
-                                </Steps>
+                                <Steps size="small" current={stepMap[item.step]} items={[
+                                    { title: '准备开始', icon: stepMap[item.step] === 0 ? statusIconMap(item.status) : null },
+                                    { title: '解析', icon: stepMap[item.step] === 1 ? statusIconMap(item.status) : null },
+                                    { title: '执行', icon: stepMap[item.step] === 2 ? statusIconMap(item.status) : null },
+                                    { title: '输出结果', icon: stepMap[item.step] === 3 ? statusIconMap(item.status) : null },
+                                ]} />
                                 <TableBox
                                     size={"small"}
                                     loading={false}

@@ -597,6 +597,12 @@ BUG_REPORT_URL = 'https://github.com/data-infra/cube-studio/issues/new'
 GIT_URL = 'https://github.com/data-infra/cube-studio/tree/main'
 AI_ASSISTANT_URL=''
 
+# 标注平台（Label Studio）接入（myapp/utils/label_platform.py 消费）：URL=浏览器入口，空=未接入（菜单页给出可读提示）；
+# HOST=后端可达的服务地址，配置后探测 /health 确认服务在线。生产由 Istio /labelstudio/ 转发，入口为同源路径；
+# dev 可直连宿主机实例（http://localhost:8090/，跨源 iframe，需 LS 侧放行 frame-ancestors 与 CSRF 可信源）
+LABEL_STUDIO_URL = os.getenv('LABEL_STUDIO_URL', '')
+LABEL_STUDIO_HOST = os.getenv('LABEL_STUDIO_HOST', '')
+
 # ETL 调度引擎 Airflow 对接（myapp/utils/etl_airflow_client.py 消费）：空 HOST=未接入，ETL 提交按钮不渲染；
 # dev 在 .env.local 加 AIRFLOW_HOST/AIRFLOW_USER/AIRFLOW_PASSWD 即透传（run.sh load_env_file）
 AIRFLOW_HOST=''

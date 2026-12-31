@@ -80,6 +80,17 @@ spec:
           volumeMounts:
             - name: labelstudio-data
               mountPath: /label-studio/data
+        # 静态资源（/static、/react-app）与子路径重写由镜像内 nginx 托管，uwsgi 只跑 Django
+        - name: labelstudio-nginx
+          image: label-studio:latest
+          imagePullPolicy: IfNotPresent
+          args: ["nginx"]
+          env:
+            # 与 app 一致：nginx 入口脚本据此给 location 加子路径前缀
+            - name: LABEL_STUDIO_HOST
+              value: ""                              # 部署时填写完整入口，如 https://<domain>/labelstudio
+          ports:
+            - containerPort: 8085
       volumes:
         - name: labelstudio-data
           persistentVolumeClaim:
@@ -94,6 +105,6 @@ spec:
   selector:
     app: labelstudio
   ports:
-    # Service 保持 8080 对齐 Istio 代理；容器实际监听 8000（uwsgi.ini http-socket）
+    # Service 保持 8080 对齐 Istio 代理；流量进 nginx 侧车（8085），再由其反代同 Pod 的 uwsgi:8000
     - port: 8080
-      targetPort: 8000
+      targetPort: 8085

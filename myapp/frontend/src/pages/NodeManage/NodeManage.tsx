@@ -158,7 +158,7 @@ export default function NodeManage() {
                     pagination={false}
                 />
                 <Modal
-                    visible={modalOpen}
+                    open={modalOpen}
                     title={editing ? `编辑节点标签：${editing.node.name}` : '编辑节点标签'}
                     width={560}
                     confirmLoading={submitting}

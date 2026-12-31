@@ -36,6 +36,17 @@ class ManifestTest(unittest.TestCase):
         # uwsgi.ini http-socket 监听 8000
         self.assertEqual(container['ports'][0]['containerPort'], 8000)
 
+    def test_nginx_sidecar_serves_static_and_subpath(self):
+        # uwsgi 只跑 Django，静态资源与 /react-app 由镜像内 nginx 托管；子路径重写也在 nginx 入口脚本里
+        dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
+        containers = dep['spec']['template']['spec']['containers']
+        self.assertEqual([c['name'] for c in containers], ['labelstudio-app', 'labelstudio-nginx'])
+        nginx = containers[1]
+        self.assertEqual(nginx['image'], 'label-studio:latest')
+        self.assertEqual(nginx['args'], ['nginx'])
+        self.assertEqual(nginx['ports'][0]['containerPort'], 8085)
+        self.assertIn('LABEL_STUDIO_HOST', {e['name'] for e in nginx['env']})
+
     def test_secret_key_from_secret(self):
         dep = [d for d in self.docs if d.get('kind') == 'Deployment'][0]
         container = dep['spec']['template']['spec']['containers'][0]
@@ -56,7 +67,8 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(svc['metadata']['name'], 'labelstudio')
         self.assertEqual(svc['metadata']['namespace'], 'kubeflow')
         self.assertEqual(svc['spec']['ports'][0]['port'], 8080)
-        self.assertEqual(svc['spec']['ports'][0]['targetPort'], 8000)
+        # 流量进 nginx 侧车（静态资源 + 子路径），再由其反代同 Pod 的 uwsgi:8000
+        self.assertEqual(svc['spec']['ports'][0]['targetPort'], 8085)
 
 
 if __name__ == '__main__':

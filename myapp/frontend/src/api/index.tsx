@@ -1,6 +1,7 @@
 import Axios, { AxiosResponse } from 'axios';
 import { notification } from 'antd';
 import cookies from 'js-cookie';
+import { errorTipContent, sanitizeTipHtml } from './tipContent';
 const baseApi = process.env.REACT_APP_BASE_URL || 'http://localhost/'
 
 export type AxiosResFormat<T> = Promise<AxiosResponse<ResponseFormat<T>>>;
@@ -94,7 +95,8 @@ class HandleTips {
                     const contentMsg = this.errorQuene.shift();
                     notification[type || 'info']({
                         message: type,
-                        description: <div dangerouslySetInnerHTML={{ __html: contentMsg || '' }}></div>,
+                        // 通知内容经白名单净化后再注入：整页 HTML 错误体/脚本不得进 DOM（BUG-017）
+                        description: <div dangerouslySetInnerHTML={{ __html: sanitizeTipHtml(contentMsg || '') }}></div>,
                     });
                 } else {
                     this.tipsTimer && clearInterval(this.tipsTimer);
@@ -199,8 +201,8 @@ axios.interceptors.response.use(
             const { data } = error.response;
 
             // 先解析响应体（含 FAB json.dumps 双编码字符串形态），提取真实业务消息；
-            // 提取不到时回退 HTTP 状态码，与既有行为一致
-            let errMsg = parseErrorBody(data) || `${error.response.status}`;
+            // HTML 错误页/片段净化后无可读文本时回退 HTTP 状态码，与既有行为一致
+            const errMsg = errorTipContent(parseErrorBody(data), error.response.status);
 
             if (error.response.status === 401) {
                 handleTips.trigger('登录超时，需要重新登录');

@@ -376,7 +376,7 @@ export default function DynamicForm(props: IProps) {
             label={config.label}
             name={config.name}
             rules={config.rules}
-            initialValue={config.defaultValue || ""}
+            initialValue={config.multiple ? (Array.isArray(config.defaultValue) ? config.defaultValue : (config.defaultValue ? [config.defaultValue] : [])) : (config.defaultValue || "")}
             extra={<>
                 {config.data.tips ? <Tooltip
                     className="mr8"
@@ -608,7 +608,7 @@ export default function DynamicForm(props: IProps) {
                 </Form.List>
                 return formList
             } else {
-                return <div style={{ width: 680 }}>
+                return <div key={`dynamicForm_${item.name}`} style={{ width: 680 }}>
                     {dispatchRenderFormItem(item)}
                 </div>
             }
@@ -628,13 +628,7 @@ export default function DynamicForm(props: IProps) {
 
             {
                 currentConfigGroup && currentConfigGroup.length ? <>
-                    <Steps current={current}>
-                        {
-                            (currentConfigGroup || []).map((item, index) => {
-                                return <Steps.Step key={index} title={item.group} />
-                            })
-                        }
-                    </Steps>
+                    <Steps current={current} items={(currentConfigGroup || []).map((item, index) => ({ key: index, title: item.group }))} />
                     <div className="pt32">
                         {
                             (currentConfigGroup || []).map((item, index) => {

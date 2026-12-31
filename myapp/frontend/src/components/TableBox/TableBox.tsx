@@ -221,7 +221,7 @@ const TableBox = (props: IProps) => {
 				maskClosable={false}
 				centered={true}
 				bodyStyle={{ maxHeight: 500, overflow: 'auto' }}
-				visible={exportDataVisible}
+				open={exportDataVisible}
 				title={'导出数据'}
 				onCancel={() => {
 					setExportDataVisible(false);
@@ -269,31 +269,30 @@ const TableBox = (props: IProps) => {
 					</div>
 				</div>
 
-				<Tabs>
-					<Tabs.TabPane tab="Wiki格式" key="jira">
-						<CopyToClipboard text={handleExportJira()} onCopy={() => message.success('已复制到粘贴板')}>
-							<pre style={{ cursor: 'pointer', minHeight: 100 }}>
-								<code>{handleExportJira()}</code>
-							</pre>
-						</CopyToClipboard>
-					</Tabs.TabPane>
-					<Tabs.TabPane tab="Text格式" key="test">
-						<CopyToClipboard text={handleExportText()} onCopy={() => message.success('已复制到粘贴板')}>
-							<pre style={{ cursor: 'pointer', minHeight: 100 }}>
-								<code>{handleExportText()}</code>
-							</pre>
-						</CopyToClipboard>
-					</Tabs.TabPane>
-					{/* <Tabs.TabPane tab="Excel格式" key="excel">
-						<Row justify="center" align="middle" style={{ minHeight: 100 }}>
-							<Col>
-								<Button type="primary" onClick={handleClickOutputExcel}>
-									导出Excel
-								</Button>
-							</Col>
-						</Row>
-					</Tabs.TabPane> */}
-				</Tabs>
+				<Tabs items={[
+				    {
+				        key: 'jira',
+				        label: 'Wiki格式',
+				        children: (
+    						<CopyToClipboard text={handleExportJira()} onCopy={() => message.success('已复制到粘贴板')}>
+    							<pre style={{ cursor: 'pointer', minHeight: 100 }}>
+    								<code>{handleExportJira()}</code>
+    							</pre>
+    						</CopyToClipboard>
+				        ),
+				    },
+				    {
+				        key: 'test',
+				        label: 'Text格式',
+				        children: (
+    						<CopyToClipboard text={handleExportText()} onCopy={() => message.success('已复制到粘贴板')}>
+    							<pre style={{ cursor: 'pointer', minHeight: 100 }}>
+    								<code>{handleExportText()}</code>
+    							</pre>
+    						</CopyToClipboard>
+				        ),
+				    },
+				]} />
 			</Modal>
 			{
 				props.titleNode || props.buttonNode || !props.cancelExportData ? <Row justify="space-between" align="middle">
