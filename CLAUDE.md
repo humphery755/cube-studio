@@ -74,7 +74,7 @@ cd myapp/frontend && npm test
 
 ### 部署
 
-- k8s（`install/kubernetes/cube/overlays`，kustomize）：**configmap `kubeflow-dashboard-config` 覆盖镜像里的 `config.py`/`project.py`/`entrypoint.sh`**——改这三个文件只改镜像不生效，必须同步 `overlays/config/`；只换镜像 tag 也不会带上这些文件改动。
+- k8s（`install/kubernetes/cube/overlays`，kustomize）：**configmap `kubeflow-dashboard-config` 覆盖镜像里的 `config.py`/`project.py`/`entrypoint.sh`**——改这三个文件只改镜像不生效，必须同步 `overlays/config/`；只换镜像 tag 也不会带上这些文件改动。同步走 `python install/kubernetes/cube/overlays/sync_config.py`（config.py 只保留两块 `overlay-only` 标记块为运维编辑区，其余取镜像源），`myapp/tests/admin/test_k8s_overlay_sync.py` 守卫漂移。
 - docker-compose 本地调试（`install/docker/`，历史方式，现在 dev 主走 run.sh 宿主机模式）。
 - 后端把容器路径写死：`/data/k8s/kubeflow`、`/home/myapp/myapp`、`/cube-studio/aihub`——宿主机 dev 靠符号链接对齐（`run.sh dev install` 自动准备，需一次 sudo）。
 
