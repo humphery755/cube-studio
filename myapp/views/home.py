@@ -16,6 +16,7 @@ from markupsafe import Markup
 
 from myapp import conf
 from myapp.views.base import BaseMyappView
+from myapp.views.menu_access import apply_rbac_visibility
 from myapp.utils import label_platform
 
 from flask_appbuilder import expose
@@ -809,6 +810,9 @@ class Myapp(BaseMyappView):
             menu = conf.get('MENU', [])
         if conf.get('MENU_ADMIN', []) and is_admin:
             menu = conf.get('MENU_ADMIN', [])
+
+        # G1-5 / L29-2：RBAC 开时非 admin 菜单按 role→permission 矩阵过滤（开关关=现状不变）
+        menu = apply_rbac_visibility(menu)
 
         return menu
 

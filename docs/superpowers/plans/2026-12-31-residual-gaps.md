@@ -50,3 +50,29 @@
 ## 完成定义
 
 四项各有「红→绿→commit」在库；`myapp/tests/{admin,utils,migrations}` 相关用例全绿；03/10/台账与代码状态一致。
+
+---
+
+### R5 RBAC 菜单可见性
+
+- [x] R5-1 测试先红：`myapp/tests/views/test_home_menu_rbac.py`
+- [x] R5-2 实现 `myapp/views/menu_access.py` + `home.py` 接线
+- [x] R5-3 测试绿 + 回归 `test_home_menu.py`/`test_rbac.py`；commit
+
+### R6 配额管理对象与界面
+
+- [ ] R6-1 测试先红：`myapp/tests/utils/test_quota_management.py` + `myapp/tests/migrations/test_migration_e7f8a9b0c1d2.py`
+- [ ] R6-2 实现 `model_quota.py`、`view_quota.py`、`resource_quota.py` 扩展、view_task/view_notebook 接线、home.py 菜单、迁移
+- [ ] R6-3 测试绿 + 回归 `test_resource_quota.py`/`test_max_task_gpu.py`；dev 库升级；commit
+
+### R7 组织架构
+
+- [ ] R7-1 测试先红：`myapp/tests/utils/test_department.py` + `myapp/tests/migrations/test_migration_f8a9b0c1d2e3.py`
+- [ ] R7-2 实现 `model_department.py`、`view_department.py`、MyUser.department_id、用户视图表单、home.py 菜单、迁移
+- [ ] R7-3 测试绿 + 回归用户/角色相关测试；dev 库升级；commit
+
+### R8 前端构建互斥
+
+- [ ] R8-1 测试先红：`tests/run_sh_test.sh` 新增锁用例
+- [ ] R8-2 实现 run.sh flock 互斥
+- [ ] R8-3 `bash tests/run_sh_test.sh` 全绿；commit

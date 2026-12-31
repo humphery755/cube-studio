@@ -83,3 +83,51 @@ LLM 推理镜像（vllm/ollama/triton-llm/mindie）、`MAX_PARALLEL_TASK_*`、`R
 - `docs/测试用例/能力入口地图.md` 相应行（多语言不跟随标注保留）。
 
 **验收**：文档与代码状态一致，未关闭项均有理由与来源。
+
+---
+
+## 追加批次（2026-12-31 续）：R5-R8
+
+> Stop hook 复核：L29-2/L36-1/L29-1 三项"设计未立项"残留与 vision 并发构建修复未做，按"未实现功能补实现"原则追加立项。
+
+### R5. RBAC 菜单可见性（L29-2 残留 / 设计 G1-5「菜单权限控制消费 G1-1」）
+
+**问题**：`home.py` `menu()` 对登录用户返回全量菜单，仅管理员专属项按 `is_admin` 置灰；`ENABLE_RBAC=true` 后接口已按 role→permission 矩阵 403，但菜单仍全量可见。
+
+**方案**：新增 `myapp/views/menu_access.py`：菜单 `menu_type=="api"` 叶子的 `url` 按 `appbuilder.baseviews` 的 `route_base` 映射到 FAB 视图的 `class_permission_name`；`ENABLE_RBAC` 开且非 admin 时按 `sm.has_access('can_list', view_name)` 过滤（未授权叶子移除，子项全空的组一并移除）；前端路由/外链/iframe 不参与；未知 api url 保留（接口侧 403 兜底）。`home.py` `menu()` 末尾接 `apply_rbac_visibility(menu)`（开关关=逐字节不变）。
+
+**验收**：单测（URL→视图名映射、纯过滤函数、Gamma/admin/开关关三态菜单端点）。
+
+### R6. 配额管理对象与分配/查看界面（L36-1 残留）
+
+**问题**：配额只有 config 全局默认 + 项目组 expand 覆盖 + MAX_TASK_* 自动收敛，无配额对象与分配/查看界面。
+
+**方案**：
+- `myapp/models/model_quota.py`：`Quota`（`quota` 表）— name、project_id（可空 FK）、user_id（可空 FK）、max_task_cpu/memory/gpu、max_parallel_cpu/memory/gpu（0=不限）、describe；scope 唯一（project,user 组合不可重复）。
+- 配额解析（`utils/resource_quota.py` 扩展）：`get_quota_limits(project=None, user=None)` 优先级 = 用户配额（同项目+用户行）> 项目组配额（项目行）> 项目组 `expand.max_parallel_resources` > config 全局默认；`get_task_limits(project=None, user=None)` 单任务上限 = 配额行 max_task_* > config `MAX_TASK_CPU/MEM/GPU`；`enforce_task_limits(project, user, cpu, memory, gpu)` 单任务超限显式拒绝（含申请值与上限）。
+- `myapp/views/view_quota.py`：`Quota_ModelView_Api`（`/quota_modelview/api`，admin 域）CRUD + `usage` 动作（`/quota_modelview/api/usage/<id>` 返回并行在跑用量，k8s 不可达显式上抛）+ `pre_add/pre_update`（非负、scope 唯一）；菜单「资源配置(管理员)」下「配额管理」。
+- 接线：`check_parallel_quota` 传入 user 取上限；`view_task.pre_add` / `view_notebook.pre_add` 调 `enforce_task_limits`。
+- 迁移 `e7f8a9b0c1d2`：create table quota。
+
+**验收**：解析优先级/单任务拒绝（双向）/usage/k8s 不可达上抛/迁移 up-down 单测。
+
+### R7. 组织架构：部门层级 + 成员归属（L29-1 残留）
+
+**问题**：用户只有 `MyUser.org` 自由文本，无部门层级与成员归属模型。
+
+**方案**：
+- `myapp/models/model_department.py`：`Department`（`department` 表）— name（唯一）、parent_id（自引用 FK，可空）、describe、expand；`path`（"总部/研发/平台组"）；子部门关系。
+- `MyUser.department_id`（可空 FK `department.id`）+ `department` 关系；`org` 自由文本保留不动。
+- `myapp/views/view_department.py`：`Department_ModelView_Api`（`/department_modelview/api`，admin 域）CRUD；`pre_add/pre_update`（名称必填、父部门不得为自身或后代=防环）；`pre_delete`（有子部门或成员拒绝）；菜单「安全设置(管理员)」下「组织架构」。
+- 用户视图（`view_user_role.py` / `security.py`）：`department_id` 进 add/edit/list/show（SelectField 选项=部门 path）。
+- 迁移 `f8a9b0c1d2e3`：create table department + add `ab_user.department_id`。
+
+**验收**：path/防环/删除保护（双向）/用户表单含部门/迁移 up-down 单测。
+
+### R8. 前端构建互斥（vision 并发构建修复）
+
+**问题**：并发 `run.sh` 构建共享 `myapp/static/appbuilder/*` 产物目录（`emptyDirSync`/`copyPublicFolder` 非原子），互相清空触发 `EEXIST mkdir` / 产物缺失（2026-12-31 复现）。
+
+**方案**：`run.sh` 的 `dev_build_frontends` 与 `prod_build` 的前端构建段用 `flock` 非阻塞独占锁（`$DEV_RUNTIME_DIR/frontend-build.lock`），抢不到即 `die` 提示已有构建在进行；锁覆盖 distChat 备份/恢复。纯函数 + `tests/run_sh_test.sh` 用例覆盖。
+
+**验收**：run_sh_test 新增锁用例（持锁时第二入口快速失败、释放后可获取）；既有 run_sh_test 全绿。
