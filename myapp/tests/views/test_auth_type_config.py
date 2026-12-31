@@ -16,8 +16,15 @@ class TestAuthTypeConfig(unittest.TestCase):
     """config 层：AUTH_TYPE 配置化（env 名称字符串 → FAB 常量）。"""
 
     def test_default_is_auth_db(self):
-        from myapp import conf
-        self.assertEqual(conf.get('AUTH_TYPE'), AUTH_DB)
+        # .env.local 可能设置 AUTH_TYPE（如 AUTH_OAUTH）：默认值断言须隔离环境变量后重载 config，
+        # 不能读启动时快照的 conf（那是运行环境注入的值，不是默认值）
+        import importlib
+        import myapp.config as cfg
+        with mock.patch.dict(os.environ):
+            os.environ.pop('AUTH_TYPE', None)
+            cfg = importlib.reload(cfg)
+            self.assertEqual(cfg.AUTH_TYPE, AUTH_DB)
+        importlib.reload(cfg)
 
     def test_mapping_recognizes_ldap_constant(self):
         from flask_appbuilder.security.manager import AUTH_LDAP as LDAP
