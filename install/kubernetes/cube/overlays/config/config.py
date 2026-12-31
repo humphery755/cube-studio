@@ -715,10 +715,14 @@ NOTEBOOK_IMAGES=[
     ['ccr.ccs.tencentyun.com/cube-studio/notebook:enterprise-rstudio-ubuntu-bigdata', 'rstudio（商业版）'],
 ]
 
+# 用户工作目录，下面会自动创建每个用户的个人目录（宿主机路径；后端与集群节点共用，由 .env.local 的 WORKSPACE_HOST_PATH 配置）
+WORKSPACE_HOST_PATH = os.getenv('WORKSPACE_HOST_PATH', '/data/k8s/kubeflow/pipeline/workspace')
+# 每个用户的归档目录，可以用来存储训练模型
+ARCHIVES_HOST_PATH = "/data/k8s/kubeflow/pipeline/archives"
 # 定时检查大小的目录列表。需要再celery中启动检查任务
 CHECK_WORKSPACE_SIZE = [
-    "/data/k8s/kubeflow/pipeline/workspace",
-    "/data/k8s/kubeflow/pipeline/archives",
+    WORKSPACE_HOST_PATH,
+    ARCHIVES_HOST_PATH,
 ]
 # 定时定时检查清理旧数据的目录
 DELETE_OLD_DATA = [
@@ -726,10 +730,6 @@ DELETE_OLD_DATA = [
     "/data/k8s/kubeflow/minio/mlpipeline/pipelines",
     "/data/k8s/kubeflow/minio/mlpipeline/artifacts"
 ]
-# 用户工作目录，下面会自动创建每个用户的个人目录
-WORKSPACE_HOST_PATH = '/data/k8s/kubeflow/pipeline/workspace'
-# 每个用户的归档目录，可以用来存储训练模型
-ARCHIVES_HOST_PATH = "/data/k8s/kubeflow/pipeline/archives"
 # prometheus地址
 PROMETHEUS = 'prometheus-k8s.monitoring:9090'
 # nni默认镜像

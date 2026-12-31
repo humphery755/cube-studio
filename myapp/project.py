@@ -225,11 +225,12 @@ class Myauthdbview(AuthDBView):
             # 拷贝示例数据
             import shutil
 
-            user_workspace = f'/data/k8s/kubeflow/pipeline/workspace/{username}'
+            from myapp import conf
+            user_workspace = os.path.join(conf.get('WORKSPACE_HOST_PATH'), username)
             os.makedirs(user_workspace,exist_ok=True)
             if not os.path.exists(os.path.join(user_workspace,'pipeline')):
                 os.makedirs(os.path.join(user_workspace,'pipeline'),exist_ok=True)
-                shutil.copytree(f'myapp/example/pipeline',f'/data/k8s/kubeflow/pipeline/workspace/{username}/pipeline/example')
+                shutil.copytree(f'myapp/example/pipeline',os.path.join(user_workspace,'pipeline','example'))
             else:
                 # 增量下发样例：只补缺失文件，不覆盖用户已改动的样例、不删除用户文件
                 from myapp.utils.sync_example import sync_example_files

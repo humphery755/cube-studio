@@ -1138,7 +1138,7 @@ AI:
                 file_paths = [file_paths]
             for file_path in file_paths:
                 if re.match('^/mnt', file_path):
-                    file_path = "/data/k8s/kubeflow/pipeline/workspace" + file_path.replace("/mnt", '')
+                    file_path = conf.get('WORKSPACE_HOST_PATH').rstrip('/') + file_path.replace("/mnt", '')
                 if os.path.exists(file_path):
                     if os.path.isfile(file_path):
                         files.append(file_path)

@@ -158,3 +158,10 @@
 - **`test_auth_type_config.py::test_default_is_auth_db` 在 source .env.local 后必失败**（`.env.local` 设 `AUTH_TYPE=AUTH_OAUTH`），`unset AUTH_TYPE` 后 7/7。
 - **fork-ts-checker 偶发 SIGSEGV**（dev server 热重编译时），重启 dev server 即恢复，以 `npx tsc --noEmit` 为准。
 - **隔离实例登录**：`/login/api/?token=admin` 取会话；未登录时页面 302 到 Authentik，8085 端口的 redirect_uri 未登记会报 Redirect URI Error（cube-studio provider 只登记了 `http://localhost:8080/oauth-authorized/authentik`）。
+
+## 集群接入初始化与 workspace 路径（2026-12-31）
+
+- **workspace 宿主机路径可配**：`.env.local` 的 `WORKSPACE_HOST_PATH`（默认 `/data/k8s/kubeflow/pipeline/workspace`）。`myapp/config.py`、`overlays/config/config.py` 与 5 处业务代码（project / model_dataset / model_train_model / view_chat / py_k8s）都读它，不再写死；单测 `myapp/tests/utils/test_workspace_host_path.py`（需先 `source .env.local`）。
+- **平台契约：后端与所有节点必须看到同一份 workspace 目录**（后端直读宿主机路径；notebook/pipeline/service 共享同一 `/mnt/<user>`）。按 ns/节点隔离的 local-path 动态卷会让示例下发、数据集/模型下载、chat 知识库、NNI 日志静默对不上——所以 workspace 只能用共享同一目录的静态 hostPath PV。k3d 节点容器默认看不到宿主机 `/data/k8s`（实测 `docker exec … ls /data/k8s` 失败），需 `k3d cluster create -v <路径>:<路径>@server:0`；多节点/远程用 NFS/CephFS 同路径挂载。
+- **接入新集群**：`install/kubernetes/k8sinit.sh install --kubeconfig <文件>`（`uninstall` 反向彻底清理），见 `--help`；行为测试 `bash tests/k8sinit_test.sh`。workspace 以外的 PVC（argo minio）才走 local-path。
+- 未随环境变量改的部分：数据集下载走 `myapp/static/mnt` 符号链接（指向默认路径）与 prod `overlays/config/entrypoint.sh` 的 `ln -s`，非默认路径需同步重指。

@@ -65,7 +65,7 @@ class Training_Model(Model,AuditMixinNullable,MyappModelBase):
             download_url = f'<a href="/training_model_modelview/api/download/{self.id}">{__("下载")}</a> |'
         if self.path and self.path.strip():
             if re.match('^/mnt/', self.path):
-                local_path = f'/data/k8s/kubeflow/pipeline/workspace/{self.path.strip().replace("/mnt/","")}'
+                local_path = f'{conf.get("WORKSPACE_HOST_PATH").rstrip("/")}/{self.path.strip().replace("/mnt/","")}'
                 if os.path.exists(local_path):
                     download_url = f'<a href="/training_model_modelview/api/download/{self.id}">{__("下载")}</a> |'
             if 'http://' in self.path or 'https://' in self.path:

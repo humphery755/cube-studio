@@ -2240,7 +2240,7 @@ class K8s():
                     "ReadWriteMany"
                 ],
                 "hostPath": {
-                    "path": "/data/k8s/kubeflow/pipeline/workspace"
+                    "path": conf.get('WORKSPACE_HOST_PATH')
                 },
                 "persistentVolumeReclaimPolicy": "Retain",
                 "storageClassName": ""

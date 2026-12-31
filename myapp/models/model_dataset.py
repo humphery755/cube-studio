@@ -87,7 +87,7 @@ class Dataset(Model,AuditMixinNullable,MyappModelBase):
         for path in paths:
             exist_file=False
             if path.strip():
-                host_path = path.replace('/mnt/','/data/k8s/kubeflow/pipeline/workspace/').strip()
+                host_path = path.replace('/mnt/', conf.get('WORKSPACE_HOST_PATH').rstrip('/') + '/').strip()
                 if os.path.exists(host_path):
                     if os.path.isdir(host_path):
                         data_csv_path = os.path.join(host_path,'data.csv')
@@ -112,7 +112,7 @@ class Dataset(Model,AuditMixinNullable,MyappModelBase):
         if icon and icon.strip():
             path=''
             if re.match('^/mnt/', icon):
-                path = icon.replace('/mnt/', '/data/k8s/kubeflow/pipeline/workspace/')
+                path = icon.replace('/mnt/', conf.get('WORKSPACE_HOST_PATH').rstrip('/') + '/')
             if path and os.path.exists(path):
                 import imghdr
                 if imghdr.what(path) in {'jpg', 'bmp', 'png', 'jpeg', 'rgb', 'tif', 'tiff', 'gif', 'GIF'}:
