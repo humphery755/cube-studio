@@ -14,6 +14,7 @@ from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
 from myapp.utils import resource_quota
 from myapp.utils.rdma import rdma_env_items
+from myapp.utils import resource_group
 from myapp.models.model_approval import get_task_approve_hook
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
@@ -54,7 +55,7 @@ def validate_project_args(task_args, job_args, org_names):
 from wtforms import BooleanField, IntegerField, StringField, SelectField, FloatField, DateField, DateTimeField, SelectMultipleField
 
 from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, BS3PasswordFieldWidget, DatePickerWidget, DateTimePickerWidget, Select2ManyWidget, Select2Widget
-from myapp.forms import MyBS3TextAreaFieldWidget, MyLineSeparatedListField, MyJSONField, MyBS3TextFieldWidget
+from myapp.forms import MyBS3TextAreaFieldWidget, MyLineSeparatedListField, MyJSONField, MyBS3TextFieldWidget, MySelect2Widget
 from flask_wtf.file import FileField
 from .baseApi import (
     MyappModelRestApi
@@ -100,10 +101,10 @@ class Task_ModelView_Base():
     show_columns = ['name', 'label', 'pipeline', 'job_template', 'volume_mount', 'command', 'overwrite_entrypoint',
                     'working_dir', 'args_html', 'resource_memory', 'resource_cpu', 'resource_gpu', 'timeout', 'retry',
                     'skip', 'created_by', 'changed_by', 'created_on', 'changed_on', 'monitoring_html']
-    add_columns = ['name', 'label', 'job_template', 'pipeline', 'working_dir', 'command', 'args', 'volume_mount', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma', 'timeout', 'retry', 'skip',
+    add_columns = ['name', 'label', 'job_template', 'pipeline', 'working_dir', 'command', 'args', 'volume_mount', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma', 'org', 'timeout', 'retry', 'skip',
                    'expand']
     edit_columns = ['name', 'label', 'working_dir', 'command', 'args', 'volume_mount', 'resource_memory',
-                    'resource_cpu', 'resource_gpu', 'resource_rdma', 'timeout', 'retry', 'skip', 'expand']
+                    'resource_cpu', 'resource_gpu', 'resource_rdma', 'org', 'timeout', 'retry', 'skip', 'expand']
     base_order = ('id', 'desc')
     order_columns = ['id']
     search_columns = ['pipeline', 'name', 'label']
@@ -248,6 +249,15 @@ class Task_ModelView_Base():
         self.edit_columns.remove('job_template')
         self.edit_columns.remove('pipeline')
 
+        # R3 资源组下拉按当前用户可用资源组过滤（成员 Project_User.org 消费点）
+        self.add_form_extra_fields['org'] = SelectField(
+            _('资源组'),
+            default='',
+            description=_('本任务部署到的资源组（受当前用户在该项目组的可用资源组限制）；空=沿用项目组全部可用资源组'),
+            widget=MySelect2Widget(can_input=True),
+            choices=[['', '默认（全部可用资源组）']] + [[org, org] for org in resource_group.available_orgs(g.user)],
+        )
+
     pre_update_web = pre_add_web
 
     # 验证args参数
@@ -344,6 +354,9 @@ class Task_ModelView_Base():
             approve_hook=get_task_approve_hook(),
         )
 
+        # R3 成员可用资源组（Project_User.org）：任务选择的资源组必须在当前用户可用资源组内，空=沿用可用集
+        item.org = ','.join(resource_group.resolve_task_org(item.pipeline.project, g.user, item.org))
+
     def pre_update_req(self,req_json=None,src_item=None,*args,**kwargs):
         if src_item and src_item.pipeline and src_item.pipeline.parameter:
             parameter = json.loads(src_item.pipeline.parameter)
@@ -427,6 +440,9 @@ class Task_ModelView_Base():
             pipeline = item.pipeline
             pipeline.dag_json = pipeline.dag_json.replace(f'"{src_task_name}"',f'"{item.name}"')
             pipeline.expand = pipeline.expand.replace(f'"{src_task_name}"',f'"{item.name}"')
+
+        # R3 成员可用资源组（Project_User.org）：任务选择的资源组必须在当前用户可用资源组内，空=沿用可用集
+        item.org = ','.join(resource_group.resolve_task_org(item.pipeline.project, g.user, item.org))
 
 
 

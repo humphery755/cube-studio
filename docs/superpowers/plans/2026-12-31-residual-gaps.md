@@ -35,11 +35,11 @@
 
 ### R3 Project_User.org 消费点
 
-- [ ] R3-1 测试先红：`myapp/tests/utils/test_resource_group.py` + `myapp/tests/migrations/test_migration_<rev>.py`
-- [ ] R3-2 实现 `myapp/utils/resource_group.py`；`Task.org`/`Notebook.org` 列 + Alembic 迁移；
+- [x] R3-1 测试先红：`myapp/tests/utils/test_resource_group.py` + `myapp/tests/migrations/test_migration_d6e7f8a9b0c1.py`
+- [x] R3-2 实现 `myapp/utils/resource_group.py`；`Task.org`/`Notebook.org` 列 + Alembic 迁移；
       `get_node_selector` 交集合并；`view_task`/`view_notebook` 表单字段与 pre_add/pre_update 校验
-- [ ] R3-3 测试绿 + 迁移 up/down 验证 + 相关回归
-- [ ] R3-4 commit：`feat(perm): 成员可用资源组(Project_User.org)消费点——任务/Notebook 资源组过滤与校验`
+- [x] R3-3 测试绿 + 迁移 up/down 验证 + 相关回归（dev 库版本戳校正后升级到 head）
+- [x] R3-4 commit：`feat(perm): 成员可用资源组(Project_User.org)消费点——任务/Notebook 资源组过滤与校验`
 
 ### R4 文档刷新与裁决记档
 

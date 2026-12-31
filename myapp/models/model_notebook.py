@@ -6,6 +6,7 @@ from sqlalchemy import (
     Enum,
 )
 from myapp.utils import core
+from myapp.utils.resource_group import apply_org_constraint
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp.models.base import MyappModelBase
@@ -45,6 +46,7 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
     resource_cpu = Column(String(100), default='10',comment='申请cpu')
     resource_gpu = Column(String(100), default='0',comment='申请gpu')
     resource_rdma = Column(String(100), default='0',comment='rdma的资源数量')  # G2-4
+    org = Column(String(200), default='',comment='notebook部署的资源组（成员可用资源组内选择；空=沿用项目组约束）')  # R3
     expand = Column(Text, default='{}',comment='扩展参数')
 
     def __repr__(self):
@@ -181,7 +183,9 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
         user_sel = self.node_selector or ''
         project_sel = self.project.node_selector if self.project else ''
         merged = ';'.join(x for x in (user_sel, project_sel) if x)
-        return self.get_default_node_selector(merged, self.resource_gpu, 'notebook')
+        selector = self.get_default_node_selector(merged, self.resource_gpu, 'notebook')
+        # R3：notebook 选择的资源组与项目组约束取交集（org 为空=沿用项目组约束）
+        return apply_org_constraint(selector, self.org)
 
 
     # 清空激活

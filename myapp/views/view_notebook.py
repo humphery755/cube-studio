@@ -16,6 +16,7 @@ from flask_appbuilder.forms import GeneralModelConverter
 from myapp.utils import core
 from myapp.utils import notebook_security as notebook_security
 from myapp.utils.rdma import rdma_env_items
+from myapp.utils import resource_group
 from myapp import app, appbuilder, db, event_logger
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 from wtforms.validators import DataRequired, Length, Regexp
@@ -63,7 +64,7 @@ class Notebook_ModelView_Base():
     order_columns = ['id']
     search_columns = ['created_by', 'name']
 
-    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma']
+    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma', 'org']
     list_columns = ['project', 'ide_type_html', 'name_url', 'status', 'describe','reset', 'resource', 'renew', 'save']
     show_columns = ['project', 'name', 'namespace', 'describe', 'images', 'working_dir', 'env', 'volume_mount','resource_memory', 'resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma', 'expand']
     cols_width = {
@@ -183,7 +184,7 @@ class Notebook_ModelView_Base():
             validators=[Regexp('^[0-9]*$')]
         )
 
-        columns = ['name', 'describe', 'images', 'node_selector', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma']
+        columns = ['name', 'describe', 'images', 'node_selector', 'resource_memory', 'resource_cpu', 'resource_gpu', 'resource_rdma', 'org']
 
         self.add_columns = ['project'] + columns  # 添加的时候没有挂载配置，使用项目中的挂载配置
 
@@ -196,6 +197,14 @@ class Notebook_ModelView_Base():
             self.edit_columns = ['project'] + columns + ['volume_mount']
 
         self.edit_form_extra_fields = self.add_form_extra_fields
+        # R3 资源组下拉按当前用户可用资源组过滤（成员 Project_User.org 消费点）
+        self.add_form_extra_fields['org'] = SelectField(
+            _('资源组'),
+            default='',
+            description=_('本 notebook 部署到的资源组（受当前用户在该项目组的可用资源组限制）；空=沿用项目组全部可用资源组'),
+            widget=MySelect2Widget(can_input=True),
+            choices=[['', '默认（全部可用资源组）']] + [[org, org] for org in resource_group.available_orgs(g.user)],
+        )
         self.default_filter = {
             "created_by": g.user.id
         }
@@ -213,6 +222,8 @@ class Notebook_ModelView_Base():
         item.resource_memory=core.check_resource_memory(item.resource_memory,self.src_item_json.get('resource_memory',None))
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu,self.src_item_json.get('resource_cpu',None))
         item.resource_gpu = core.check_resource_gpu(item.resource_gpu,self.src_item_json.get('resource_gpu',None))
+        # R3 成员可用资源组（Project_User.org）：notebook 选择的资源组必须在当前用户可用资源组内，空=沿用可用集
+        item.org = ','.join(resource_group.resolve_task_org(item.project, g.user, item.org))
         if not item.namespace:
             item.namespace = item.project.notebook_namespace
 
@@ -916,7 +927,7 @@ appbuilder.add_api(Notebook_ModelView_Api)
 class Notebook_ModelView_SDK_Api(Notebook_ModelView_Base, MyappModelRestApi):
     datamodel = SQLAInterface(Notebook)
     route_base = '/notebook_modelview/sdk'
-    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma','volume_mount','image_pull_policy','expand']
+    add_columns = ['project', 'name', 'describe', 'images', 'working_dir', 'volume_mount', 'resource_memory','resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma', 'org','volume_mount','image_pull_policy','expand']
     edit_columns = add_columns
     list_columns = ['project', 'ide_type_html', 'name_url', 'status', 'describe', 'reset', 'resource', 'renew']
     show_columns = ['project', 'name', 'namespace', 'describe', 'images', 'working_dir', 'env', 'volume_mount','resource_memory', 'resource_cpu', 'resource_gpu', 'node_selector', 'resource_rdma', 'status', 'ide_type', 'image_pull_policy', 'expand']

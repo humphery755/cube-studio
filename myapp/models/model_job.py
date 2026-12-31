@@ -30,6 +30,7 @@ import datetime
 metadata = Model.metadata
 conf = app.config
 from myapp.utils import core
+from myapp.utils.resource_group import apply_org_constraint
 from myapp.utils.url_scheme import url_prefix
 from myapp.utils.py import py_k8s
 
@@ -545,6 +546,7 @@ class Task(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
     resource_cpu = Column(String(100), default='2',comment='申请cpu')
     resource_gpu= Column(String(100), default='0',comment='申请gpu')
     resource_rdma = Column(String(100), default='0',comment='rdma的资源数量')  #
+    org = Column(String(200), default='',comment='任务部署的资源组（成员可用资源组内选择；空=沿用项目组约束）')  # R3
     timeout = Column(Integer, nullable=False,default=0,comment='超时')
     retry = Column(Integer, nullable=False,default=0,comment='重试次数')
     outputs = Column(Text,default='{}',comment='task的输出，会将输出复制到minio上 ')   #   {'prediction': '/output.txt'}
@@ -575,6 +577,8 @@ class Task(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
 
     def get_node_selector(self):
         project_node_selector = self.get_default_node_selector(self.pipeline.project.node_selector,self.resource_gpu,'train')
+        # R3：任务选择的资源组与项目组约束取交集（org 为空=沿用项目组约束）
+        project_node_selector = apply_org_constraint(project_node_selector, self.org)
         gpu_type = core.get_gpu(self.resource_gpu)[1]
         if gpu_type:
             project_node_selector+=';gpu-type='+gpu_type
