@@ -137,3 +137,24 @@
 - **`flask init` 对已存在 pipeline 不补 task**（create_pipeline 的 `else: return` 既有语义）：种子 pipeline 的 task 被删后 init 无法自愈，只能按 `init-pipeline.json` 手动 INSERT（「add pipeline xxx」日志是循环体的无条件打印，不代表真的新增）。
 - **task 列表 filter 用 `?q=` 查询参数易失配**：baseApi list 的 q 参数格式严格（filters/opr），失配时静默返回全量——批量删除前务必先验证过滤结果只含目标行，勿用 curl 盲删。
 - **前端 dev server 与 run.sh dev start 后台任务生命周期绑定**：后台任务被 kill/超时时 npm start 连带死亡（8080 flask 也会停），回归后如需页面要重跑 dev start。
+
+## Web 控制台巡检与前端迁移踩坑（2026-12-30）
+
+- **worktree 里 `./run.sh dev start` 会被 `verify_host_paths` 拦下**：宿主 `/home/myapp/myapp`、`/cube-studio/aihub` 符号链接指向 main 主检出，重指会影响另一会话正在跑的实例。隔离起法：自写脚本复刻 `load_env_file`/`derive_backend_env`（run.sh:236-321）后直接 `flask run --port 8085` + `PORT=3015 PROXY_TARGET=http://localhost:8085 npm run start`；`/tmp/cubestudio-dev` 是所有检出共享的运行目录，别让 run.sh 覆盖其中的 pid 文件。8081/8090 已被占用。
+- **dev 登录**：`AUTH_TYPE=AUTH_OAUTH` 下 GET `/login/` 直跳 Authentik（redirect_uri 绑定 8080，换端口报 Redirect URI Error）；自动化用 `POST /login/`（username/password 表单通道，admin/admin）拿会话，cookie 在 localhost 各端口间共享。
+- **浏览器**：gstack browse（`~/.claude/skills/gstack/browse/dist/browse`）本机无头可用、零下载；chrome-devtools MCP 因 profile 被另一实例占用而连不上。
+- **antd 4.24.16 弃用 API 已全量迁移**（Menu items / Dropdown menu / Modal·Drawer open / Tabs·Steps items），旧写法在 4.24 仍可用但输出 console error。`hidden` 的 `Menu.Item` 改为不渲染（rc-menu 把 hidden 透传成 `<li hidden>`，行为等价）。
+- **脚本写文件先拼内容再 open**：Python `open(path,'w').write('\n'.join(lines))` 会先截断文件，join 报错就留下 0 字节文件（本轮 ADUGTemplate.tsx 因此被清空，靠 `git show HEAD:path` 恢复）。按行号替换的迁移脚本必须先构造好完整内容再一次性写。
+- **innerRoute 菜单契约**：菜单 `name` 必须等于 `routerConfig.tsx` `innerDynamicRouterConfig` 的 `key`，否则 `formatRoute` 回退 `ADUGTemplate` 并请求 `${url}_info`（机器管理因此空白页）；`test_home_menu.py` 有守护用例。
+- **EchartCore 用 ref 持有实例**（挂载 init / 卸载 dispose / option 变化 `setOption(notMerge)`），不要再用随机 id + `getElementById` 反复 init。
+
+## 标注平台桥接与 docker 事故（2026-12-31）
+
+- **host docker 依赖 k3s containerd**：`dockerd --containerd=/run/k3s/containerd/containerd.sock`；宿主 `k3s.service`（disabled，12-30 19:49 停）停掉后 `docker exec/cp/run/restart` 全部报 `connection refused`，而 `ps/inspect` 仍正常（状态来自 dockerd 自己的 DB）。**切勿单独拉起 containerd 试图恢复**：新 containerd 会把既有 shim 判为断开并清理，直接杀掉运行中容器（本轮 LS/k3d/airflow 因此中断约 6 分钟）。正确恢复：`sudo systemctl start k3s` → `sudo systemctl restart docker`（dockerd 重连后纠正陈旧的 Running 状态）→ `docker start <容器>`。k3s 当前保持运行（docker 的 containerd 后端），是否长期保留由用户定。
+- **标注平台 dev 桥接（不切子路径）**：设计 §7.3「dev 指向宿主机实例 8090」落地为跨源 iframe——`.env.local` 设 `LABEL_STUDIO_URL=http://localhost:8090/`（`LABEL_STUDIO_HOST` 保持 `http://localhost:8090`），`IframeTemplate` 用接入状态端点返回的 `entry_url` 作 iframe src；LS 侧两项配置即可：`CSRF_TRUSTED_ORIGINS`（可信源 Origin 的 POST）与 `ALLOWED_FRAME_ANCESTORS`（LS 仓库 nginx 入口脚本把 XFO 换成 CSP frame-ancestors，经 compose 挂载脚本免重建镜像生效）。localhost 跨端口同站，cookie 可用；127.0.0.2 与 localhost 跨站会丢 cookie。子路径方案（`LABEL_STUDIO_HOST=.../labelstudio`，镜像入口脚本自动给 nginx location 加前缀）会让 fork 的 OIDC 失效（`absolutify` 不补脚本前缀、登录模板硬编码 `/oidc/...`、`LOGIN_URL` 字面量），未采用。
+- **LS 容器重建**：`docker compose -f docker-compose.local.yml up -d` 需 `IMAGE_REGISTRY`（在 LS 仓库 `.env.local`，不在 `.env`）；`mydata/.env` 持久化了 SECRET_KEY，重建不丢会话；LS 仓库改动（入口脚本/compose/.env）未提交。
+- **k3d 集群**：数据在宿主机 `/home/humphery/workspace/humphery755-dev/k3d/k3s/data/server-0`（bind mount），容器重建不丢；宿主 `/` 盘 90% 占用会让 kubelet 持续报 image GC 失败（阈值 85%），属噪音。
+- **bundle 重建**：`npm run build`（`APP_ENV=frontend` → `BUILD_PATH=../static/appbuilder/frontend`）会清空产物目录，`distChat` 必须先 `cp -a` 备份再拷回；不要跑 `npm ci`（失败会毁掉现有 node_modules）。重建后旧 hash 文件显示删除、新文件被 gitignore，发布前由用户确认后 `git add -f`。
+- **`test_auth_type_config.py::test_default_is_auth_db` 在 source .env.local 后必失败**（`.env.local` 设 `AUTH_TYPE=AUTH_OAUTH`），`unset AUTH_TYPE` 后 7/7。
+- **fork-ts-checker 偶发 SIGSEGV**（dev server 热重编译时），重启 dev server 即恢复，以 `npx tsc --noEmit` 为准。
+- **隔离实例登录**：`/login/api/?token=admin` 取会话；未登录时页面 302 到 Authentik，8085 端口的 redirect_uri 未登记会报 Redirect URI Error（cube-studio provider 只登记了 `http://localhost:8080/oauth-authorized/authentik`）。
