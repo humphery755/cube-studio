@@ -8,7 +8,13 @@ import sys
 
 from dateutil import tz
 
-from flask_appbuilder.security.manager import AUTH_DB, AUTH_LDAP, AUTH_OAUTH, AUTH_REMOTE_USER, AUTH_OID
+from flask_appbuilder.security.manager import (
+    AUTH_DB,
+    AUTH_LDAP,
+    AUTH_OAUTH,
+    AUTH_REMOTE_USER,
+    AUTH_OID,
+)
 from myapp.stats_logger import DummyStatsLogger
 
 
@@ -76,8 +82,46 @@ LOGO_TARGET_PATH = None
 # ----------------------------------------------------
 # 认证相关的配置
 # ----------------------------------------------------
-# 认证类型（AUTH_TYPE 的 env 配置化定义见文末 2026-12-29 块；此处保留注释说明）
-# AUTH_DB : 数据库账号密码配置
+# 认证类型
+# 经环境变量 AUTH_TYPE 配置化（值取名称字符串，如 'AUTH_LDAP'，缺省 AUTH_DB）。
+# OID/LDAP/OAUTH/REMOTE_USER 均为 FAB 内建类型，register_views 已放开（见 security.py）。
+AUTH_TYPE_MAP = {
+    'AUTH_DB': AUTH_DB,
+    'AUTH_LDAP': AUTH_LDAP,
+    'AUTH_OAUTH': AUTH_OAUTH,
+    'AUTH_REMOTE_USER': AUTH_REMOTE_USER,
+    'AUTH_OID': AUTH_OID,
+}
+AUTH_TYPE = AUTH_TYPE_MAP.get(os.getenv('AUTH_TYPE', 'AUTH_DB'), AUTH_DB)
+
+# Authentik 统一认证（AUTH_OAUTH 分支）。AUTH_TYPE=AUTH_OAUTH 时 FAB 按 OAUTH_PROVIDERS 装配
+# authlib remote_app（server_metadata_url 即 OIDC discovery）。凭据经环境变量注入（不入库）：
+#   AUTHENTIK_OIDC_CLIENT_ID / AUTHENTIK_OIDC_CLIENT_SECRET / AUTHENTIK_OIDC_METADATA_URL
+OAUTH_PROVIDERS = [
+    {
+        'name': 'authentik',
+        'icon': 'fa-sign-in',
+        'token_key': 'access_token',
+        'remote_app': {
+            'server_metadata_url': os.getenv('AUTHENTIK_OIDC_METADATA_URL', ''),
+            'client_id': os.getenv('AUTHENTIK_OIDC_CLIENT_ID', ''),
+            'client_secret': os.getenv('AUTHENTIK_OIDC_CLIENT_SECRET', ''),
+            'scope': 'openid profile email groups',
+            'client_kwargs': {'code_challenge_method': 'S256'},
+        },
+    }
+]
+# OIDC 登录的角色映射表：userinfo groups claim 的组名 → FAB 角色（仅新建行施加，复用行不自动变更）。
+AUTH_ROLE_MAP = {'cube-admin': 'Admin'}
+# Authentik 组同步（项目组→Authentik 组）连接信息；任一为空 = 未配置（hooks WARN 跳过，命令显式报错）。
+AUTHENTIK_BASE_URL = os.getenv('AUTHENTIK_BASE_URL', '')
+AUTHENTIK_API_TOKEN = os.getenv('AUTHENTIK_API_TOKEN', '')
+
+# ----------------------------------------------------
+# RBAC 权限体系总开关（G1-1 灰度）
+# False=现状恒放行（回退路径，与旧行为逐字节一致）；True=按 role→permission 矩阵校验
+# （admin 恒过，非 admin 按授权矩阵放行/403）。可经环境变量灰度放量。
+ENABLE_RBAC = os.getenv('ENABLE_RBAC', 'false').lower() == 'true'
 
 # Uncomment to setup Full admin role name
 # AUTH_ROLE_ADMIN = 'Admin'
@@ -536,6 +580,14 @@ class CeleryConfig(object):
         "task_check_pod_terminating": {
             "task": "task.check_pod_terminating",
             'schedule': crontab(minute='*/10'),
+        },
+        "task_cronhpa": {
+            "task": "task.cronhpa",   # 定时伸缩容：扫描 cronhpa 非空的推理服务按区间调副本
+            'schedule': crontab(minute='*/5'),
+        },
+        "task_reconcile_workflow_status": {
+            "task": "task.reconcile_workflow_status",   # BUG-008: 卡死/镜像异常态 workflow 状态校正
+            'schedule': crontab(minute='*/2'),
         }
     }
 
@@ -546,9 +598,12 @@ GIT_URL = 'https://github.com/data-infra/cube-studio/tree/main'
 AI_ASSISTANT_URL=''
 
 # 标注平台（Label Studio）接入（myapp/utils/label_platform.py 消费）：URL=浏览器入口，空=未接入（菜单页给出可读提示）；
-# HOST=后端可达的服务地址，配置后探测 /health 确认服务在线。生产由 Istio /labelstudio/ 转发，故入口为同源路径
+# HOST=后端可达的服务地址，配置后探测 /health 确认服务在线。生产由 Istio /labelstudio/ 转发，入口为同源路径；
+# dev 可直连宿主机实例（http://localhost:8090/，跨源 iframe，需 LS 侧放行 frame-ancestors 与 CSRF 可信源）
+# [overlay-only:LABEL_STUDIO] 生产默认入口（Istio 同源路径 + 集群内服务地址；sync_config.py 同步时整块保留）
 LABEL_STUDIO_URL = os.getenv('LABEL_STUDIO_URL', '/labelstudio/')
 LABEL_STUDIO_HOST = os.getenv('LABEL_STUDIO_HOST', 'http://labelstudio.kubeflow.svc.cluster.local:8080')
+# [/overlay-only:LABEL_STUDIO]
 
 # ETL 调度引擎 Airflow 对接（myapp/utils/etl_airflow_client.py 消费）：空 HOST=未接入，ETL 提交按钮不渲染；
 # dev 在 .env.local 加 AIRFLOW_HOST/AIRFLOW_USER/AIRFLOW_PASSWD 即透传（run.sh load_env_file）
@@ -562,7 +617,33 @@ FAB_API_MAX_PAGE_SIZE=2000    # 最大翻页数目，不设置的话就会是20
 MAX_TASK_CPU=50  # 最大任务cpu申请值
 MAX_TASK_MEM=100  # 最大任务内存申请值
 MAX_TASK_GPU=8  # 平台单任务 GPU 申请上限，非 admin 超限自动收敛（消费方 utils/core.py check_resource_gpu）
+
+# G2-3 并行任务资源配额：全局默认上限（0=不限制），项目组可用 expand.max_parallel_resources 按资源类型覆盖。
+# 提交任务时聚合在跑 pod 的 CPU/内存/GPU 求和校验，超限显式拒绝（utils/resource_quota.check_parallel_quota 消费）。
+# PARALLEL_TASK_QUOTA_BY：user=按提交用户聚合在跑任务（默认）| project=按资源组 org 聚合项目组在跑任务。
+# 历史任务总和记 Phase 4 计费族联动；审批放行钩子由 G3-3 ENABLE_TASK_APPROVE 接入。
+MAX_PARALLEL_TASK_CPU=0
+MAX_PARALLEL_TASK_MEM=0
+MAX_PARALLEL_TASK_GPU=0
+PARALLEL_TASK_QUOTA_BY='user'
+
+# G2-4 GPU/异构资源下发链路：
+# 厂商→kubernetes 扩展资源名映射（core.get_gpu 消费；任务 GPU 申请 `2(厂商,卡型)` 查此表；厂商缺省 nvidia 向后兼容）
+GPU_RESOURCE_MAP={
+    'nvidia': 'nvidia.com/gpu',
+    'ascend': 'huawei.com/Ascend910',
+    'cambricon': 'cambricon.com/mlu',
+    'gcu': 'gcu.com/all',
+}
+# RDMA 资源名：任务/notebook 填了 resource_rdma 后下发环境变量 KFJ_TASK_RESOURCE_RDMA 与 RDMA_RESOURCE_NAME；
+# 默认空=未启用 RDMA（launcher 消费端在库，见 job-template）
+RDMA_RESOURCE_NAME=''
+# HAMi vGPU（环境受限档：无 HAMi 集群不可验，配置面先行）。共享 -1 模式且配置时覆盖扩展资源名
+VGPU_RESOURCE=''              # HAMi vGPU 资源名（如 'nvidia.com/gpu' 的共享标注形式）
+VGPU_DRIVE_TYPE=''            # HAMi 驱动类型（按部署集群填写，launcher/设备插件消费）
 ENABLE_TASK_APPROVE=False   # 是否启动任务申请授权，需要重写推送通知，由推送通知进行对接授权接口
+# G3-3 任务资源审批：超配额提交生成待审批单时的审批人（逗号分隔用户名；空='admin' 平台管理员）
+TASK_APPROVE_RECEIVERS=os.environ.get('TASK_APPROVE_RECEIVERS', '')
 
 CELERY_CONFIG = CeleryConfig
 
@@ -660,6 +741,14 @@ GLOBAL_ENV={
 DEFAULT_POD_RESOURCES={}
 
 ENABEL_ALERT_HOMEPAGE=True  # 报警消息是否在首页显示
+# G3-1 消息推送渠道（JSON：渠道名→{type, webhook_url, receivers, secret, body_template}），
+# 环境变量 PUSH_CHANNELS 注入。type: wechat(企业微信)/dingtalk(钉钉, secret=加签密钥)/
+# feishu(飞书)/webhook(通用); receivers: 接收用户名列表，空=广播所有推送;
+# body_template: 通用 webhook 的消息体模板($title/$content 占位)。
+PUSH_CHANNELS = json.loads(os.environ.get('PUSH_CHANNELS', ) or '{}')
+# G3-2 报警转发入口鉴权令牌（pushgateway/alertmanager POST /message_modelview/api/alert）。
+# 为空=不鉴权（保持上游白名单开放语义）；配置后需带 X-Alert-Token 或 ?token= 一致才写入。
+PUSH_ALERT_TOKEN = os.environ.get('PUSH_ALERT_TOKEN', '')
 # 各类model list界面的帮助文档
 HELP_URL={}
 
@@ -756,6 +845,10 @@ K8S_NETWORK_MODE = 'iptables'   # iptables ipvs
 NOTEBOOK_EXCLUSIVE = False   # notebook 启动是否独占资源
 SERVICE_EXCLUSIVE = False   # 内部服务 启动是否独占资源
 
+# G4-2 notebook 自动清理与续期：过期前 N 天推送提醒；续期 action 默认延长天数
+NOTEBOOK_EXPIRE_REMIND_DAYS = 7     # 过期前 N 天向归属用户推送续期提醒
+NOTEBOOK_RENEW_DAYS = 30            # 续期 action 默认延长 expire 的天数
+
 MINIO_HOST = 'minio.kubeflow:9000'
 
 # 多行分割内网特定host
@@ -784,8 +877,60 @@ INFERNENCE_IMAGES={
     "tfserving":['ccr.ccs.tencentyun.com/cube-studio/tfserving:2.14.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.14.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.13.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.13.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.12.2-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.12.2','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.11.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.11.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.10.1-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.10.1','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.9.3-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.9.3','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.8.4-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.8.4','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.7.4-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.7.4','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.6.5-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.6.5','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.5.4-gpu','ccr.ccs.tencentyun.com/cube-studio/tfserving:2.5.4'],
     'torch-server':['ccr.ccs.tencentyun.com/cube-studio/torchserve:0.9.0-gpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.9.0-cpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.8.2-gpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.8.2-cpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.7.1-gpu','ccr.ccs.tencentyun.com/cube-studio/torchserve:0.7.1-cpu'],
     'onnxruntime':['ccr.ccs.tencentyun.com/cube-studio/onnxruntime:latest','ccr.ccs.tencentyun.com/cube-studio/onnxruntime:latest-cuda'],
-    'triton-server':['ccr.ccs.tencentyun.com/cube-studio/tritonserver:24.01-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:23.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:22.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:21.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:20.12-py3']
+    'triton-server':['ccr.ccs.tencentyun.com/cube-studio/tritonserver:24.01-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:23.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:22.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:21.12-py3','ccr.ccs.tencentyun.com/cube-studio/tritonserver:20.12-py3'],
+    # 大模型 LLM 推理镜像（官方文档：推理服务-大模型LLM.md；vllm/ollama/triton-llm 为开源镜像）
+    'vllm':['vllm/vllm-openai:v0.8.5.post1'],
+    'vllm-distributed':['vllm/vllm-openai:v0.8.5.post1'],
+    'ollama':['ollama/ollama:latest'],
+    'triton-llm':['nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc1'],
+    # mindie：华为昇腾 NPU 推理，镜像区分 800I-A2/800I-A3/300I-Duo 机型（环境受限档：需昇腾 NPU 设备）
+    'mindie':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64'],
+    'mindie-distributed':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64']
 }
+
+# 大模型 LLM 推理服务的默认环境变量（每行一个 env，格式 key=value，支持 $model_path/$model_name 变量）
+INFERNENCE_ENV={
+    'vllm':['HF_ENDPOINT=https://hf-mirror.com'],
+    # vllm-distributed：RoCE/IB 通信相关变量（官方文档：多机分布式部署）
+    'vllm-distributed':['HF_ENDPOINT=https://hf-mirror.com','NCCL_IB_HCA=mlx5','NCCL_DEBUG=INFO'],
+    'ollama':['OLLAMA_HOST=0.0.0.0','OLLAMA_MODELS=$model_path'],
+    'triton-llm':[],
+    'mindie':[],
+    'mindie-distributed':[]
+}
+
+# 大模型 LLM 推理服务的默认端口（逗号分隔）
+INFERNENCE_PORTS={
+    'vllm':'8000',
+    'vllm-distributed':'8000',
+    'ollama':'11434',
+    'triton-llm':'8000',
+    'mindie':'1025,1026',
+    'mindie-distributed':'1025,1026'
+}
+
+# 大模型 LLM 推理服务的默认指标端口（端口:/metrics 路径；各框架指标端口无统一约定，默认留空）
+INFERNENCE_METRICS={
+    'vllm':'',
+    'vllm-distributed':'',
+    'ollama':'',
+    'triton-llm':'',
+    'mindie':'',
+    'mindie-distributed':''
+}
+
+# 大模型 LLM 推理服务的健康检查（均为 OpenAI 兼容接口，/v1/models 即模型列表）
+INFERNENCE_HEALTH={
+    'vllm':'8000:/v1/models',
+    'vllm-distributed':'8000:/v1/models',
+    'ollama':'11434:/v1/models',
+    'triton-llm':'8000:/v1/models',
+    'mindie':'1025:/v1/models',
+    'mindie-distributed':'1025:/v1/models'
+}
+
+# 推理服务开放的 service_type 白名单，空列表=全开放，非空=仅允许列表内类型
+ENABLE_INFERENCE=[]
 
 CONTAINER_CLI='docker'   # 或者 docker nerdctl
 
@@ -847,6 +992,7 @@ COOKIE_DOMAIN = ''
 SERVICE_DOMAIN='service.svc.cluster.local'
 
 # 所有训练集群的信息
+# [overlay-only:CLUSTERS] 运维编辑块：集群列表与入口 IP（按部署环境填写；sync_config.py 同步时整块保留）
 CLUSTERS={
     # 和project expand里面的名称一致
     "dev":{
@@ -860,105 +1006,4 @@ CLUSTERS={
 
 
 HOST = CLUSTERS[ENVIRONMENT].get('HOST',None)
-
-# ---- 2026-12-26/27 批次新增配置（与 myapp/config.py 保持同步）----
-AUTH_TYPE_MAP = {
-    'AUTH_DB': AUTH_DB,
-    'AUTH_LDAP': AUTH_LDAP,
-    'AUTH_OAUTH': AUTH_OAUTH,
-    'AUTH_REMOTE_USER': AUTH_REMOTE_USER,
-    'AUTH_OID': AUTH_OID,
-}
-
-# ---- 2026-12-29 Authentik 统一认证（与 myapp/config.py 保持同步）----
-AUTH_TYPE = AUTH_TYPE_MAP.get(os.getenv('AUTH_TYPE', 'AUTH_DB'), AUTH_DB)
-
-OAUTH_PROVIDERS = [
-    {
-        'name': 'authentik',
-        'icon': 'fa-sign-in',
-        'token_key': 'access_token',
-        'remote_app': {
-            'server_metadata_url': os.getenv('AUTHENTIK_OIDC_METADATA_URL', ''),
-            'client_id': os.getenv('AUTHENTIK_OIDC_CLIENT_ID', ''),
-            'client_secret': os.getenv('AUTHENTIK_OIDC_CLIENT_SECRET', ''),
-            'scope': 'openid profile email groups',
-            'client_kwargs': {'code_challenge_method': 'S256'},
-        },
-    }
-]
-AUTH_ROLE_MAP = {'cube-admin': 'Admin'}
-AUTHENTIK_BASE_URL = os.getenv('AUTHENTIK_BASE_URL', '')
-AUTHENTIK_API_TOKEN = os.getenv('AUTHENTIK_API_TOKEN', '')
-
-ENABLE_RBAC = os.getenv('ENABLE_RBAC', 'false').lower() == 'true'
-
-MAX_PARALLEL_TASK_CPU=0
-
-MAX_PARALLEL_TASK_MEM=0
-
-MAX_PARALLEL_TASK_GPU=0
-
-PARALLEL_TASK_QUOTA_BY='user'
-
-GPU_RESOURCE_MAP={
-    'nvidia': 'nvidia.com/gpu',
-    'ascend': 'huawei.com/Ascend910',
-    'cambricon': 'cambricon.com/mlu',
-    'gcu': 'gcu.com/all',
-}
-
-RDMA_RESOURCE_NAME=''
-
-VGPU_RESOURCE=''              # HAMi vGPU 资源名（如 'nvidia.com/gpu' 的共享标注形式）
-
-VGPU_DRIVE_TYPE=''            # HAMi 驱动类型（按部署集群填写，launcher/设备插件消费）
-
-TASK_APPROVE_RECEIVERS=os.environ.get('TASK_APPROVE_RECEIVERS', '')
-
-PUSH_CHANNELS = json.loads(os.environ.get('PUSH_CHANNELS', ) or '{}')
-
-PUSH_ALERT_TOKEN = os.environ.get('PUSH_ALERT_TOKEN', '')
-
-NOTEBOOK_EXPIRE_REMIND_DAYS = 7     # 过期前 N 天向归属用户推送续期提醒
-
-NOTEBOOK_RENEW_DAYS = 30            # 续期 action 默认延长 expire 的天数
-
-INFERNENCE_ENV={
-    'vllm':['HF_ENDPOINT=https://hf-mirror.com'],
-    # vllm-distributed：RoCE/IB 通信相关变量（官方文档：多机分布式部署）
-    'vllm-distributed':['HF_ENDPOINT=https://hf-mirror.com','NCCL_IB_HCA=mlx5','NCCL_DEBUG=INFO'],
-    'ollama':['OLLAMA_HOST=0.0.0.0','OLLAMA_MODELS=$model_path'],
-    'triton-llm':[],
-    'mindie':[],
-    'mindie-distributed':[]
-}
-
-INFERNENCE_PORTS={
-    'vllm':'8000',
-    'vllm-distributed':'8000',
-    'ollama':'11434',
-    'triton-llm':'8000',
-    'mindie':'1025,1026',
-    'mindie-distributed':'1025,1026'
-}
-
-INFERNENCE_METRICS={
-    'vllm':'',
-    'vllm-distributed':'',
-    'ollama':'',
-    'triton-llm':'',
-    'mindie':'',
-    'mindie-distributed':''
-}
-
-INFERNENCE_HEALTH={
-    'vllm':'8000:/v1/models',
-    'vllm-distributed':'8000:/v1/models',
-    'ollama':'11434:/v1/models',
-    'triton-llm':'8000:/v1/models',
-    'mindie':'1025:/v1/models',
-    'mindie-distributed':'1025:/v1/models'
-}
-
-ENABLE_INFERENCE=[]
+# [/overlay-only:CLUSTERS]
