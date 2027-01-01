@@ -1,0 +1,17 @@
+# German translations.
+msgid ""
+msgstr ""
+"Project-Id-Version: cube-studio\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 00:00+0000\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
+"Last-Translator: cube-studio\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: app/templates/404.html:4
+msgid "Page not found"
+msgstr "Seite nicht gefunden"

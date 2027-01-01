@@ -48,3 +48,7 @@ from . import view_pod
 from . import view_bill
 from . import view_invoice
 from . import view_recharge
+from . import view_chat_dingtalk
+from . import view_chat_wework
+from . import view_chat_wechat
+from . import view_chat_plugin

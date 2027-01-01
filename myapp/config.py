@@ -144,11 +144,27 @@ AUTH_USER_REGISTRATION_ROLE = "Gamma"
 BABEL_DEFAULT_LOCALE = os.getenv('LOCALE','zh')
 # Your application default translation path
 BABEL_DEFAULT_FOLDER = "myapp/translations"
-# The allowed translation for you app
+# The allowed translation for you app（8 国语言：L41-1/L45-5）
 LANGUAGES = {
     "en": {"flag": "us", "name": "English"},
     "zh": {"flag": "cn", "name": "Chinese"},
+    "ja": {"flag": "jp", "name": "Japanese"},
+    "ko": {"flag": "kr", "name": "Korean"},
+    "fr": {"flag": "fr", "name": "French"},
+    "de": {"flag": "de", "name": "German"},
+    "es": {"flag": "es", "name": "Spanish"},
+    "ru": {"flag": "ru", "name": "Russian"},
 }
+
+# WP-J3 IM 机器人接入配置（缺失时对应端点显式 503 报错）
+WECHAT_TOKEN = os.getenv('WECHAT_TOKEN', '')
+WECHAT_ENCODING_AES_KEY = os.getenv('WECHAT_ENCODING_AES_KEY', '')
+WECHAT_APPID = os.getenv('WECHAT_APPID', '')
+WECHAT_APPSECRET = os.getenv('WECHAT_APPSECRET', '')
+WEWORK_TOKEN = os.getenv('WEWORK_TOKEN', '')
+WEWORK_ENCODING_AES_KEY = os.getenv('WEWORK_ENCODING_AES_KEY', '')
+WEWORK_CORPID = os.getenv('WEWORK_CORPID', '')
+DINGTALK_APP_SECRET = os.getenv('DINGTALK_APP_SECRET', '')
 
 # ---------------------------------------------------
 # Feature flags

@@ -32,6 +32,7 @@ from flask import (
 )
 
 from .base import MyappFilter
+from .job_template_recommend_mixin import JobTemplateRecommendMixin
 from flask_appbuilder import expose
 from myapp.views.view_team import Project_Filter,Creator_Filter
 import datetime, time, json
@@ -323,7 +324,7 @@ class Job_Template_ModelView_Base():
             response['permissions'] = ['can_list', 'can_show']
 
 # 添加api
-class Job_Template_ModelView_Api(Job_Template_ModelView_Base, MyappModelRestApi):
+class Job_Template_ModelView_Api(JobTemplateRecommendMixin, Job_Template_ModelView_Base, MyappModelRestApi):
     datamodel = SQLAInterface(Job_Template)
     page_size = 1000
     route_base = '/job_template_modelview/api'

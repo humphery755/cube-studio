@@ -5,6 +5,12 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 
 import mainZh from './main.zh'
 import mainEn from './main.en'
+import mainJa from './main.ja'
+import mainKo from './main.ko'
+import mainFr from './main.fr'
+import mainDe from './main.de'
+import mainEs from './main.es'
+import mainRu from './main.ru'
 
 const resources = {
     en: {
@@ -16,7 +22,13 @@ const resources = {
         translation: {
             ...mainZh
         }
-    }
+    },
+    ja: { translation: { ...mainJa } },
+    ko: { translation: { ...mainKo } },
+    fr: { translation: { ...mainFr } },
+    de: { translation: { ...mainDe } },
+    es: { translation: { ...mainEs } },
+    ru: { translation: { ...mainRu } }
 }
 
 i18n
