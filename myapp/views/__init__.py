@@ -40,3 +40,5 @@ from . import view_approval
 from . import view_pipeline_immutable
 from . import view_quota
 from . import view_department
+from . import view_rental
+from . import view_storage_lease

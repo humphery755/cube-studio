@@ -91,6 +91,24 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/InferenceChatCreate/InferenceChatCreate"))
     },
     {
+        path: '/computeLeasing',
+        title: '算力市场',
+        key: 'compute_leasing',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/ComputeLeasing/ComputeLeasing"))
+    },
+    {
+        path: '/storageLease',
+        title: '存储资源',
+        key: 'storage_lease',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/StorageLease/StorageLease"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)

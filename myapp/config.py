@@ -591,8 +591,26 @@ class CeleryConfig(object):
         "task_reconcile_workflow_status": {
             "task": "task.reconcile_workflow_status",   # BUG-008: 卡死/镜像异常态 workflow 状态校正
             'schedule': crontab(minute='*/2'),
-        }
+        },
+        "task_rental_auto_renew": {
+            "task": "task.rental_auto_renew",   # WP-B2 租赁实例自动续费（ENABLE_RENTAL 开启时生效）
+            'schedule': crontab(minute='*/10'),
+        },
+        "task_rental_arrears_release": {
+            "task": "task.rental_arrears_release",   # WP-B2 租赁欠费释放
+            'schedule': crontab(minute='5'),
+        },
     }
+
+# WP-B2 算力租赁 / 存储租赁（L34-1/L35-1/L35-2/DOC-6）配置
+ENABLE_RENTAL = os.getenv('ENABLE_RENTAL', 'false').lower() == 'true'
+RENTAL_WORKSPACE_FREE_GB = 20                 # workspace 免费额度（G），额度内不出账
+RENTAL_DATADISK_PRICE_PER_GB_HOUR = 0         # 数据盘单价（元/GB/小时）
+RENTAL_STORAGE_MAX = 10000                    # 单盘容量上限（G）
+RENTAL_NAMESPACE = 'rental'                   # 租赁实例/存储所在命名空间
+RENTAL_PRICES = {}                            # 按 gpu-type 的每小时单价，如 {'V100': 16, 'T4': 9}
+RENTAL_BILLING_PROVIDER = 'platform'          # platform（平台账本 Bill/余额）| external（开源计费客户端）
+RENTAL_BILLING_CLIENT = ''                    # external 时必填 'module:attr'（WP-B1 选定计费系统的适配器）
 
  # 帮助文档地址，显示在web导航栏
 DOCUMENTATION_URL='https://github.com/data-infra/cube-studio/wiki'
