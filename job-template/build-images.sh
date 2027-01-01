@@ -78,7 +78,7 @@ build_one() {
   echo "=== build $full (context: $ctx) ==="
   local proxy_args=()
   [ -n "$PROXY" ] && proxy_args=(--build-arg HTTP_PROXY="$PROXY" --build-arg HTTPS_PROXY="$PROXY")
-  if docker build --network=host "${proxy_args[@]}" --build-arg IMAGE_REGISTRY="$REGISTRY" -t "$full" -f "job/$name/Dockerfile" "$ctx"; then
+  if docker build --network=host "${proxy_args[@]}" -t "$full" -f "job/$name/Dockerfile" "$ctx"; then
     if [ "$PUSH" = 1 ]; then
       docker push "$full" && echo "PUSHED $full" || echo "BROKEN $full (push failed)"
     else

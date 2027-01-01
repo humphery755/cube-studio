@@ -1,7 +1,7 @@
 # D9 Label Studio 导入/导出算子 + LLM 预标注代理 设计
 
 > 日期：2026-12-23。依据：`docs/功能核查/11-缺口需求设计/01-数据集.md` D9（含 DOC-17 折入，已用户确认）。
-> 前提已打通（2026-12-23）：实例 `http://127.0.0.1:8090` health UP；`humphery@tydic.com` 的 DRF Token 生成并经组织级 `legacy_api_tokens_enabled=true` 启用（值在 `.env.local` 的 `LABEL_STUDIO_HOST`/`LABEL_STUDIO_TOKEN`）；API 契约从本地源码核实。
+> 前提已打通（2026-12-23）：实例 `http://127.0.0.1:8090` health UP；`humphery@example.com` 的 DRF Token 生成并经组织级 `legacy_api_tokens_enabled=true` 启用（值在 `.env.local` 的 `LABEL_STUDIO_HOST`/`LABEL_STUDIO_TOKEN`）；API 契约从本地源码核实。
 
 ## 1. 意图
 

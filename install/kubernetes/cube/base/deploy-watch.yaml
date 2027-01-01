@@ -79,6 +79,12 @@ spec:
               configMapKeyRef:
                 name: deploy-config
                 key: ENVIRONMENT
+          - name: IMAGE_REGISTRY
+            valueFrom:
+              configMapKeyRef:
+                name: deploy-config
+                key: IMAGE_REGISTRY
+                optional: true
           volumeMounts:
             - name: kubeflow-dashboard-config
               mountPath: /entrypoint.sh

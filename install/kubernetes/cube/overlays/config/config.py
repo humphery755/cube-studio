@@ -1045,8 +1045,8 @@ INFERNENCE_IMAGES={
     # mindie：华为昇腾 NPU 推理，镜像区分 800I-A2/800I-A3/300I-Duo 机型（环境受限档：需昇腾 NPU 设备）
     'mindie':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64'],
     'mindie-distributed':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64'],
-    # ml-server（WP-G）：常规模型推理服务镜像（Seldon MLServer + pypmml 薄封装，sklearn/xgboost/PMML）
-    'ml-server':['ccr.ccs.tencentyun.com/cube-studio/ml-server:20270101']
+    # ml-server（WP-G）：常规模型推理服务镜像（Seldon MLServer + pypmml 薄封装，sklearn/xgboost/PMML）；自建镜像（无上游源镜像），走 REPOSITORY_ORG（IMAGE_REGISTRY）
+    'ml-server':[REPOSITORY_ORG + 'ml-server:20270101']
 }
 
 # 大模型 LLM 推理服务的默认环境变量（每行一个 env，格式 key=value，支持 $model_path/$model_name 变量）

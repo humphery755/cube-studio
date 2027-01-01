@@ -84,6 +84,12 @@ spec:
               configMapKeyRef:
                 name: deploy-config
                 key: ENVIRONMENT
+          - name: IMAGE_REGISTRY
+            valueFrom:
+              configMapKeyRef:
+                name: deploy-config
+                key: IMAGE_REGISTRY
+                optional: true
           - name: K8S_HOST_IP
             valueFrom:
               fieldRef:

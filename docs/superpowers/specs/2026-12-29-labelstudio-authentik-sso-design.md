@@ -16,7 +16,7 @@
 **目标**
 - G1 平台登录切 Authentik（OIDC），交互式登录全部经 Authentik；API 认证链路（Authorization header JWT/username|token、/login/api/ token、k8s watch/集成脚本）保留兼容不破。
 - G2 平台项目组 CRUD/成员变更自动同步 Authentik 组；Authentik SCIM Provider 推用户/组进 LS；LS「SCIM 组→项目」映射初始化后标注可见性随平台项目组。
-- G3 LS 纳管部署：tydic 镜像 Deployment+Service+持久化，Istio 代理 /labelstudio/ 复用，「标注平台」菜单启用。
+- G3 LS 纳管部署：私有仓镜像 Deployment+Service+持久化，Istio 代理 /labelstudio/ 复用，「标注平台」菜单启用。
 - G4 存量平台用户按 email 迁移复用（迁移期双轨：已迁移用户走 OIDC 复用既有 FAB 行，未迁移用户仍可 API/密码登录）。
 
 **非目标**
@@ -33,7 +33,7 @@
 
 - FAB 4.3.7：AUTH_OAUTH 走 **authlib**（`from authlib.integrations.flask_client import OAuth`，manager.py:269 延迟 import，仅 AUTH_OAUTH 触发）——**venv 现无 authlib，需新增依赖**（`uv pip install authlib`，纯 Python+cryptography，与 SQLAlchemy 1.4 约束无冲突）；配置键 `OAUTH_PROVIDERS`（authlib remote_app 参数形态，`server_metadata_url` 即 OIDC discovery）；视图 AuthOAuthView（security/views.py:602）：`/login/`（无 provider）渲染 OAuth 按钮页、`/login/<provider>` 跳 authorize、回调 `/oauth-authorized/<provider>`；`oauth_user_info` 是 **SecurityManager** 方法（get_oauth_user_info，manager.py:281 接入点），建号/复用逻辑在 AuthOAuthView 的 oauth_authorized 流程内。
 - LS 定制版 IdP API 契约（label_studio/iam/api.py）：`PUT /api/iam/organizations/<pk>/idp/` 收 discovery_url/client_id/scopes/use_pkce/default_role/jit_enabled，密钥只写不读（client_secret/scim_token 留空=保持）；OIDC 走标准 discovery（authorization/token/userinfo/jwks 四端点，iam/oidc_discovery.py）；SCIM 端点 `scim/v2/Users|Groups`（Bearer token 定位组织）；JIT 供给按 **email** 复用/建号（oidc_provisioning.py:89-99）。
-- LS 部署：镜像 `registry.tydic.com/cube-studio/label-studio:latest`（OCI manifest 已验）；容器入口 `label-studio-uwsgi` + nginx 侧车（docker-compose.local.yml 先例）；DJANGO_DB 用内网 PG 实例（.env.local VECTOR_DB_* 已在跑 LS 库）。
+- LS 部署：镜像 `$IMAGE_REGISTRY/cube-studio/label-studio:latest`（OCI manifest 已验）；容器入口 `label-studio-uwsgi` + nginx 侧车（docker-compose.local.yml 先例）；DJANGO_DB 用内网 PG 实例（.env.local VECTOR_DB_* 已在跑 LS 库）。
 - Authentik：已有部署（地址/管理员凭据运行时提供）；需具备 SCIM Provider 能力（2024.x+）；平台调其 Core API（/api/v3/core/groups/、/users/）需 API token（运行时配置）。
 - 平台模块化铁律：单文件 ≤1000 行——OAuth 视图/同步器放新模块，不改崩 view_team.py。
 
@@ -55,7 +55,7 @@ Authentik（用户/组唯一事实源，已有部署）
 cube-studio 平台
   ├─ 登录：302 → Authentik authorize（交互式）；API 兼容层保留（header JWT/token）
   └─ 组同步器：项目组/成员 CRUD → Authentik Core API（组 cube-<project>，成员对齐）
-Label Studio（k3s 纳管，tydic 镜像）
+Label Studio（k3s 纳管，私有仓镜像）
   ├─ OIDC RP（已有）：组织级登录按钮 → Authentik → JIT 供给（email 复用）
   ├─ SCIM Server（已有）：收 Authentik 推送的用户/组注册表
   └─ 组→项目映射（已有 API）：SCIM 组 ↔ 标注项目可见性
@@ -92,7 +92,7 @@ Label Studio（k3s 纳管，tydic 镜像）
 
 ### 7.3 LS 纳管部署（G3）
 
-- `install/kubernetes/` 新增 label-studio 清单（Deployment：镜像 registry.tydic.com/cube-studio/label-studio:latest、command label-studio-uwsgi、env DJANGO_DB=postgresql + 内网 PG 连接、SECRET_KEY 持久化进 Secret、PVC 持久化 /label-studio/data；Service clusterIP :8080）+ Istio 代理（virtual.yaml 既有 /labelstudio/ 路由改指该 Service，host 规则保留）。
+- `install/kubernetes/` 新增 label-studio 清单（Deployment：镜像 $IMAGE_REGISTRY/cube-studio/label-studio:latest、command label-studio-uwsgi、env DJANGO_DB=postgresql + 内网 PG 连接、SECRET_KEY 持久化进 Secret、PVC 持久化 /label-studio/data；Service clusterIP :8080）+ Istio 代理（virtual.yaml 既有 /labelstudio/ 路由改指该 Service，host 规则保留）。
 - 平台菜单：home.py「标注平台」菜单 disable 去注释（外置口径升级为纳管），入口 URL 沿用 /labelstudio/。
 - **LS 子路径部署**：Istio /labelstudio/ 子路径要求 LS 侧 `LABEL_STUDIO_HOST`（或 FORCE_SCRIPT_NAME）配置对齐，SPA 路由与 Django 前缀需在部署清单处理（LS 官方子路径先例；实现时按镜像实际行为验证静态资源与 API 路径）。
 - 域名/入口：经平台同域名 Istio（与 D9 集成脚本的 LABEL_STUDIO_HOST 语义对齐；dev 环境指向 k3s NodePort/端口转发或宿主机已跑实例 8090，实现时按环境定）。

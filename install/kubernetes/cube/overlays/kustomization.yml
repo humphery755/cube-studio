@@ -23,6 +23,8 @@ configMapGenerator:
   - REDIS_PASSWORD=admin
   - MYSQL_SERVICE=mysql+pymysql://root:admin@mysql-service.infra:3306/kubeflow?charset=utf8
   - ENVIRONMENT=DEV
+  # 自建产物镜像的私有仓库前缀（如 <host>/cube-studio）；私有离线部署在此填写，留空则用上游默认
+  - IMAGE_REGISTRY=
 
 
 vars:

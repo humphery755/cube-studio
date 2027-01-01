@@ -36,11 +36,11 @@ class SyncGroupTest(unittest.TestCase):
                                _resp(201, {'pk': 1, 'name': 'cube-演示项目'}),  # POST 建组
                                _resp(200, {'users': [], 'users_obj': []}),  # GET 详情
                                _resp(200, {'results': []}),   # GET users 查 a 无
-                               _resp(201, {'pk': 4, 'email': 'a@tydic.com'}),   # POST users 建 a
-                               _resp(200, {'results': [{'pk': 4, 'email': 'a@tydic.com'}]}),  # 再查 a
+                               _resp(201, {'pk': 4, 'email': 'a@example.com'}),   # POST users 建 a
+                               _resp(200, {'results': [{'pk': 4, 'email': 'a@example.com'}]}),  # 再查 a
                                _resp(204, {}),                # add_user
                                ]
-            client.sync_group(11, '演示项目', ['a@tydic.com'])
+            client.sync_group(11, '演示项目', ['a@example.com'])
         post_call = req.call_args_list[2]
         self.assertEqual(post_call.args[0], 'POST')
         self.assertIn('groups/', post_call.args[1])
@@ -97,15 +97,15 @@ class SyncGroupTest(unittest.TestCase):
                 _resp(200, {'results': [
                     {'pk': 7, 'name': 'cube-项目', 'attributes': {'cube_project_id': 7}}]}),
                 _resp(200, {'users': [2, 3], 'users_obj': [
-                    {'pk': 2, 'email': 'b@tydic.com'}, {'pk': 3, 'email': 'c@tydic.com'}]}),
+                    {'pk': 2, 'email': 'b@example.com'}, {'pk': 3, 'email': 'c@example.com'}]}),
                 _resp(200, {'results': []}),                                # 查 a 无
-                _resp(201, {'pk': 4, 'email': 'a@tydic.com'}),              # 建 a
-                _resp(200, {'results': [{'pk': 4, 'email': 'a@tydic.com'}]}),  # 再查 a
+                _resp(201, {'pk': 4, 'email': 'a@example.com'}),              # 建 a
+                _resp(200, {'results': [{'pk': 4, 'email': 'a@example.com'}]}),  # 再查 a
                 _resp(204, {}),   # add_user a
-                _resp(200, {'results': [{'pk': 3, 'email': 'c@tydic.com'}]}),  # 查 c
+                _resp(200, {'results': [{'pk': 3, 'email': 'c@example.com'}]}),  # 查 c
                 _resp(204, {}),   # remove_user c
             ]
-            client.sync_group(7, '项目', ['a@tydic.com', 'b@tydic.com'])
+            client.sync_group(7, '项目', ['a@example.com', 'b@example.com'])
         urls = [c.args[1] for c in req.call_args_list]
         self.assertTrue(any('add_user' in u for u in urls), '应调用 add_user')
         self.assertTrue(any('remove_user' in u for u in urls), '应调用 remove_user')
@@ -118,11 +118,11 @@ class SyncGroupTest(unittest.TestCase):
                     {'pk': 7, 'name': 'cube-项目', 'attributes': {'cube_project_id': 7}}]}),
                 _resp(200, {'users': [], 'users_obj': []}),
                 _resp(200, {'results': []}),
-                _resp(201, {'pk': 9, 'email': 'a@tydic.com'}),
-                _resp(200, {'results': [{'pk': 9, 'email': 'a@tydic.com'}]}),
+                _resp(201, {'pk': 9, 'email': 'a@example.com'}),
+                _resp(200, {'results': [{'pk': 9, 'email': 'a@example.com'}]}),
                 _resp(204, {}),
             ]
-            client.sync_group(7, '项目', ['a@tydic.com'])
+            client.sync_group(7, '项目', ['a@example.com'])
         create_user = [c for c in req.call_args_list
                        if c.args[1].endswith('/users/') and c.args[0] == 'POST']
         self.assertTrue(create_user, '缺用户时应先建 user')
@@ -159,11 +159,11 @@ class SyncGroupTest(unittest.TestCase):
             fake.sync_group = mock.Mock()
             gc.return_value = fake
             with mock.patch.object(self.mod, '_list_org_projects',
-                                   return_value=[(11, '项目A', ['a@tydic.com']),
-                                                 (12, '项目B', ['b@tydic.com'])]):
+                                   return_value=[(11, '项目A', ['a@example.com']),
+                                                 (12, '项目B', ['b@example.com'])]):
                 self.mod.sync_all_groups()
         self.assertEqual(fake.sync_group.call_count, 2)
-        self.assertEqual(fake.sync_group.call_args_list[0].args, (11, '项目A', ['a@tydic.com']))
+        self.assertEqual(fake.sync_group.call_args_list[0].args, (11, '项目A', ['a@example.com']))
 
 
 if __name__ == '__main__':

@@ -4517,7 +4517,7 @@ spec:
         {}
       containers:
       - name: spark-operator
-        image: registry.tydic.com/cube-studio/spark-operator:v1beta2-1.3.7-3.1.1
+        image: ccr.ccs.tencentyun.com/cube-studio/spark-operator:v1beta2-1.3.7-3.1.1
         imagePullPolicy: IfNotPresent
         securityContext:
           {}

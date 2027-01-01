@@ -106,7 +106,7 @@ class TeamAuthentikSyncTest(unittest.TestCase):
 
     def test_member_add_remove_triggers_sync(self):
         project = _make_project('sync-members-项目')
-        user = _make_user('sync-member-user', 'sync-member@tydic.com')
+        user = _make_user('sync-member-user', 'sync-member@example.com')
         try:
             member = Project_User(role='dev', user=user, project=project)
             db.session.add(member)
@@ -117,7 +117,7 @@ class TeamAuthentikSyncTest(unittest.TestCase):
                 view_team._on_member_changed(project)
             fake.sync_group.assert_called_once()
             self.assertEqual(fake.sync_group.call_args.args[0], project.id)
-            self.assertIn('sync-member@tydic.com', fake.sync_group.call_args.args[2])
+            self.assertIn('sync-member@example.com', fake.sync_group.call_args.args[2])
         finally:
             _cleanup_project(project.id)
             _cleanup_user('sync-member-user')

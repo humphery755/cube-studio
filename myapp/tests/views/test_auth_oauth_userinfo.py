@@ -48,7 +48,7 @@ class OauthUserInfoTest(unittest.TestCase):
 
     def test_new_user_created_by_email_and_role_mapped(self):
         # 复用平台既有 auth_user_remote_org_user 建号，username=email，roles 追加 Admin
-        info = {'email': 'new-oauth@tydic.com', 'groups': ['cube-admin']}
+        info = {'email': 'new-oauth@example.com', 'groups': ['cube-admin']}
         with app.app_context():
             with mock.patch.object(self.sm, 'find_user', return_value=None):
                 with mock.patch.object(self.sm, 'auth_user_remote_org_user') as mock_remote:
@@ -62,21 +62,21 @@ class OauthUserInfoTest(unittest.TestCase):
         self.assertIs(result, fake_user)
         mock_remote.assert_called_once()
         kwargs = mock_remote.call_args[1]
-        self.assertEqual(kwargs['username'], 'new-oauth@tydic.com')
-        self.assertEqual(kwargs['email'], 'new-oauth@tydic.com')
+        self.assertEqual(kwargs['username'], 'new-oauth@example.com')
+        self.assertEqual(kwargs['email'], 'new-oauth@example.com')
         self.assertEqual([r.name for r in fake_user.roles], ['Admin'])
 
     def test_existing_user_reused_without_role_change(self):
         # 复用行不因 groups claim 缺 cube-admin 而降级，也不额外加角色
         from myapp.security import MyUser
         gamma = self._role('Gamma')
-        user = self._make_user('u-oauth-keep', 'u-oauth-keep@tydic.com', [gamma])
+        user = self._make_user('u-oauth-keep', 'u-oauth-keep@example.com', [gamma])
         try:
             with app.app_context():
-                result = self.sm.auth_user_oauth({'email': 'u-oauth-keep@tydic.com'})
+                result = self.sm.auth_user_oauth({'email': 'u-oauth-keep@example.com'})
                 self.assertEqual(result.id, user.id)
                 db.session.expire_all()
-                fresh = db.session.query(MyUser).filter_by(email='u-oauth-keep@tydic.com').first()
+                fresh = db.session.query(MyUser).filter_by(email='u-oauth-keep@example.com').first()
                 self.assertEqual([r.name for r in fresh.roles], ['Gamma'])
         finally:
             self._cleanup('u-oauth-keep')
@@ -86,13 +86,13 @@ class OauthUserInfoTest(unittest.TestCase):
         # → 映射角色 Admin 被移除（AUTH_ROLE_MAP 外的角色不受影响）
         from myapp.security import MyUser
         admin = self._role('Admin')
-        user = self._make_user('u-oauth-admin', 'u-oauth-admin@tydic.com', [admin])
+        user = self._make_user('u-oauth-admin', 'u-oauth-admin@example.com', [admin])
         try:
             with app.app_context():
-                result = self.sm.auth_user_oauth({'email': 'u-oauth-admin@tydic.com'})
+                result = self.sm.auth_user_oauth({'email': 'u-oauth-admin@example.com'})
                 self.assertEqual(result.id, user.id)
                 db.session.expire_all()
-                fresh = db.session.query(MyUser).filter_by(email='u-oauth-admin@tydic.com').first()
+                fresh = db.session.query(MyUser).filter_by(email='u-oauth-admin@example.com').first()
                 self.assertEqual([r.name for r in fresh.roles], [])
         finally:
             self._cleanup('u-oauth-admin')
@@ -101,14 +101,14 @@ class OauthUserInfoTest(unittest.TestCase):
         # 存量 Gamma 用户加入 cube-admin 组后重登 → 授予 Admin（每次登录对齐）
         from myapp.security import MyUser
         gamma = self._role('Gamma')
-        user = self._make_user('u-oauth-promo', 'u-oauth-promo@tydic.com', [gamma])
+        user = self._make_user('u-oauth-promo', 'u-oauth-promo@example.com', [gamma])
         try:
             with app.app_context():
                 result = self.sm.auth_user_oauth(
-                    {'email': 'u-oauth-promo@tydic.com', 'groups': ['cube-admin']})
+                    {'email': 'u-oauth-promo@example.com', 'groups': ['cube-admin']})
                 self.assertEqual(result.id, user.id)
                 db.session.expire_all()
-                fresh = db.session.query(MyUser).filter_by(email='u-oauth-promo@tydic.com').first()
+                fresh = db.session.query(MyUser).filter_by(email='u-oauth-promo@example.com').first()
                 self.assertEqual(sorted(r.name for r in fresh.roles), ['Admin', 'Gamma'])
         finally:
             self._cleanup('u-oauth-promo')
@@ -119,7 +119,7 @@ class OauthUserInfoTest(unittest.TestCase):
                 self.sm.auth_user_oauth({})
 
     def test_org_claim_passed_to_remote_org_user(self):
-        info = {'email': 'org-oauth@tydic.com', 'org': '交付部'}
+        info = {'email': 'org-oauth@example.com', 'org': '交付部'}
         with app.app_context():
             with mock.patch.object(self.sm, 'find_user', return_value=None):
                 with mock.patch.object(self.sm, 'auth_user_remote_org_user') as mock_remote:
@@ -138,7 +138,7 @@ class OauthUserInfoTest(unittest.TestCase):
         remote.server_metadata = {'userinfo_endpoint': 'http://ak.test/application/o/userinfo/'}
         sm.oauth_remotes = {'authentik': remote}
         userinfo_resp = mock.Mock()
-        userinfo_resp.json.return_value = {'email': 'u@tydic.com',
+        userinfo_resp.json.return_value = {'email': 'u@example.com',
                                           'groups': ['cube-admin'], 'org': '交付部'}
         with app.app_context():
             with mock.patch('requests.get', return_value=userinfo_resp) as mock_get:
@@ -146,7 +146,7 @@ class OauthUserInfoTest(unittest.TestCase):
         mock_get.assert_called_once_with(
             'http://ak.test/application/o/userinfo/',
             headers={'Authorization': 'Bearer tok-1'}, timeout=15)
-        self.assertEqual(result['email'], 'u@tydic.com')
+        self.assertEqual(result['email'], 'u@example.com')
         self.assertEqual(result['groups'], ['cube-admin'])
 
     def test_oauth_userinfo_other_providers_fallback_to_fab(self):

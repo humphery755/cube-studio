@@ -94,7 +94,7 @@ git commit -m "feat(auth): authlib 依赖与 AUTH_OAUTH 配置块(OAUTH_PROVIDER
 ```python
 class OauthUserInfoTest(unittest.TestCase):
     def test_new_user_created_by_email_and_role_mapped(self):
-        # userinfo {'email': 'x@tydic.com', 'groups': ['cube-admin']} → 新建用户 username==email、roles 含 Admin
+        # userinfo {'email': 'x@example.com', 'groups': ['cube-admin']} → 新建用户 username==email、roles 含 Admin
     def test_existing_user_reused_without_role_change(self):
         # 库中已存在 email 用户（roles=[Gamma]）→ 复用同一行、roles 仍 [Gamma]（不因 groups 缺 cube-admin 而降级，也不加）
     def test_existing_admin_kept_when_claim_absent(self):
@@ -291,7 +291,7 @@ git commit -m "feat(auth): 项目组/成员 CRUD 接线 Authentik 组同步(失�
 - Test: `install/kubernetes/label-studio/validate_manifests.py`（PyYAML 解析 + 关键字段断言）
 
 **Interfaces:**
-- Produces: Deployment（image=registry.tydic.com/cube-studio/label-studio:latest、command label-studio-uwsgi、env：DJANGO_DB=postgresql、LABEL_STUDIO_HOST、POSTGRE_*（Secret 引用）、SECRET_KEY（Secret）、卷挂载 /label-studio/data→PVC）；Service clusterIP :8080；Istio /labelstudio/ 指向新 Service（名称/命名空间对齐现状代理配置）。
+- Produces: Deployment（image=$IMAGE_REGISTRY/cube-studio/label-studio:latest、command label-studio-uwsgi、env：DJANGO_DB=postgresql、LABEL_STUDIO_HOST、POSTGRE_*（Secret 引用）、SECRET_KEY（Secret）、卷挂载 /label-studio/data→PVC）；Service clusterIP :8080；Istio /labelstudio/ 指向新 Service（名称/命名空间对齐现状代理配置）。
 
 - [ ] **Step 1: 写验证脚本**（PyYAML 解析 + 关键字段断言：image/command/env 键/卷/PVC 引用；Service port 8080）
 
@@ -311,7 +311,7 @@ Expected: PASS（标注平台菜单出现且 url=/labelstudio/）
 
 ```bash
 git add install/kubernetes/label-studio/ <istio virtual.yaml 路径> myapp/views/home.py
-git commit -m "feat(label-studio): k3s 纳管部署清单(tydic 镜像/PVC/Istio 代理)与标注平台菜单启用"
+git commit -m "feat(label-studio): k3s 纳管部署清单(私有仓镜像/PVC/Istio 代理)与标注平台菜单启用"
 ```
 
 ---
