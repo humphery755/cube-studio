@@ -168,6 +168,44 @@ class MyUser(User,MyappModelBase):
             return True
         return False
 
+    # 余额（计费族）：ab_user.balance 为 JSON 文本 {"balance": 0, "frozen": 0}，balance 为可用余额（元）
+    def _balance_data(self):
+        import json
+        return json.loads(self.balance) if self.balance else {}
+
+    def get_balance(self):
+        return float(self._balance_data().get('balance', 0) or 0)
+
+    def add_balance(self, amount, session=None):
+        """余额入账（元），返回新余额；先锁用户行再读改写 JSON，避免并发入账丢更新。"""
+        amount = round(float(amount), 2)
+        if amount < 0:
+            raise ValueError('入账金额不能为负：%s' % amount)
+        return self._change_balance(amount, session)
+
+    def deduct_balance(self, amount, session=None):
+        """余额扣减（元），余额不足抛 ValueError（调用方据此走欠费处理），返回新余额。"""
+        amount = round(float(amount), 2)
+        if amount < 0:
+            raise ValueError('扣减金额不能为负：%s' % amount)
+        return self._change_balance(-amount, session)
+
+    def _change_balance(self, delta, session=None):
+        import json
+        from myapp import db
+        session = session or db.session
+        locked = session.query(MyUser).filter(MyUser.id == self.id).with_for_update().first() or self
+        data = json.loads(locked.balance) if locked.balance else {}
+        current = float(data.get('balance', 0) or 0)
+        new_value = round(current + delta, 2)
+        if new_value < 0:
+            raise ValueError('余额不足：当前余额 %s，需要 %s' % (current, -delta))
+        data['balance'] = new_value
+        locked.balance = json.dumps(data, ensure_ascii=False)
+        if locked is not self:
+            self.balance = locked.balance
+        return new_value
+
     @property
     def secret(self):
         if self.changed_on:
