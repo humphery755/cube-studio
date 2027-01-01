@@ -222,7 +222,7 @@ spec:
         - --leader-elect
         command:
         - /manager
-        image: ccr.ccs.tencentyun.com/cube-studio/paddlecloud:controller-v0.3.1
+        image: registry.tydic.com/cube-studio/paddlecloud:controller-v0.3.1
         imagePullPolicy: IfNotPresent
         livenessProbe:
           httpGet:

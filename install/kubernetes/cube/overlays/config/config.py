@@ -824,9 +824,10 @@ CRD_INFO={
         "timeout": 60*60*24*2
     },
     "xgbjob": {
-        "group": "xgboostjob.kubeflow.org",
-        "version": "v1alpha1",
+        "group": "kubeflow.org",
+        "version": "v1",
         "plural": "xgboostjobs",
+        'kind': 'XGBoostJob',
         "timeout": 60*60*24*2
     },
     "pytorchjob": {
