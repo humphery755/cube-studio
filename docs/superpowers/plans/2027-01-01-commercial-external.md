@@ -71,7 +71,7 @@
 ## F. 商业版悬空算子（WP-F，五个子包并行）
 
 - [x] F1a 分布式框架 13 目录；F1b 大模型工程 14 目录；F2a CV/语音/NLP 7 目录；F2b 传统 ML 12 目录；F2c 推荐模型 9 目录
-- [x] 每个子包：目录（Dockerfile/build.sh/README/入口/tests）+ 种子补丁 `patches/2027-01-01-<子包>.json` + 契约测试 `myapp/tests/admin/test_operator_seeds_<子包>.py`
+- [x] 每个子包：目录（Dockerfile/build.sh/README/入口/tests）+ 种子补丁（已合并入种子 JSON，临时补丁文件 2027-01-01 清理，历史见 git）+ 契约测试 `myapp/tests/admin/test_operator_seeds_<子包>.py`
 - [x] 集成：合并种子补丁、`flask init` 装载校验、回归、commit
 
 ## G. 镜像族（WP-G）

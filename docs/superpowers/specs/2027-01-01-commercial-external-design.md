@@ -23,7 +23,7 @@
 - **迁移**：每个工作包一个迁移文件（revision 已分配，`down_revision` 暂指当前 head `f8a9b0c1d2e3`，集成时串成单链）；用 `sa.inspect` 做存在性判断保持幂等；配 `myapp/tests/migrations/test_migration_<rev>.py`（mock `op`）。
 - **测试**：`bash -c 'set -a; source .env.local; set +a; .venv/bin/python myapp/tests/<域>/test_<x>.py'`；需要新表时在 `setUpClass` 用 `db.metadata.create_all(bind=db.engine, tables=[...])`（dev 库，幂等），禁止跑 `myapp db upgrade` / `flask init`。
 - **前端**：`menu_type='api'` 菜单由 ADUGTemplate 通用渲染，免重建；`innerRoute` 菜单必须新增 `src/pages/<X>/` 并在 `routerConfig.tsx` 注册同名 key（`test_home_menu.py` 守卫），bundle 在集成阶段统一重建一次（`cd myapp/frontend && npm run build`，注意 distChat 备份）。
-- **种子**：`init-job-template.json` / `init-aihub.json` 改动以补丁文件交付（`docs/superpowers/plans/patches/2027-01-01-<wp>.json`，与原文件同构的子集），集成时合并；算子升级须 `force_update: true`、去「商业版/enterprise」标记。
+- **种子**：`init-job-template.json` / `init-aihub.json` 改动以补丁文件交付（`docs/superpowers/plans/patches/2027-01-01-<wp>.json`，与原文件同构的子集），集成时合并（已合并入种子 JSON，临时补丁文件 2027-01-01 清理，历史见 git）；算子升级须 `force_update: true`、去「商业版/enterprise」标记。
 - 工作树既有 WIP 不触碰：`MEMORY.md`、`__issue.md`、`.__issue.md`、`celerybeat-schedule.db`。
 
 ## 3. 工作包总表
@@ -116,7 +116,7 @@
 
 ### 5.7 WP-F 商业版悬空算子（子包划分）
 
-每个算子目录交付 `Dockerfile` + `build.sh` + `README.md` + 入口脚本 + `tests/`；种子补丁 `docs/superpowers/plans/patches/2027-01-01-<子包>.json`（`force_update: true`、`gitpath` 指向真实目录、args 按入口 argparse 全集、describe 去「商业版」、expand 去 `enterprise`、image tag 与 build.sh 一致）。
+每个算子目录交付 `Dockerfile` + `build.sh` + `README.md` + 入口脚本 + `tests/`；种子补丁 `docs/superpowers/plans/patches/2027-01-01-<子包>.json`（已合并入种子 JSON，临时补丁文件 2027-01-01 清理，历史见 git；含 `force_update: true`、`gitpath` 指向真实目录、args 按入口 argparse 全集、describe 去「商业版」、expand 去 `enterprise`、image tag 与 build.sh 一致）。
 
 | 子包 | 目录 |
 |---|---|
