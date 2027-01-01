@@ -182,6 +182,9 @@ class Docker_ModelView_Base():
             resource_cpu = expand.get('resource_cpu', '4')
             resource_gpu = expand.get('resource_gpu', '0').upper()
             item.expand = json.dumps(expand,indent=4,ensure_ascii=False)
+            # 6 场景配额（WP-B1）：镜像构建场景
+            from myapp.utils.billing.quota_scenes import check_scene_quota
+            check_scene_quota('docker', g.user, item.project, resource_cpu, resource_memory, resource_gpu)
 
     def pre_update(self, item):
         self.pre_add(item)

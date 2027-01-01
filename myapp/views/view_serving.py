@@ -148,6 +148,10 @@ class Service_ModelView_base():
             item.volume_mount = core.merge_volume_mount(item.project.volume_mount,item.volume_mount)
 
         item.resource_gpu = item.resource_gpu.upper() if item.resource_gpu else '0'
+        # 6 场景配额（WP-B1）：内部服务场景
+        from myapp.utils.billing.quota_scenes import check_scene_quota
+        check_scene_quota('service', g.user, item.project,
+                          item.resource_cpu or '0', item.resource_memory or '0', item.resource_gpu)
 
     def delete_old_service(self, service_name, cluster, namespace):
         service_external_name = (service_name + "-external").lower()[:60].strip('-')

@@ -781,6 +781,10 @@ output %s
             item.resource_cpu='2'
         if not item.resource_gpu:
             item.resource_gpu='0'
+        # 6 场景配额（WP-B1）：推理服务场景
+        from myapp.utils.billing.quota_scenes import check_scene_quota
+        check_scene_quota('inference', g.user, item.project,
+                          item.resource_cpu, item.resource_memory, item.resource_gpu)
         # LLM 推理类型必须申请 GPU/NPU：张量并行（vllm/triton-llm）与 worldSize（mindie）取 RESOURCE_GPU，为 0 时框架必然无法启动
         if item.service_type in LLM_INFERENCE_TYPES and core.get_gpu(item.resource_gpu)[0] < 1:
             raise Exception(__('LLM 推理类型 %s 需申请至少 1 张 GPU/NPU 卡（并行度取申请卡数），当前申请 gpu=%s') % (item.service_type, item.resource_gpu))

@@ -721,6 +721,9 @@ trainingService:
         item.resource_memory=core.check_resource_memory(item.resource_memory,self.src_item_json.get('resource_memory',None) if self.src_item_json else None)
         item.resource_cpu = core.check_resource_cpu(item.resource_cpu,self.src_item_json.get('resource_cpu',None) if self.src_item_json else None)
         item.resource_gpu = core.check_resource_gpu(item.resource_gpu,self.src_item_json.get('resource_gpu',None) if self.src_item_json else None)
+        # 6 场景配额（WP-B1）：超参搜索场景
+        from myapp.utils.billing.quota_scenes import check_scene_quota
+        check_scene_quota('nni', g.user, item.project, item.resource_cpu, item.resource_memory, item.resource_gpu)
         self.merge_trial_spec(item)
         # self.make_experiment(item)
 

@@ -1,0 +1,239 @@
+# Lago 计量计费平台纳管（WP-B1 账单/发票/预付钱包）
+#
+# Lago（开源计量计费平台，API v1：customers / wallets / wallet_transactions / invoices，
+# 官方仓库 getlago/lago-api，官方镜像 getlago/lago-api、getlago/lago-front）
+# 平台侧客户端：myapp/utils/billing/lago.py（配置 LAGO_API_URL / LAGO_API_KEY）。
+# 职责：发票真源（发票申请审批通过后 POST /api/v1/invoices 开具）；配置后镜像充值/扣款钱包流水用于对账。
+# 官方提供 docker-compose（https://github.com/getlago/lago-api/blob/main/docker-compose.yml），
+# dev 建议直接用官方 compose；本清单是 k8s 精简部署（API + worker + Postgres + Redis）。
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lago
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lago-secrets
+  namespace: lago
+type: Opaque
+stringData:
+  # 部署时替换：openssl genrsa -out private_key.pem 2048 生成 RSA 私钥（PEM，单行转义或直接放私钥文本）
+  LAGO_RSA_PRIVATE_KEY: "change-me-rsa-private-key"
+  SECRET_KEY_BASE: "change-me-generate-random"
+  POSTGRES_PASSWORD: "change-me-postgres-password"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lago-config
+  namespace: lago
+data:
+  DATABASE_URL: "postgresql://lago:change-me-postgres-password@lago-postgres:5432/lago"
+  REDIS_URL: "redis://lago-redis:6379"
+  LAGO_API_URL: "http://lago-api.lago.svc:3000"
+  LAGO_FRONT_URL: "http://lago-front.lago.svc:3001"
+  RAILS_ENV: "production"
+  LAGO_CLICKHOUSE_ENABLED: "false"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lago-postgres
+  namespace: lago
+  labels:
+    app: lago-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lago-postgres
+  template:
+    metadata:
+      labels:
+        app: lago-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          env:
+            - name: POSTGRES_DB
+              value: lago
+            - name: POSTGRES_USER
+              value: lago
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: lago-secrets
+                  key: POSTGRES_PASSWORD
+          ports:
+            - containerPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lago-postgres
+  namespace: lago
+spec:
+  selector:
+    app: lago-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lago-redis
+  namespace: lago
+  labels:
+    app: lago-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lago-redis
+  template:
+    metadata:
+      labels:
+        app: lago-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lago-redis
+  namespace: lago
+spec:
+  selector:
+    app: lago-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lago-api
+  namespace: lago
+  labels:
+    app: lago-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lago-api
+  template:
+    metadata:
+      labels:
+        app: lago-api
+    spec:
+      initContainers:
+        - name: migrate
+          image: getlago/lago-api:latest
+          command: ["sh", "-c", "bundle exec rails db:migrate"]
+          envFrom:
+            - configMapRef:
+                name: lago-config
+            - secretRef:
+                name: lago-secrets
+      containers:
+        - name: lago-api
+          image: getlago/lago-api:latest
+          command: ["sh", "-c", "bundle exec puma -C config/puma.rb -p 3000"]
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: lago-config
+            - secretRef:
+                name: lago-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lago-api
+  namespace: lago
+  labels:
+    app: lago-api
+spec:
+  type: ClusterIP
+  selector:
+    app: lago-api
+  ports:
+    - name: api
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lago-worker
+  namespace: lago
+  labels:
+    app: lago-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lago-worker
+  template:
+    metadata:
+      labels:
+        app: lago-worker
+    spec:
+      containers:
+        - name: lago-worker
+          image: getlago/lago-api:latest
+          command: ["sh", "-c", "bundle exec sidekiq -C config/sidekiq.yml"]
+          envFrom:
+            - configMapRef:
+                name: lago-config
+            - secretRef:
+                name: lago-secrets
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lago-front
+  namespace: lago
+  labels:
+    app: lago-front
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lago-front
+  template:
+    metadata:
+      labels:
+        app: lago-front
+    spec:
+      containers:
+        - name: lago-front
+          image: getlago/lago-front:latest
+          ports:
+            - containerPort: 3001
+          env:
+            - name: API_URL
+              value: "http://lago-api.lago.svc:3000"
+            - name: LAGO_DISABLE_SIGNUP
+              value: "false"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lago-front
+  namespace: lago
+spec:
+  selector:
+    app: lago-front
+  ports:
+    - port: 3001
+      targetPort: 3001

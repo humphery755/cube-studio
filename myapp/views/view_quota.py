@@ -18,6 +18,7 @@ from .baseSQLA import MyappSQLAInterface as SQLAInterface
 _QUOTA_LIMIT_FIELDS = (
     'max_task_cpu', 'max_task_mem', 'max_task_gpu',
     'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu',
+    'max_history_cpu', 'max_history_mem', 'max_history_gpu',
 )
 
 
@@ -49,6 +50,7 @@ def quota_usage(quota):
         'usage': usage,
         'limits': resource_quota.get_quota_limits(project=project, user=user),
         'task_limits': resource_quota.get_task_limits(project=project, user=user),
+        'history_limits': resource_quota.get_history_limits(project=project, user=user),
     }
 
 
@@ -61,11 +63,14 @@ class Quota_ModelView(MyappModelRestApi):
     base_order = ('id', 'desc')
     order_columns = ['id']
     list_columns = ['name', 'scope', 'max_task_cpu', 'max_task_mem', 'max_task_gpu',
-                    'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu', 'describe']
+                    'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu',
+                    'max_history_cpu', 'max_history_mem', 'max_history_gpu', 'describe']
     show_columns = ['id', 'name', 'project', 'user', 'scope', 'max_task_cpu', 'max_task_mem', 'max_task_gpu',
-                    'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu', 'describe', 'created_on']
+                    'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu',
+                    'max_history_cpu', 'max_history_mem', 'max_history_gpu', 'describe', 'created_on']
     add_columns = ['name', 'project', 'user', 'max_task_cpu', 'max_task_mem', 'max_task_gpu',
-                   'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu', 'describe']
+                   'max_parallel_cpu', 'max_parallel_mem', 'max_parallel_gpu',
+                   'max_history_cpu', 'max_history_mem', 'max_history_gpu', 'describe']
     edit_columns = add_columns
     search_columns = ['name']
     label_columns = {
@@ -79,6 +84,9 @@ class Quota_ModelView(MyappModelRestApi):
         'max_parallel_cpu': _('并行 CPU 总和上限'),
         'max_parallel_mem': _('并行内存总和上限(G)'),
         'max_parallel_gpu': _('并行 GPU 总和上限'),
+        'max_history_cpu': _('历史 CPU 总和上限'),
+        'max_history_mem': _('历史内存总和上限(G)'),
+        'max_history_gpu': _('历史 GPU 总和上限'),
         'describe': _('描述'),
     }
     description_columns = {
@@ -86,6 +94,7 @@ class Quota_ModelView(MyappModelRestApi):
         'user': _('用户配额：同项目组下优先于项目组配额；留空=项目组级'),
         'max_task_cpu': _('单任务 CPU 上限（0=不限）；显式配置后超限的任务提交被拒绝'),
         'max_parallel_cpu': _('并行任务 CPU 总和上限（0=不限）；优先于项目组 expand 与 config 默认'),
+        'max_history_cpu': _('历史任务 CPU 总和上限（0=不限）：本自然月累计 CPU 资源小时，经 OpenCost 统计'),
     }
     add_form_extra_fields = {
         'project': QuerySelectField(

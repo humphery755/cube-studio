@@ -3,7 +3,8 @@
 提交任务时聚合该用户/项目组在跑任务（k8s pod 归属）的 CPU/内存/GPU 求和校验，
 超限显式拒绝（报错含当前用量与申请值与上限）。配额值 = config 全局默认
 （MAX_PARALLEL_TASK_CPU/MEM/GPU，0=不限制）+ 项目组 expand.max_parallel_resources 覆盖。
-历史任务总和记后续（Phase 4 计费族联动）；审批放行钩子留接口（G3-3 ENABLE_TASK_APPROVE 接入）。
+历史任务总和（本自然月资源小时，配额行 max_history_*，经 OpenCost 统计）由
+get_history_limits + billing.quota_scenes 消费；审批放行钩子留接口（G3-3 ENABLE_TASK_APPROVE 接入）。
 """
 import json
 
@@ -123,6 +124,22 @@ def get_task_limits(project=None, user=None):
         "cpu": int(conf.get('MAX_TASK_CPU', 0) or 0),
         "memory": int(conf.get('MAX_TASK_MEM', 0) or 0),
         "gpu": int(conf.get('MAX_TASK_GPU', 0) or 0),
+    }
+
+
+def get_history_limits(project=None, user=None):
+    """历史任务总和上限（本自然月资源小时）：配额行 max_history_* > config MAX_HISTORY_TASK_*（0=不限）。"""
+    row = _quota_row(project, user)
+    if row is not None:
+        return {
+            "cpu": int(getattr(row, 'max_history_cpu', 0) or 0),
+            "memory": int(getattr(row, 'max_history_mem', 0) or 0),
+            "gpu": int(getattr(row, 'max_history_gpu', 0) or 0),
+        }
+    return {
+        "cpu": int(conf.get('MAX_HISTORY_TASK_CPU', 0) or 0),
+        "memory": int(conf.get('MAX_HISTORY_TASK_MEM', 0) or 0),
+        "gpu": int(conf.get('MAX_HISTORY_TASK_GPU', 0) or 0),
     }
 
 

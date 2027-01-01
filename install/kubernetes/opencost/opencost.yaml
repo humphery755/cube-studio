@@ -1,0 +1,129 @@
+# OpenCost 成本分摊纳管（WP-B1 计量计费）
+#
+# 计量与成本分摊由 OpenCost（CNCF，Apache-2.0，官方镜像 ghcr.io/opencost/opencost）承担：
+#   - 自定义单价走 custom pricing ConfigMap（custom-pricing-model，按 成本模型文件 挂载到 /tmp/custom-config，
+#     与官方 helm chart `opencost.customPricing.*` 产物同构）
+#   - 本清单是官方 helm chart 的精简等价物（无 helm 环境时 kubectl apply）；
+#     推荐优先用 helm（见 README.md），由 chart 管理 ConfigMap/RBAC/Service 细节
+#   - 数据源 Prometheus（仓库已有 install/kubernetes/prometheus/），不可达时 OpenCost 查询报错，
+#     平台侧（myapp/utils/billing/opencost.py）显式上抛不静默降级
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opencost
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opencost
+  namespace: opencost
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: opencost
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "nodes", "services", "namespaces", "persistentvolumes",
+                "persistentvolumeclaims", "events", "configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: opencost
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: opencost
+subjects:
+  - kind: ServiceAccount
+    name: opencost
+    namespace: opencost
+---
+# 自定义单价（与平台文档「计量计费」默认口径一致：GPU 16 元/卡·h、CPU 0.075 元/核·h、内存 0.035 元/G·h）
+# 键名与官方 helm chart customPricing.costModel 输出一致（每个键一个文件挂到 /tmp/custom-config）
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: custom-pricing-model
+  namespace: opencost
+data:
+  provider: "custom"
+  description: "cube-studio platform pricing"
+  CPU: "0.075"
+  RAM: "0.035"
+  GPU: "16"
+  storage: "0"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencost
+  namespace: opencost
+  labels:
+    app: opencost
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opencost
+  template:
+    metadata:
+      labels:
+        app: opencost
+    spec:
+      serviceAccountName: opencost
+      containers:
+        - name: opencost
+          image: ghcr.io/opencost/opencost:1.122.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: api
+              containerPort: 9003
+          env:
+            - name: API_PORT
+              value: "9003"
+            - name: CLUSTER_ID
+              value: "dev"
+            # Prometheus 地址：按集群实际修改（仓库 install/kubernetes/prometheus/ 默认在 monitoring 命名空间）
+            - name: PROMETHEUS_SERVER_ENDPOINT
+              value: "http://prometheus-k8s.monitoring:9090"
+            - name: CONFIG_PATH
+              value: "/tmp/custom-config"
+            - name: PRICING_CONFIGMAP_NAME
+              value: "custom-pricing-model"
+          volumeMounts:
+            - name: custom-configs
+              mountPath: /tmp/custom-config
+              readOnly: true
+      volumes:
+        - name: custom-configs
+          configMap:
+            name: custom-pricing-model
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opencost
+  namespace: opencost
+  labels:
+    app: opencost
+spec:
+  type: ClusterIP
+  selector:
+    app: opencost
+  ports:
+    - name: api
+      port: 9003
+      targetPort: api

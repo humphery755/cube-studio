@@ -275,7 +275,8 @@ def check_login():
     # /static下面不少地方静态文件直接访问。所以不能加权限限制
     # /oauth-authorized：OIDC 回调（AUTH_OAUTH 时用户此刻尚未登录，必须匿名可达）
     # /labelstudio_modelview/api/webhook：LabelStudio webhook 回调（端点自身校验 token）
-    static_urls = ['/static/', '/logout', '/login','/register', '/health', '/wechat','/wework', '/dingtalk','/proxy','/message_modelview/api/','/oauth-authorized','/labelstudio_modelview/api/webhook']
+    # /recharge_modelview/api/notify/：微信/支付宝支付异步回调（端点自身验签）
+    static_urls = ['/static/', '/logout', '/login','/register', '/health', '/wechat','/wework', '/dingtalk','/proxy','/message_modelview/api/','/oauth-authorized','/labelstudio_modelview/api/webhook','/recharge_modelview/api/notify/']
     for url in static_urls:
         if url in request.path:
             return

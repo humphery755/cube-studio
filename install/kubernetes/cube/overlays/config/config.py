@@ -600,7 +600,40 @@ class CeleryConfig(object):
             "task": "task.rental_arrears_release",   # WP-B2 租赁欠费释放
             'schedule': crontab(minute='5'),
         },
+        "task_day_bill": {
+            "task": "task.day_bill",   # WP-B1 日结账单（DOC-29：每天 03:10，金额取 OpenCost）
+            'schedule': crontab(minute='10', hour='3'),
+        },
     }
+
+# WP-B1 计量计费（OpenCost 计量 + Lago 发票/钱包镜像 + 官方支付 SDK）
+OPENCOST_API_URL = os.getenv('OPENCOST_API_URL', '')     # 空=未接入（/pod_modelview/api 显式报错）
+OPENCOST_API_TOKEN = os.getenv('OPENCOST_API_TOKEN', '')
+LAGO_API_URL = os.getenv('LAGO_API_URL', '')             # 空=未接入（发票开具显式报错）
+LAGO_API_KEY = os.getenv('LAGO_API_KEY', '')
+BILLING_CURRENCY = 'CNY'
+OFFLINE_PAYMENT_PREFIX = 'CS'                            # 对公汇款识别码前缀（前缀+用户名+用户id）
+OFFLINE_PAYMENT_ACCOUNT = {
+    'account_name': os.getenv('OFFLINE_BANK_ACCOUNT_NAME', ''),
+    'bank_name': os.getenv('OFFLINE_BANK_NAME', ''),
+    'account_no': os.getenv('OFFLINE_BANK_ACCOUNT_NO', ''),
+}
+WECHATPAY_MCHID = os.getenv('WECHATPAY_MCHID', '')
+WECHATPAY_APPID = os.getenv('WECHATPAY_APPID', '')
+WECHATPAY_CERT_SERIAL_NO = os.getenv('WECHATPAY_CERT_SERIAL_NO', '')
+WECHATPAY_APIV3_KEY = os.getenv('WECHATPAY_APIV3_KEY', '')
+WECHATPAY_PRIVATE_KEY_PATH = os.getenv('WECHATPAY_PRIVATE_KEY_PATH', '')
+WECHATPAY_CERT_DIR = os.getenv('WECHATPAY_CERT_DIR', '')
+WECHATPAY_NOTIFY_URL = os.getenv('WECHATPAY_NOTIFY_URL', '')
+ALIPAY_APP_ID = os.getenv('ALIPAY_APP_ID', '')
+ALIPAY_PRIVATE_KEY_PATH = os.getenv('ALIPAY_PRIVATE_KEY_PATH', '')
+ALIPAY_PUBLIC_KEY_PATH = os.getenv('ALIPAY_PUBLIC_KEY_PATH', '')
+ALIPAY_GATEWAY = os.getenv('ALIPAY_GATEWAY', 'https://openapi.alipay.com/gateway.do')
+ALIPAY_NOTIFY_URL = os.getenv('ALIPAY_NOTIFY_URL', '')
+# 历史任务总和配额（资源小时/自然月，0=不限；配额行 max_history_* 优先）
+MAX_HISTORY_TASK_CPU = 0
+MAX_HISTORY_TASK_MEM = 0
+MAX_HISTORY_TASK_GPU = 0
 
 # WP-B2 算力租赁 / 存储租赁（L34-1/L35-1/L35-2/DOC-6）配置
 ENABLE_RENTAL = os.getenv('ENABLE_RENTAL', 'false').lower() == 'true'

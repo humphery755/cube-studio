@@ -109,6 +109,15 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/StorageLease/StorageLease"))
     },
     {
+        path: '/recharge',
+        title: '充值',
+        key: 'recharge',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/Recharge/Recharge"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)

@@ -341,22 +341,11 @@ class Task_ModelView_Base():
         else:
             item.node_selector = item.node_selector.replace('cpu=true', 'gpu=true')
 
-        # G2-3 并行任务配额：聚合该用户/项目组在跑任务资源求和校验，超限显式拒绝
-        # （全局默认 0=不限制时零行为变化；项目组 expand.max_parallel_resources 可覆盖）
-        # G3-3 审批放行钩子：ENABLE_TASK_APPROVE 开时挂接（默认关=行为与现状一致）
-        resource_quota.check_parallel_quota(
-            username=g.user.username,
-            org=item.pipeline.project.org,
-            project=item.pipeline.project,
-            resource_cpu=item.resource_cpu,
-            resource_memory=item.resource_memory,
-            resource_gpu=item.resource_gpu,
-            approve_hook=get_task_approve_hook(),
-        )
-
-        # R6 单任务配额（显式配额行生效）：超限显式拒绝；无配额行=沿用既有自动收敛
-        resource_quota.enforce_task_limits(item.pipeline.project, g.user,
-                                           item.resource_cpu, item.resource_memory, item.resource_gpu)
+        # 6 场景配额（WP-B1）：单任务上限 + 并行任务总和 + 历史任务总和；G3-3 审批放行钩子透传
+        from myapp.utils.billing.quota_scenes import check_scene_quota
+        check_scene_quota('pipeline', g.user, item.pipeline.project,
+                          item.resource_cpu, item.resource_memory, item.resource_gpu,
+                          approve_hook=get_task_approve_hook())
 
         # R3 成员可用资源组（Project_User.org）：任务选择的资源组必须在当前用户可用资源组内，空=沿用可用集
         item.org = ','.join(resource_group.resolve_task_org(item.pipeline.project, g.user, item.org))
