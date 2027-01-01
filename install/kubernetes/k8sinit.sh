@@ -46,7 +46,7 @@ REQUIRED_CRDS=(
   pytorchjobs.kubeflow.org
   mpijobs.kubeflow.org
   mxjobs.kubeflow.org
-  xgboostjobs.xgboostjob.kubeflow.org
+  xgboostjobs.kubeflow.org
   paddlejobs.kubeflow.org
   jobs.batch.volcano.sh
   sparkapplications.sparkoperator.k8s.io
@@ -104,7 +104,9 @@ usage() {
                               默认 /data/k8s/kubeflow/pipeline/workspace
   --probe-image <镜像>        探测节点目录用的 pod 镜像（需带 sh）；默认取节点已有的 rancher/local-path-provisioner
   --org <资源组>              节点 org label，默认 public（项目组未指定 org 时平台按 org=public 调度）
-  --gateway-nodeport <端口>   istio 网关入口 NodePort，默认 30080（k3s 自带 traefik 占用 80，不能沿用清单里的 80）
+  --gateway-nodeport <端口>   istio 网关入口 NodePort，默认 30080（k3s 自带 traefik 占用 80，不能沿用清单里的 80）；
+                              集群 kube-apiserver 的 service-node-port-range 需包含 8080（清单保留的 8080 网关
+                              是平台多端口推理服务入口，上游 rancher 集群配置为 1-65535）
   --yes                       uninstall 不再交互确认
   -h, --help                  显示本帮助
 EOF
@@ -177,6 +179,24 @@ parse_args() {
 preflight() {
   command -v kubectl >/dev/null 2>&1 || die "未找到 kubectl"
   k get nodes >/dev/null || die "无法连接集群：kubectl --kubeconfig $KUBECONFIG get nodes 失败"
+}
+
+# 平台 istio 清单固定使用 nodePort 8080（kubeflow-gateway-8080）；集群 kube-apiserver 的
+# service-node-port-range 必须包含 8080。用 server dry-run 试探，提前失败并给出集群侧改法
+check_nodeport_range() {
+  local out
+  if out=$(k -n default create service nodeport k8sinit-nodeport-check \
+      --tcp=8080:8080 --node-port=8080 --dry-run=server -o name 2>&1); then
+    return 0
+  fi
+  case "$out" in
+    # 8080 已被占用说明范围包含 8080（重跑接入时 istio 已建），放行
+    *"already allocated"*) return 0 ;;
+    *"not in the valid range"*)
+      die "集群 kube-apiserver 的 service-node-port-range 未包含 8080（平台 kubeflow-gateway-8080 入口需要）：$out
+  集群侧改法：k3d 创建时加 --k3s-arg \"--kube-apiserver-arg=service-node-port-range=8080-32767@server:0\"；kubeadm 等改 kube-apiserver 的 --service-node-port-range" ;;
+    *) die "探测集群 NodePort 范围失败：$out" ;;
+  esac
 }
 
 wait_crd() {
@@ -260,7 +280,7 @@ spec:
     - name: ws
       hostPath:
         path: $WORKSPACE_HOST_PATH
-        type: Directory
+        type: DirectoryOrCreate
 EOF
 }
 
@@ -385,21 +405,43 @@ apply_rbac() {
   done
 }
 
+# 按文档类型切分多文档清单：crds 只输出 CustomResourceDefinition，rest 输出其余对象
+split_istio_manifest() {  # split_istio_manifest <crds|rest>
+  local want=$1
+  awk -v want="$want" '
+    function flush() {
+      if (buf != "" && ((want == "crds") == is_crd)) printf "%s---\n", buf
+      buf = ""
+      is_crd = 0
+    }
+    $0 == "---" { flush(); next }
+    $0 ~ /^kind: CustomResourceDefinition[[:space:]]*$/ { is_crd = 1 }
+    { buf = buf $0 "\n" }
+    END { flush() }
+  '
+}
+
 apply_istio() {
-  local manifest="$SCRIPT_DIR/istio/install-1.15.0.yaml"
+  local manifest="$SCRIPT_DIR/istio/install-1.15.0.yaml" transformed
   if [[ $GATEWAY_NODEPORT == 80 ]]; then
-    log "应用 Istio: istio/install-1.15.0.yaml（网关 nodePort 保持 80）"
-    k apply -f "$manifest"
+    log "读取 Istio: istio/install-1.15.0.yaml（网关 nodePort 保持 80）"
   else
-    log "应用 Istio: istio/install-1.15.0.yaml（网关 nodePort 80 -> $GATEWAY_NODEPORT）"
+    log "读取 Istio: istio/install-1.15.0.yaml（网关 nodePort 80 -> $GATEWAY_NODEPORT）"
+  fi
+  transformed=$(cat "$manifest")
+  if [[ $GATEWAY_NODEPORT != 80 ]]; then
     # 清单里只有 istio-ingressgateway 的 http2 端口写死 nodePort: 80，必须改掉：
     # k3s 自带 traefik 占着 80，且 kubeadm 默认 NodePort 范围也不含 80
-    local transformed
     transformed=$(sed "s/^      nodePort: 80\$/      nodePort: $GATEWAY_NODEPORT/" "$manifest")
     [[ $transformed == *"nodePort: $GATEWAY_NODEPORT"* ]] || die "未在 $manifest 找到 nodePort: 80，清单结构已变化，需人工核对"
-    printf '%s\n' "$transformed" | k apply -f -
   fi
-  wait_crd virtualservices.networking.istio.io gateways.networking.istio.io
+  # kubectl apply 提交前按已缓存的 REST 映射解析整批对象：同一批新建的 CRD 对 EnvoyFilter 等对象不可见，
+  # 必须先把 CRD 应用完并等其 established，再应用其余对象
+  log "应用 Istio CRD: istio/install-1.15.0.yaml"
+  printf '%s\n' "$transformed" | split_istio_manifest crds | k apply -f -
+  wait_crd virtualservices.networking.istio.io gateways.networking.istio.io envoyfilters.networking.istio.io
+  log "应用 Istio 组件: istio/install-1.15.0.yaml"
+  printf '%s\n' "$transformed" | split_istio_manifest rest | k apply -f -
   k -n istio-system rollout status deploy/istiod --timeout="${ROLLOUT_TIMEOUT}s"
   k -n istio-system rollout status deploy/istio-ingressgateway --timeout="${ROLLOUT_TIMEOUT}s"
   log "应用网关定义: gateway.yaml"
@@ -472,6 +514,7 @@ do_install() {
   [[ $GATEWAY_NODEPORT != 8080 ]] || die "--gateway-nodeport 不能是 8080（该端口固定给 kubeflow-gateway-8080）"
 
   preflight
+  check_nodeport_range
   k get storageclass "$STORAGE_CLASS" >/dev/null || \
     die "存储类 $STORAGE_CLASS 不存在：请先在集群准备存储类（本脚本不负责装存储），或用 --storage-class 指定已有存储类"
 

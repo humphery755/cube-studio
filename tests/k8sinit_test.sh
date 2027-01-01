@@ -50,7 +50,7 @@ case "$*" in
   *metadata.name*) printf '%s\n' ${FAKE_KUBECTL_NODES:-node-1} ;;
 esac
 if [ -n "${FAKE_KUBECTL_FAIL:-}" ] && [[ "$*" == *"$FAKE_KUBECTL_FAIL"* ]]; then
-  echo "error: simulated failure: $*" >&2
+  echo "${FAKE_KUBECTL_FAIL_MSG:-error: simulated failure: $*}" >&2
   exit 1
 fi
 exit 0
@@ -73,13 +73,15 @@ fi
 OUT=""
 CODE=0
 
-# run_k8sinit [--fail <匹配串>] [--gpu <节点 GPU 行>] [--nodes "<节点名...>"] [--images <节点镜像行>]
-#             [--pod-phase <Succeeded|Failed>] [--fail-pod <pod 名>] [--env KEY=VAL]... -- <脚本参数...>
+# run_k8sinit [--fail <匹配串>] [--fail-msg <失败输出>] [--gpu <节点 GPU 行>] [--nodes "<节点名...>"]
+#             [--images <节点镜像行>] [--pod-phase <Succeeded|Failed>] [--fail-pod <pod 名>]
+#             [--env KEY=VAL]... -- <脚本参数...>
 run_k8sinit() {
-  local fail="" gpu="" nodes="" images="" pod_phase="" fail_pod="" args=() envs=()
+  local fail="" fail_msg="" gpu="" nodes="" images="" pod_phase="" fail_pod="" args=() envs=()
   while [ $# -gt 0 ]; do
     case "$1" in
       --fail) fail="$2"; shift 2 ;;
+      --fail-msg) fail_msg="$2"; shift 2 ;;
       --gpu) gpu="$2"; shift 2 ;;
       --nodes) nodes="$2"; shift 2 ;;
       --images) images="$2"; shift 2 ;;
@@ -92,8 +94,8 @@ run_k8sinit() {
   done
   : > "$FAKE_KUBECTL_LOG"
   OUT=$(env -u WORKSPACE_HOST_PATH \
-        PATH="$FAKE_BIN:$PATH" FAKE_KUBECTL_FAIL="$fail" FAKE_KUBECTL_GPU="$gpu" \
-        FAKE_KUBECTL_NODES="$nodes" FAKE_KUBECTL_IMAGES="$images" \
+        PATH="$FAKE_BIN:$PATH" FAKE_KUBECTL_FAIL="$fail" FAKE_KUBECTL_FAIL_MSG="$fail_msg" \
+        FAKE_KUBECTL_GPU="$gpu" FAKE_KUBECTL_NODES="$nodes" FAKE_KUBECTL_IMAGES="$images" \
         FAKE_KUBECTL_POD_PHASE="$pod_phase" FAKE_KUBECTL_FAIL_POD="$fail_pod" \
         "${envs[@]}" bash "$K8SINIT" "${args[@]}" </dev/null 2>&1)
   CODE=$?
@@ -167,6 +169,20 @@ if log_lacks "delete"; then ok "uninstall 未确认时不执行任何 delete"; e
 run_k8sinit -- "${STD_INSTALL[@]}"
 expect_code "install 正常路径退出 0" 0
 
+# NodePort 范围预检：平台 kubeflow-gateway-8080 固定用 nodePort 8080，应用 istio 前先探测
+if log_has "kubectl --kubeconfig $KUBECONFIG_FILE -n default create service nodeport k8sinit-nodeport-check --tcp=8080:8080 --node-port=8080 --dry-run=server -o name"; then
+  ok "install 用 server dry-run 探测集群 NodePort 范围包含 8080"
+else
+  bad "install 用 server dry-run 探测集群 NodePort 范围包含 8080" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -10)"
+fi
+np_line=$(log_line "create service nodeport k8sinit-nodeport-check")
+crd_line=$(log_line "kind: CustomResourceDefinition")
+if [ -n "$np_line" ] && [ -n "$crd_line" ] && [ "$np_line" -lt "$crd_line" ]; then
+  ok "NodePort 范围预检先于 istio CRD 应用"
+else
+  bad "NodePort 范围预检先于 istio CRD 应用" "预检行=$np_line，CRD 行=$crd_line"
+fi
+
 if log_has "kubectl --kubeconfig $KUBECONFIG_FILE label node --all cpu=true train=true notebook=true service=true org=public istio=true kubeflow=true --overwrite"; then
   ok "install 给全部节点打平台必需 label"
 else
@@ -236,10 +252,13 @@ for f in install/kubernetes/sa-rbac.yaml install/kubernetes/kubeflow/sa-rbac.yam
   if log_has "apply -f $ROOT/$f"; then ok "install 应用 $f"; else bad "install 应用 $f" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -60)"; fi
 done
 
-if block_has "apply -f -" "kind: CustomResourceDefinition" "name: istio-ingressgateway"; then
-  ok "install 应用 istio 清单（含 CRD）"
+if block_has "apply -f -" "kind: CustomResourceDefinition" \
+   && ! block_has "apply -f -" "kind: CustomResourceDefinition" "name: istio-ingressgateway" \
+   && block_has "apply -f -" "name: istio-ingressgateway" \
+   && log_has "wait --for=condition=established crd/envoyfilters.networking.istio.io"; then
+  ok "install 先单独应用 istio CRD 并等 established，再应用其余对象"
 else
-  bad "install 应用 istio 清单（含 CRD）" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -60)"
+  bad "install 先单独应用 istio CRD 并等 established，再应用其余对象" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -60)"
 fi
 
 if block_has "apply -f -" "nodePort: 30080" && block_has "apply -f -" "nodePort: 8080" && ! grep -qx '      nodePort: 80' "$FAKE_KUBECTL_LOG"; then
@@ -358,10 +377,11 @@ if block_has "apply -f -" "name: minio-pvc" "storageClassName: nfs-rwx" \
 else
   bad "--storage-class 只作用于其余 PVC，workspace 仍是 hostPath 共享卷" "日志：$(cat "$FAKE_KUBECTL_LOG" | head -80)"
 fi
-if log_has "apply -f $ROOT/install/kubernetes/istio/install-1.15.0.yaml" && log_lacks "nodePort: 30080"; then
-  ok "--gateway-nodeport 80 直接应用原清单（不改 nodePort）"
+if log_lacks "nodePort: 30080" && grep -qx '      nodePort: 80' "$FAKE_KUBECTL_LOG" \
+   && block_has "apply -f -" "kind: CustomResourceDefinition"; then
+  ok "--gateway-nodeport 80 保留原清单 nodePort（CRD 与对象仍分两批应用）"
 else
-  bad "--gateway-nodeport 80 直接应用原清单（不改 nodePort）" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -40)"
+  bad "--gateway-nodeport 80 保留原清单 nodePort（CRD 与对象仍分两批应用）" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -40)"
 fi
 if log_has "org=gpu-a" && log_has "create secret docker-registry my-secret"; then
   ok "自定义 org 与 secret 名生效"
@@ -374,7 +394,7 @@ run_k8sinit -- "${STD_INSTALL[@]}"
 expect_code "install 结尾校验通过退出 0" 0
 for crd in workflows.argoproj.io virtualservices.networking.istio.io gateways.networking.istio.io \
            tfjobs.kubeflow.org pytorchjobs.kubeflow.org mpijobs.kubeflow.org mxjobs.kubeflow.org \
-           xgboostjobs.xgboostjob.kubeflow.org paddlejobs.kubeflow.org jobs.batch.volcano.sh \
+           xgboostjobs.kubeflow.org paddlejobs.kubeflow.org jobs.batch.volcano.sh \
            sparkapplications.sparkoperator.k8s.io; do
   if log_has "get crd $crd"; then ok "install 校验 CRD $crd"; else bad "install 校验 CRD $crd" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | tail -20)"; fi
 done
@@ -397,6 +417,25 @@ expect_code "选项取值为空串报错" 1 "缺少取值"
 run_k8sinit -- install --kubeconfig
 expect_code "选项缺取值报错" 1 "缺少取值"
 
+# NodePort 范围预检的失败分支
+run_k8sinit --fail "create service nodeport k8sinit-nodeport-check" \
+  --fail-msg 'The Service "k8sinit-nodeport-check" is invalid: spec.ports[0].nodePort: Invalid value: 8080: provided port is not in the valid range. The range of valid ports is 30000-32767' \
+  -- "${STD_INSTALL[@]}"
+if [ "$CODE" -ne 0 ] && [[ "$OUT" == *"未包含 8080"* ]] && [[ "$OUT" == *"--service-node-port-range"* ]] \
+   && log_lacks "kind: CustomResourceDefinition"; then
+  ok "NodePort 范围不含 8080 时提前失败并提示改法，不应用 istio"
+else
+  bad "NodePort 范围不含 8080 时提前失败并提示改法，不应用 istio" "退出码=$CODE；输出：$OUT"
+fi
+
+run_k8sinit --fail "create service nodeport k8sinit-nodeport-check" \
+  --fail-msg 'The Service "k8sinit-nodeport-check" is invalid: spec.ports[0].nodePort: Invalid value: 8080: provided port is already allocated' \
+  -- "${STD_INSTALL[@]}"
+expect_code "nodePort 8080 已占用视为范围合法（重跑接入）" 0
+
+run_k8sinit --fail "create service nodeport k8sinit-nodeport-check" -- "${STD_INSTALL[@]}"
+expect_code "NodePort 预检遇到其他错误直接失败" 1 "探测集群 NodePort 范围失败"
+
 # 失败即停：RBAC 步骤失败后不再应用 istio
 run_k8sinit --fail "sa-rbac.yaml" -- "${STD_INSTALL[@]}"
 if [ "$CODE" -ne 0 ] && log_lacks "istio/install-1.15.0.yaml"; then
@@ -405,8 +444,8 @@ else
   bad "RBAC 步骤失败即停" "退出码=$CODE"
 fi
 
-# 失败即停：istio 应用失败后不再继续 gateway/argo
-run_k8sinit --fail "istio/install-1.15.0.yaml" -- "${STD_INSTALL[@]}" --gateway-nodeport 80
+# 失败即停：istio 应用失败后不再继续 gateway/argo（Istio 清单经 stdin 应用，用等待 CRD 建立作为失败注入点）
+run_k8sinit --fail "envoyfilters.networking.istio.io" -- "${STD_INSTALL[@]}" --gateway-nodeport 80
 if [ "$CODE" -ne 0 ] && log_lacks "gateway.yaml" && log_lacks "argo/install-3.4.3-all.yaml"; then
   ok "istio 步骤失败即停"
 else
