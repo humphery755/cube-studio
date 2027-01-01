@@ -625,6 +625,16 @@ AI_ASSISTANT_URL=''
 LABEL_STUDIO_URL = os.getenv('LABEL_STUDIO_URL', '/labelstudio/')
 LABEL_STUDIO_HOST = os.getenv('LABEL_STUDIO_HOST', 'http://labelstudio.kubeflow.svc.cluster.local:8080')
 # [/overlay-only:LABEL_STUDIO]
+# WP-K 标注管理：LS REST API Token（服务端代理调用，缺失时接口显式报错）与 webhook 回调校验令牌
+LABEL_STUDIO_API_TOKEN = os.getenv('LABEL_STUDIO_API_TOKEN', os.getenv('LABEL_STUDIO_TOKEN', ''))
+LABEL_STUDIO_WEBHOOK_TOKEN = os.getenv('LABEL_STUDIO_WEBHOOK_TOKEN', '')
+# WP-J2 ETL 内置引擎（data_analysis / etl）：运行镜像与 K8s Job 资源（镜像由 images/data-analysis/build.sh 构建）
+DATA_ANALYSIS_IMAGE = os.getenv('DATA_ANALYSIS_IMAGE', 'ccr.ccs.tencentyun.com/cube-studio/data-analysis-runner:20270101')
+DATA_ANALYSIS_NAMESPACE = os.getenv('DATA_ANALYSIS_NAMESPACE', 'pipeline')
+DATA_ANALYSIS_RESULTS_HOST_PATH = os.getenv('DATA_ANALYSIS_RESULTS_HOST_PATH', '/data/k8s/kubeflow/pipeline/pipeline_results')
+DATA_ANALYSIS_CPU = os.getenv('DATA_ANALYSIS_CPU', '1')
+DATA_ANALYSIS_MEMORY = os.getenv('DATA_ANALYSIS_MEMORY', '2Gi')
+DATA_ANALYSIS_BACKOFF_LIMIT = 0
 
 # ETL 调度引擎 Airflow 对接（myapp/utils/etl_airflow_client.py 消费）：空 HOST=未接入，ETL 提交按钮不渲染；
 # dev 在 .env.local 加 AIRFLOW_HOST/AIRFLOW_USER/AIRFLOW_PASSWD 即透传（run.sh load_env_file）
@@ -847,6 +857,16 @@ NOTEBOOK_IMAGES=[
     ['ccr.ccs.tencentyun.com/cube-studio/notebook:enterprise-jupyter-ubuntu-cpu-pro', 'jupyter-conda-pro（商业版）'],
     ['ccr.ccs.tencentyun.com/cube-studio/notebook:enterprise-matlab-ubuntu-deeplearning', 'matlab（商业版）'],
     ['ccr.ccs.tencentyun.com/cube-studio/notebook:enterprise-rstudio-ubuntu-bigdata', 'rstudio（商业版）'],
+    # WP-G 多环境 notebook（L48-9）：基于 Jupyter Docker Stacks / Julia / Python 官方镜像做薄配方，tag 统一 20270101
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-r-20270101', 'jupyter（R）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-julia-20270101', 'jupyter（Julia）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-py27-20270101', 'jupyter（Python 2.7）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-py36-20270101', 'jupyter（Python 3.6）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-py37-20270101', 'jupyter（Python 3.7）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-py38-20270101', 'jupyter（Python 3.8）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-py39-20270101', 'jupyter（Python 3.9）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-py310-20270101', 'jupyter（Python 3.10）'],
+    ['ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-cubestudio-env-20270101', 'jupyter（CubeStudio 专有环境）'],
 ]
 
 # 用户工作目录，下面会自动创建每个用户的个人目录（宿主机路径；后端与集群节点共用，由 .env.local 的 WORKSPACE_HOST_PATH 配置）
@@ -930,7 +950,9 @@ INFERNENCE_IMAGES={
     'triton-llm':['nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc1'],
     # mindie：华为昇腾 NPU 推理，镜像区分 800I-A2/800I-A3/300I-Duo 机型（环境受限档：需昇腾 NPU 设备）
     'mindie':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64'],
-    'mindie-distributed':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64']
+    'mindie-distributed':['swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A2-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-800I-A3-arm64','swr.cn-south-1.myhuaweicloud.com/ascendhub/mindie:2.3.0-300I-Duo-aarch64'],
+    # ml-server（WP-G）：常规模型推理服务镜像（Seldon MLServer + pypmml 薄封装，sklearn/xgboost/PMML）
+    'ml-server':['ccr.ccs.tencentyun.com/cube-studio/ml-server:20270101']
 }
 
 # 大模型 LLM 推理服务的默认环境变量（每行一个 env，格式 key=value，支持 $model_path/$model_name 变量）

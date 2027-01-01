@@ -1,0 +1,24 @@
+# L33-1 ARM64：NVIDIA k8s-device-plugin ARM64 构建
+# 上游 nvidia/k8s-device-plugin 已支持 arm64 源码构建，此配方在 arm64 平台编译出 device-plugin 镜像，
+# 用于鲲鹏/飞腾等 ARM64 + NVIDIA GPU 节点（DaemonSet 见同目录 nvidia-device-plugin.yml）。
+# 构建（需在支持 arm64 的构建器上）：
+#   docker buildx build --platform linux/arm64 --network=host \
+#     -t ccr.ccs.tencentyun.com/cube-studio/k8s-device-plugin:v0.17.1-arm64 \
+#     -f Dockerfile-arm64 . --push
+ARG PLUGIN_VERSION=v0.17.1
+ARG GO_VERSION=1.22
+
+FROM --platform=${BUILDPLATFORM:-linux/amd64} golang:${GO_VERSION} AS build
+ARG PLUGIN_VERSION
+ARG TARGETOS=linux
+ARG TARGETARCH=arm64
+RUN git clone --depth 1 --branch ${PLUGIN_VERSION} https://github.com/NVIDIA/k8s-device-plugin.git /src
+WORKDIR /src
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+    go build -ldflags "-s -w -X github.com/NVIDIA/k8s-device-plugin/internal/rm.Version=${PLUGIN_VERSION}" \
+    -o /k8s-device-plugin ./cmd/nvidia-device-plugin
+
+FROM arm64v8/alpine:3.20
+RUN apk add --no-cache ca-certificates
+COPY --from=build /k8s-device-plugin /usr/bin/nvidia-device-plugin
+ENTRYPOINT ["nvidia-device-plugin"]

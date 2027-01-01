@@ -1,0 +1,45 @@
+# L48-9 多环境 notebook：CubeStudio 专有多内核环境
+# 基于 Jupyter Docker Stacks minimal-notebook；多 Python 内核与 platform 环境经 conda 创建，
+# 对应官方文档「自定义 Notebook 镜像 · Pro 镜像」的多内核与 cube-studio kernel 配方。
+ARG BASE_IMAGE=quay.io/jupyter/minimal-notebook:2024-10-07
+FROM ${BASE_IMAGE}
+
+USER root
+ARG PYTHON_KERNELS="3.7 3.8 3.9 3.10 3.11"
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN.UTF-8 \
+    SHELL=/bin/bash
+ENV PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server locales fonts-wqy-microhei fonts-wqy-zenhei \
+    && locale-gen zh_CN.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+# 多版本 Python 内核（每个版本一个 conda env，注册为独立 kernel）
+RUN for ver in ${PYTHON_KERNELS}; do \
+        short=$(echo "$ver" | tr -d '.'); \
+        conda create -y -n python${short} python=${ver} && \
+        /opt/conda/envs/python${short}/bin/pip install --no-cache-dir -i ${PIP_INDEX_URL} \
+            ipykernel numpy pandas scipy matplotlib scikit-learn ipympl && \
+        /opt/conda/envs/python${short}/bin/python -m ipykernel install \
+            --name python${short} --display-name "Python ${ver}" --prefix /opt/conda; \
+    done && conda clean -afy && rm -rf /root/.cache
+
+# CubeStudio 平台专有环境 kernel（与官方文档 cube-studio kernel 一致）
+RUN conda create -y -n cube-studio python=3.9 \
+    && /opt/conda/envs/cube-studio/bin/pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple \
+        jupyterlab==3.6.3 ipykernel numpy pandas scipy matplotlib scikit-learn ipympl \
+        PySnooper==1.2.1 requests==2.32.3 Flask==3.1.0 kubernetes==31.0.0 celery==5.2.7 \
+        redis==4.5.4 cryptography==43.0.3 tqdm==4.67.0 pyarrow==18.0.0 fsspec==2024.10.0 \
+        aiohttp==3.11.6 librosa==0.10.2.post1 pandarallel==1.6.5 requests_toolbelt==1.0.0 \
+        multiprocess==0.70.18 gradio==3.34.0 \
+    && /opt/conda/envs/cube-studio/bin/python -m ipykernel install \
+        --name cube-studio --display-name "cube-studio" --prefix /opt/conda \
+    && conda clean -afy && rm -rf /root/.cache
+
+COPY examples/* /examples/
+COPY init.sh /init.sh

@@ -1,0 +1,23 @@
+# L48-9 多环境 notebook：Julia 内核镜像
+# 基础镜像为 Julia 官方镜像，IJulia（官方推荐）负责提供 Julia 内核与 Jupyter 启动
+ARG BASE_IMAGE=julia:1.10.5
+FROM ${BASE_IMAGE}
+
+USER root
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN.UTF-8
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server locales fonts-wqy-microhei fonts-wqy-zenhei git curl \
+    && locale-gen zh_CN.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+# IJulia 依赖/启动 Jupyter，并用 Pkg.add("IJulia") 注册 Julia 内核
+RUN julia -e 'using Pkg; Pkg.add("IJulia")'
+
+ENV SHELL=/bin/bash
+COPY examples/* /examples/
+COPY init.sh /init.sh

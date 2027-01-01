@@ -1,0 +1,27 @@
+# L48-9 多环境 notebook：Python 2.7 内核镜像
+# 基础镜像为 Python 官方 2.7 镜像，运行时由官方镜像提供，不自装 Python
+ARG BASE_IMAGE=python:2.7-slim
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN.UTF-8 \
+    SHELL=/bin/bash
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server locales fonts-wqy-microhei fonts-wqy-zenhei \
+    && locale-gen zh_CN.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir 'pip<21' \
+    && pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple \
+        notebook==5.7.16 ipykernel==4.10.1 jupyter-client==5.3.4 ipython==5.8.0 \
+        numpy==1.16.6 pandas==0.24.2 scipy==1.2.3 matplotlib==2.2.5 scikit-learn==0.20.4 \
+        pysnooper==1.1.1 requests==2.27.1 \
+    && python -m ipykernel install --sys-prefix --name python27 --display-name "Python 2.7" \
+    && rm -rf /root/.cache
+
+COPY examples/* /examples/
+COPY init.sh /init.sh

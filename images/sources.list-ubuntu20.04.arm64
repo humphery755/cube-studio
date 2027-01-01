@@ -1,0 +1,7 @@
+# Ubuntu 20.04 (focal) ARM64 软件源：arm64 架构必须使用 ubuntu-ports 源，
+# x86 的标准 archive.ubuntu.com 源在 arm64 上不可用。
+# 使用方式：COPY images/sources.list-ubuntu20.04.arm64 /etc/apt/sources.list
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ focal main restricted universe multiverse
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ focal-updates main restricted universe multiverse
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ focal-backports main restricted universe multiverse
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ focal-security main restricted universe multiverse

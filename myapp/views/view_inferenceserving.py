@@ -61,7 +61,8 @@ INFERNENCE_MODEL_PATH = {
 INFERNENCE_HOST={
     "tfserving":"/v1/models/$model_name/metadata",
     "torch-server":":8081/models",
-    "triton-server":'/v2/models/$model_name'
+    "triton-server":'/v2/models/$model_name',
+    "ml-server":"/v1/models/$model_name/metadata"
 }
 
 INFERNENCE_CONFIGMAP={
@@ -76,6 +77,8 @@ INFERNENCE_COMMAND={
     "tfserving":"/usr/bin/tf_serving_entrypoint.sh --model_config_file=/config/models.config --monitoring_config_file=/config/monitoring.config --platform_config_file=/config/platform.config --rest_api_num_threads=300 --enable_batching=true",
     "torch-server":"cp $model_path /models/$model_name.mar && torchserve --start --model-store /models/ --models $model_name=$model_name.mar --ts-config=/config/config.properties --foreground",
     "triton-server":'tritonserver --model-repository=/models/ --strict-model-config=true --log-verbose=1',
+    # ml-server（WP-G）：薄封装 Seldon MLServer + pypmml，保留文档入口与端口 80
+    "ml-server":"python server.py --config_path /config/config.json",
     # 大模型 LLM 推理（官方文档：推理服务-大模型LLM.md；$KUBEFLOW_MODEL_PATH/$KUBEFLOW_MODEL_NAME 为部署时注入的环境变量，张量并行取 $RESOURCE_GPU）
     "vllm":"python3 -m vllm.entrypoints.openai.api_server --trust-remote-code --max-model-len 8192 --model $KUBEFLOW_MODEL_PATH --host 0.0.0.0 --port 8000 --dtype float16 --tensor-parallel-size $RESOURCE_GPU --served-model-name $model_name",
     # vllm-distributed：流水并行规模取最小副本数
@@ -94,17 +97,20 @@ INFERNENCE_ENV={
 INFERNENCE_PORTS={
     "tfserving":'8501',
     "torch-server":"8080,8081",
-    "triton-server":"8000,8002"
+    "triton-server":"8000,8002",
+    "ml-server":"80"
 }
 INFERNENCE_METRICS={
     "tfserving":'8501:/metrics',
     "torch-server":"8082:/metrics",
-    "triton-server":"8002:/metrics"
+    "triton-server":"8002:/metrics",
+    "ml-server":""
 }
 INFERNENCE_HEALTH={
     "tfserving":'8501:/v1/models/$model_name/versions/$model_version/metadata',
     "torch-server":"8080:/ping",
-    "triton-server":"8000:/v2/health/ready"
+    "triton-server":"8000:/v2/health/ready",
+    "ml-server":"80:/v1/models/$model_name/metadata"
 }
 
 # 配置的 LLM 推理默认值优先级：config.py 的 INFERNENCE_* 配置块优先（部署 overlay 可覆盖），否则用模块内默认

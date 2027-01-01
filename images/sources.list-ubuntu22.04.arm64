@@ -1,0 +1,6 @@
+# Ubuntu 22.04 (jammy) ARM64 软件源：arm64 架构必须使用 ubuntu-ports 源。
+# 使用方式：COPY images/sources.list-ubuntu22.04.arm64 /etc/apt/sources.list
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ jammy main restricted universe multiverse
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ jammy-updates main restricted universe multiverse
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ jammy-backports main restricted universe multiverse
+deb [arch=arm64] https://mirrors.aliyun.com/ubuntu-ports/ jammy-security main restricted universe multiverse

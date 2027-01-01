@@ -1,0 +1,26 @@
+# L48-9 多环境 notebook：Python 3.8 内核镜像（Python 官方基础镜像）
+ARG BASE_IMAGE=python:3.8-slim
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN.UTF-8 \
+    SHELL=/bin/bash
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server locales fonts-wqy-microhei fonts-wqy-zenhei \
+    && locale-gen zh_CN.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple \
+    && pip install --no-cache-dir \
+        jupyterlab==3.6.3 notebook==6.4.12 ipykernel==6.22.0 \
+        numpy==1.23.5 pandas==1.5.3 scipy==1.9.1 matplotlib==3.7.1 scikit-learn==1.2.2 \
+        pysnooper==1.2.1 requests==2.32.3 \
+    && python -m ipykernel install --sys-prefix --name python38 --display-name "Python 3.8" \
+    && rm -rf /root/.cache
+
+COPY examples/* /examples/
+COPY init.sh /init.sh

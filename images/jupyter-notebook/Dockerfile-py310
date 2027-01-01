@@ -1,0 +1,26 @@
+# L48-9 多环境 notebook：Python 3.10 内核镜像（Python 官方基础镜像）
+ARG BASE_IMAGE=python:3.10-slim
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN.UTF-8 \
+    SHELL=/bin/bash
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server locales fonts-wqy-microhei fonts-wqy-zenhei \
+    && locale-gen zh_CN.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple \
+    && pip install --no-cache-dir \
+        jupyterlab==4.0.11 notebook==7.0.6 ipykernel==6.26.0 \
+        numpy==1.26.4 pandas==2.1.4 scipy==1.11.4 matplotlib==3.8.2 scikit-learn==1.3.2 \
+        pysnooper==1.2.1 requests==2.32.3 \
+    && python -m ipykernel install --sys-prefix --name python310 --display-name "Python 3.10" \
+    && rm -rf /root/.cache
+
+COPY examples/* /examples/
+COPY init.sh /init.sh

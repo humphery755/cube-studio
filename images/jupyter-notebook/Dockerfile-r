@@ -1,0 +1,25 @@
+# L48-9 多环境 notebook：R 内核镜像
+# 基础镜像为 Jupyter Docker Stacks 官方 R 镜像（已含 R、IRkernel 与 JupyterLab），不自装语言运行时
+# 构建：bash build-matrix.sh（或 docker build --network=host --build-arg BASE_IMAGE=... -f Dockerfile-r -t ... .）
+ARG BASE_IMAGE=quay.io/jupyter/r-notebook:2024-10-07
+FROM ${BASE_IMAGE}
+
+USER root
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Shanghai \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    LANGUAGE=zh_CN.UTF-8
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-server locales fonts-wqy-microhei fonts-wqy-zenhei \
+    && locale-gen zh_CN.UTF-8 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple \
+    && pip install --no-cache-dir pysnooper==1.2.1 requests==2.32.3 \
+    && rm -rf /root/.cache
+
+ENV SHELL=/bin/bash
+COPY examples/* /examples/
+COPY init.sh /init.sh

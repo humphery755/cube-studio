@@ -159,7 +159,8 @@ class ETL_Pipeline_ModelView_Base():
             widget=MySelect2Widget(),
             default='airflow',
             description= _('调度集群选择'),
-            choices=[['airflow', 'airflow'], ['dolphinscheduler', 'dolphinscheduler'], ['azkaban', 'azkaban']],
+            choices=[['airflow', 'airflow'], ['dolphinscheduler', 'dolphinscheduler'], ['azkaban', 'azkaban'],
+                     ['etl', 'etl'], ['data_analysis', 'data_analysis']],
             validators=[DataRequired()]
         )
     }
