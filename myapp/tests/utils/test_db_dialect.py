@@ -74,6 +74,22 @@ class CreateDbDialectTest(unittest.TestCase):
     def test_pg_dialect_from_uri(self):
         self.assertEqual(create_db.dialect_from_uri('postgresql+psycopg2://u:p@h:5432/cube'), 'postgresql')
 
+    def test_oceanbase_dialect_maps_to_mysql(self):
+        self.assertEqual(create_db.dialect_from_uri('oceanbase://u:p@h:2881/cube'), 'mysql')
+
+    def test_kingbase_dialect_maps_to_postgresql(self):
+        self.assertEqual(create_db.dialect_from_uri('kingbase+psycopg2://u:p@h:54321/cube'), 'postgresql')
+
+    def test_dm_dialect_from_uri(self):
+        self.assertEqual(create_db.dialect_from_uri('dm+dmPython://u:p@h:5236/cube'), 'dm')
+
+    def test_dm_plan_creates_schema(self):
+        plan = create_db.init_plan('dm+dmPython://u:p@h:5236/cube')
+        self.assertEqual(plan['dialect'], 'dm')
+        self.assertEqual(plan['schema'], 'CUBE')
+        self.assertIn('SYSOBJECTS', plan['exists_sql'])
+        self.assertEqual(plan['create_sql'], 'CREATE SCHEMA "CUBE"')
+
     def test_unknown_dialect_raises_with_supported_list(self):
         with self.assertRaises(ValueError) as ctx:
             create_db.dialect_from_uri('clickhouse://u:p@h/db')
@@ -131,6 +147,16 @@ class CheckTablesDialectTest(unittest.TestCase):
         self.assertEqual(plan['dialect'], 'postgresql')
         self.assertEqual(plan['schema'], 'public')
         self.assertIn('information_schema.tables', plan['query'])
+
+    def test_dm_plan_filters_by_owner(self):
+        plan = check_tables_mod.check_plan('dm+dmPython://u:p@h:5236/cube')
+        self.assertEqual(plan['dialect'], 'dm')
+        self.assertEqual(plan['schema'], 'CUBE')
+        self.assertIn('ALL_TABLES', plan['query'])
+
+    def test_oceanbase_and_kingbase_family(self):
+        self.assertEqual(check_tables_mod.check_plan('oceanbase://u:p@h/db')['dialect'], 'mysql')
+        self.assertEqual(check_tables_mod.check_plan('kingbase+psycopg2://u:p@h/db')['dialect'], 'postgresql')
 
     def test_unknown_dialect_raises(self):
         with self.assertRaises(ValueError):

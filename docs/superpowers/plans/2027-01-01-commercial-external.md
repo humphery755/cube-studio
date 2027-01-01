@@ -25,14 +25,9 @@
 - [ ] 0-3 迁移 `a0b1c2d3e4f5` + `myapp/tests/migrations/test_migration_a0b1c2d3e4f5.py`；dev 库 `db upgrade`
 - [ ] 0-4 commit：`feat(billing): pod 计量与 bill 账单基础模型 + 用户余额`
 
-## A. 大模型网关（WP-A）
+## A. 大模型网关（WP-A）—— 用户裁决（2027-01-01）：不实现
 
-- [ ] A-1 测试先红：`myapp/tests/utils/test_llm_gateway_*.py`（认证/黑白名单/限速/额度/模板/映射/固化/重试/用量/监控）、`myapp/tests/views/test_llm_ingress.py`、`test_llm_key.py`
-- [ ] A-2 模型 `model_llm_ingress.py`（Ingress/IngressLog/LlmKey/TokenModel）+ 迁移 `a1b2c3d4e5f7`
-- [ ] A-3 引擎 `myapp/utils/llm_gateway/`（纯 Python）
-- [ ] A-4 视图 `view_llm_ingress.py` / `view_llm_key.py` / `view_token_model.py`
-- [ ] A-5 页面 `pages/TokenModelMarket`、`pages/MyTokenKey` + api 模块
-- [ ] A-6 接线（注册 / 匿名白名单 / 菜单 / routerConfig / 配置）+ 全量回归 + commit
+- [x] A-0 取消：用户指令「大模型网关不实现」，本节全部条目作废（见设计 §5.1）
 
 ## B1. 计量计费 / 账单 / 发票 / 充值 / 配额（WP-B1）
 
@@ -89,7 +84,7 @@
 ## H. 推理服务增强（WP-H）
 
 - [ ] H-1 测试先红：`myapp/tests/utils/test_inference_sidecar.py`、`test_inference_traffic.py`、`myapp/tests/views/test_inference_jwt.py`、`test_tensorboard.py`、`test_notebook_image.py`
-- [ ] H-2 `inference_sidecar.py` + `inference_sidecar_mixin.py` + `images/serving/llm-gateway/`
+- [ ] H-2 `inference_sidecar.py` + `inference_sidecar_mixin.py`（JWT；不含网关 sidecar 镜像）
 - [ ] H-3 `inference_traffic.py` / `inference_metrics.py` / `tensorboard.py` / `notebook_image.py`；L49-7 补缺
 - [ ] H-4 接线（mixin 多继承 / 部署链路）+ 回归 + commit
 

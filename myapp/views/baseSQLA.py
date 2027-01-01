@@ -2,7 +2,18 @@ from flask_appbuilder.models.sqla.interface import SQLAInterface
 from sqlalchemy import func
 
 class MyappSQLAInterface(SQLAInterface):
-    pass
+    # 多租户（L29-4）：列表（query）与详情/编辑/删除（get→apply_all）统一按当前用户租户收窄；
+    # 开关关闭时 apply_tenant_filter 原样返回，行为与现状一致。
+    def _get_base_query(self, query=None, filters=None, order_column="", order_direction=""):
+        from myapp.utils import tenant
+        query = super()._get_base_query(query=query, filters=filters, order_column=order_column,
+                                        order_direction=order_direction)
+        return tenant.apply_tenant_filter(query, self.obj)
+
+    def apply_filters(self, query, filters):
+        from myapp.utils import tenant
+        query = super().apply_filters(query, filters)
+        return tenant.apply_tenant_filter(query, self.obj)
 
 class MyappSQLAInterface1(SQLAInterface):
 

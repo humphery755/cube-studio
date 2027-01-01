@@ -19,6 +19,7 @@ import datetime, time, json
 import pysnooper
 from myapp.utils.py.py_k8s import K8s
 from myapp.utils.py.py_prometheus import Prometheus
+from myapp.utils import tenant
 from myapp import security_manager,db
 
 conf = app.config
@@ -628,6 +629,9 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
         if not g.user.is_admin():
             lst = [pod for pod in lst if pod['username']==g.user.username]
 
+        # 多租户：租户管理员只看本租户用户的资源（开关关/系统管理员不变）
+        lst = tenant.filter_rows(lst, g.user)
+
         # 管理员按参数真实过滤；非管理员参数进一步收窄（与本人的交集）
         if filters:
             lst = _apply_filters(lst, filters)
@@ -643,7 +647,7 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
     # G2-5 项目组×资源类型聚合视图（数据契约；整体资源页 echart 同源渲染）
     @expose_api(description="项目组×资源类型聚合", url="/aggregate", methods=["GET"])
     def aggregate(self):
-        rows = aggregate_rows(pod_resource())
+        rows = aggregate_rows(tenant.filter_rows(pod_resource(), g.user))
         option = self._aggregate_echart(rows)
         return {
             "status": 0,

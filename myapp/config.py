@@ -123,6 +123,9 @@ AUTHENTIK_API_TOKEN = os.getenv('AUTHENTIK_API_TOKEN', '')
 # （admin 恒过，非 admin 按授权矩阵放行/403）。可经环境变量灰度放量。
 ENABLE_RBAC = os.getenv('ENABLE_RBAC', 'false').lower() == 'true'
 
+# 多租户隔离（L29-4）：租户 = MyUser.org；False=现状不隔离；True=按租户收窄可见范围（utils/tenant.py）
+ENABLE_MULTI_TENANT = os.getenv('ENABLE_MULTI_TENANT', 'false').lower() == 'true'
+
 # Uncomment to setup Full admin role name
 # AUTH_ROLE_ADMIN = 'Admin'
 
@@ -627,18 +630,42 @@ PARALLEL_TASK_QUOTA_BY='user'
 
 # G2-4 GPU/异构资源下发链路：
 # 厂商→kubernetes 扩展资源名映射（core.get_gpu 消费；任务 GPU 申请 `2(厂商,卡型)` 查此表；厂商缺省 nvidia 向后兼容）
+# 国产算力资源名按官方文档「国产GPU与ARM64适配总览」14 项预置（key 必须小写，节点 gpu-type 标签大写）
 GPU_RESOURCE_MAP={
     'nvidia': 'nvidia.com/gpu',
+    'gpu': 'nvidia.com/gpu',
+    'mig': 'nvidia.com/mig-1g.5gb',
     'ascend': 'huawei.com/Ascend910',
+    'npu910': 'huawei.com/Ascend910',
+    'npu310': 'huawei.com/Ascend310',
+    'npu310p': 'huawei.com/Ascend310P',
+    'vnpu': 'huawei.com/Ascend910-5c.1cpu.16g',
+    'dcu': 'hygon.com/dcu',
+    'vdcu': 'hygon.com/dcunum',
+    'vdcu1': 'hygon.com/dcu-share-30c-16g',
     'cambricon': 'cambricon.com/mlu',
-    'gcu': 'gcu.com/all',
+    'mlu370': 'cambricon.com/mlu370',
+    'mx': 'metax-tech.com/gpu',
+    'xpu': 'kunlunxin.com/xpu',
+    'mthread': 'mthreads.com/gpu',
+    'gcu': 'enrigin.com.cn/gcu',
 }
 # RDMA 资源名：任务/notebook 填了 resource_rdma 后下发环境变量 KFJ_TASK_RESOURCE_RDMA 与 RDMA_RESOURCE_NAME；
 # 默认空=未启用 RDMA（launcher 消费端在库，见 job-template）
 RDMA_RESOURCE_NAME=''
 # HAMi vGPU（环境受限档：无 HAMi 集群不可验，配置面先行）。共享 -1 模式且配置时覆盖扩展资源名
-VGPU_RESOURCE=''              # HAMi vGPU 资源名（如 'nvidia.com/gpu' 的共享标注形式）
-VGPU_DRIVE_TYPE=''            # HAMi 驱动类型（按部署集群填写，launcher/设备插件消费）
+VGPU_RESOURCE=''              # HAMi vGPU 资源名，字符串或 {'vgpu': 'nvidia.com/vgpu'} 字典
+VGPU_DRIVE_TYPE=''            # 驱动类型：vgpu（HAMi 百分比切分）/mgpu（腾讯 vcuda）/其他（按 VGPU_RESOURCE 申请 N×10）
+# 集群模式（L31-1 边缘集群 / DOC-4 Serverless）：边缘模式下 notebook 代理 IP 走 SERVICE_EXTERNAL_IP 分支
+ENABLE_EDGE_K8S = os.getenv('ENABLE_EDGE_K8S', 'false').lower() == 'true'
+ENABLE_ALIYUN_SERVERLESS = os.getenv('ENABLE_ALIYUN_SERVERLESS', 'false').lower() == 'true'
+ENABLE_TKE_SERVERLESS = os.getenv('ENABLE_TKE_SERVERLESS', 'false').lower() == 'true'
+# serverless 集群 pod 适配（CLUSTERS[<name>]['CLUSTER_TYPE']='serverless' 时生效）：污点容忍与平台注解
+SERVERLESS_TOLERATIONS = [
+    {'key': 'virtual-kubelet.io/provider', 'operator': 'Exists', 'effect': 'NoSchedule'},
+    {'key': 'eks.tke.cloud.tencent.com/node', 'operator': 'Exists', 'effect': 'NoSchedule'},
+]
+SERVERLESS_ANNOTATIONS = {}
 ENABLE_TASK_APPROVE=False   # 是否启动任务申请授权，需要重写推送通知，由推送通知进行对接授权接口
 # G3-3 任务资源审批：超配额提交生成待审批单时的审批人（逗号分隔用户名；空='admin' 平台管理员）
 TASK_APPROVE_RECEIVERS=os.environ.get('TASK_APPROVE_RECEIVERS', '')

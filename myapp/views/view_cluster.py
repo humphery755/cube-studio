@@ -120,6 +120,7 @@ class Cluster_View(MyappFormRestApi):
             item = {
                 "name": cluster_name,
                 "host": cluster.get('HOST', ''),
+                "cluster_type": cluster.get('CLUSTER_TYPE', 'standard'),
                 "reachable": False,
                 "ready": 0,
                 "node_count": 0,
@@ -181,6 +182,9 @@ class Cluster_View(MyappFormRestApi):
         if not isinstance(host, str) or not host.strip():
             # 空白 host 会注册成 HOST=''，击穿消费方 .get('HOST', request.host) 的默认链接前缀（UI 端本就必填）
             return {"ok": False, "message": "host 不能为空，拒绝登记"}
+        cluster_type = data.get('cluster_type') or ''
+        if cluster_type and cluster_type not in ('standard', 'edge', 'serverless'):
+            return {"ok": False, "message": "cluster_type 只能是 standard / edge / serverless"}
         path = _cluster_kubeconfig_path(root, name)
         old_content = None
         if replace and os.path.exists(path):
@@ -200,8 +204,10 @@ class Cluster_View(MyappFormRestApi):
                 os.remove(path)  # 登记失败回滚删除
             return {"ok": False, "message": f"集群 {name} 探活失败，已回滚: {type(e).__name__}"}
         entry = {"NAME": name, "KUBECONFIG": path, "HOST": data.get('host', '')}
+        if cluster_type:
+            entry["CLUSTER_TYPE"] = cluster_type
         if replace:
-            conf.setdefault('CLUSTERS', {})[name].update(entry)  # 编辑只覆盖三键，保留 SERVICE_DOMAIN 等消费方在用的键
+            conf.setdefault('CLUSTERS', {})[name].update(entry)  # 编辑只覆盖这些键，保留 SERVICE_DOMAIN 等消费方在用的键
         else:
             conf.setdefault('CLUSTERS', {})[name] = entry
         return {"ok": True, "message": "success",

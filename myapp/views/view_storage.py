@@ -18,10 +18,17 @@ from .baseSQLA import MyappSQLAInterface as SQLAInterface
 conf = app.config
 logger = logging.getLogger(__name__)
 
-# G2-2 存储盘管理：首版 pvc/nfs 两类；按需档（cfs/oss/cos/glusterfs/cephfs/s3）不出现在 choices
+# 存储盘类型：pvc/nfs 为平台直连；cfs/oss/cos/nas/glusterfs/cephfs/s3 走集群 CSI StorageClass 动态制备（L38-2，用户 2027-01-01 改判）
 STORAGE_TYPE_CHOICES = [
     ('pvc', 'pvc'),
     ('nfs', 'nfs'),
+    ('cfs', 'cfs'),
+    ('oss', 'oss'),
+    ('cos', 'cos'),
+    ('nas', 'nas'),
+    ('glusterfs', 'glusterfs'),
+    ('cephfs', 'cephfs'),
+    ('s3', 's3'),
 ]
 
 
@@ -30,6 +37,7 @@ def storage_volume_entry(storage):
 
     pvc → `{name}(pvc-share):{mount_path}`（整盘共享，项目组多成员共用）
     nfs → `{server}{path}(nfs):{mount_path}`（job-template 客户端 (nfs) 卷语法）
+    csi 类型 → `{name}(storage):{mount_path}`（PVC claimName=存储盘名，卷由 StorageClass+CSI 制备）
     """
     mount_path = (storage.mount_path or '').strip() or '/mnt/%s' % storage.name
     if storage.type == 'nfs':
@@ -38,11 +46,16 @@ def storage_volume_entry(storage):
         if not server or not path:
             raise ValueError('NFS 存储盘必须填写 server 与 path')
         return '%s%s(nfs):%s' % (server, path, mount_path)
+    if storage.type != 'pvc':
+        return '%s(storage):%s' % (storage.name, mount_path)
     return '%s(pvc-share):%s' % (storage.name, mount_path)
 
 
 def _bind_project(project, storage):
     """把存储盘卷条目追加进项目组 expand.volume_mount（不影响既有挂载链）。"""
+    if storage.type not in ('pvc', 'nfs'):
+        from myapp.utils.storage_provisioner import ensure_pvc
+        ensure_pvc(storage)
     expand = json.loads(project.expand) if project.expand else {}
     volume_mount = expand.get('volume_mount', '') or ''
     entry = storage_volume_entry(storage)
@@ -63,9 +76,9 @@ class Storage_ModelView(MyappModelRestApi):
     base_order = ("id", "desc")
     order_columns = ['id']
     list_columns = ['name', 'type', 'capacity', 'full_path', 'mount_path']
-    add_columns = ['name', 'describe', 'type', 'capacity', 'server', 'path', 'mount_path']
+    add_columns = ['name', 'describe', 'type', 'capacity', 'server', 'path', 'mount_path', 'expand']
     edit_columns = add_columns
-    show_columns = ['id', 'name', 'describe', 'type', 'capacity', 'server', 'path', 'mount_path']
+    show_columns = ['id', 'name', 'describe', 'type', 'capacity', 'server', 'path', 'mount_path', 'expand']
 
     label_columns = {
         "name": _("名称"),
@@ -83,7 +96,7 @@ class Storage_ModelView(MyappModelRestApi):
         super().__init__(**kargs)
         self.add_form_extra_fields['type'] = SelectField(
             _('类型'),
-            description=_('首版支持 pvc/nfs；cfs/oss/cos/glusterfs/cephfs/s3 按需接入'),
+            description=_('pvc/nfs 平台直连；cfs/oss/cos/nas/glusterfs/cephfs/s3 走 CSI StorageClass（扩展参数填 storage_class 与 access_mode）'),
             widget=MySelect2Widget(new_web=False, can_input=False),
             choices=STORAGE_TYPE_CHOICES,
             default='pvc',

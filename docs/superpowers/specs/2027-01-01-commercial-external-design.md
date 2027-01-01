@@ -17,6 +17,7 @@
 ## 2. 全局约束
 
 - 工程铁律（`CLAUDE.md`）：解决根因；禁止 catch-and-swallow / 静默降级 / 吞异常；系统错误快速失败上抛，业务降级才允许 fallback；测试失败先查根因；单文件 ≤1000 行；新逻辑外置新模块，原始文件只留最小接线。
+- **成熟开源软件优先（用户指令 2027-01-01：「所有的功能要分析成熟开源软件，避免重复造轮子」）**：每个子功能先做选型分析（候选、许可证、契合度），有成熟 OSS 覆盖的必须集成（适配层/客户端 + 部署清单 + mock 单测），不自研同类引擎；只有平台特有的胶水（权限、菜单、与既有模型/接口对接）才自研，并在报告中写明「无现成轮子」的理由。选型结论见 §7。
 - 既有大文件只允许最小接线：`view_inferenceserving.py`(1396)、`view_chat.py`(1720)、`baseApi.py`(2393)、`config.py`(1005)、`home.py`(861)、`schedules.py`、`security.py`。新功能一律新模块 + mixin/函数调用接入。
 - **共享文件所有权**：实现阶段子代理只创建新文件；`myapp/views/__init__.py`、`home.py`、`config.py`、`security.py`、`tasks/schedules.py`、`frontend/src/routerConfig.tsx`、`init/*.json`、`migrations/versions/*` 的链式接线由集成者统一执行。子代理在报告中给出「接线清单」。
 - **迁移**：每个工作包一个迁移文件（revision 已分配，`down_revision` 暂指当前 head `f8a9b0c1d2e3`，集成时串成单链）；用 `sa.inspect` 做存在性判断保持幂等；配 `myapp/tests/migrations/test_migration_<rev>.py`（mock `op`）。
@@ -29,7 +30,7 @@
 
 | WP | 名称 | 覆盖条目 | 关键规格文档 |
 |---|---|---|---|
-| A | 大模型网关（服务网关 / Token 中转） | L78-8、L78-9、L63-2(sidecar 插件语义)、L83-1(网关侧) | `03-平台使用/07-服务化与推理/服务网关.md`、`06-二次开发/API参考/特殊接口详情/06-智能体与对话.md` |
+| ~~A~~ | ~~大模型网关（服务网关 / Token 中转）~~ **用户裁决（2027-01-01）：不实现** | ~~L78-8、L78-9、L63-2(sidecar 插件语义)~~ | — |
 | B1 | 计量计费 / 账单 / 发票 / 充值 / 配额 6 场景 | L36-2、L36-3、L36-6、L36-7、DOC-5、DOC-11、DOC-29 | `03-平台使用/10-计量计费/计量计费.md`、`06-二次开发/数据库结构/02-项目计费与账户.md` |
 | B2 | 算力租赁 / 存储租赁 / 算力市场 | L34-1、L35-1、L35-2、DOC-6 | `03-平台使用/02-资源与存储/机器租赁.md` |
 | C | 多租户隔离 | L29-4 | `04-运维管理/多租户隔离.md` |
@@ -62,19 +63,9 @@
 - `MyUser.get_balance() -> float` / `add_balance(amount)` / `deduct_balance(amount)`（`security.py`，`balance` 为 JSON 文本；加锁读改写）。
 - 迁移 `a0b1c2d3e4f5`（down `f8a9b0c1d2e3`）。
 
-### 5.1 WP-A 大模型网关
+### 5.1 WP-A 大模型网关（**用户 2027-01-01 裁决：不实现**）
 
-- 模型 `myapp/models/model_llm_ingress.py`：`Ingress`（`ingress`）、`IngressLog`（`ingress_log`）、`LlmKey`（`llm_key`）、`TokenModel`（`token_model`）。
-  - `Ingress` 字段（文档契约）：`name, describe, project_id, auth_method(no|db_match|regex|jwt-HS256|sk_key), secret_position(默认 header:Authorization), secret, expires_at, quota(no-limit 或 >10000 的整数), services(JSON), external_services(JSON), retry, limit_rate, whitelist, blacklist, active, search(JSON), security(JSON), desensitization(JSON), prompt, value_map(JSON), value_fixed(JSON), expand`。
-  - `IngressLog`：`ingress_id, key_id, client_ip, secret_masked, model, endpoint, prompt_tokens, completion_tokens, total_tokens, usage_source(usage|estimated), status_code, success, error, latency_ms, ttft_ms, tps, stream, created_on`。
-  - `LlmKey`：`user_id, ingress_id, name, key_prefix, key_hash(sha256), status(active|revoked), expires_at, quota, used_tokens, last_used_on, describe, expand`。
-  - `TokenModel`：`name, model_name, ingress_id, price_input, price_output（每百万 token）, enabled, describe, expand`。
-- 引擎 `myapp/utils/llm_gateway/`（纯 Python，不 import myapp，可被 sidecar 镜像复用）：`errors.py`（OpenAI 风格错误体）、`settings.py`、`auth.py`、`access_list.py`、`ratelimit.py`、`transform.py`、`upstream.py`、`proxy.py`、`plugins.py`（内容安全 / 联网搜索）、`usage.py`、`store.py`（DB 计数与日志）。
-- 视图：`view_llm_ingress.py`（`/llm/api`：CRUD + 公开 OpenAI 兼容端点 `/<id>/v1/{models,models/<model>,chat/completions,completions,embeddings}` + `/test/<id>` + `/monitoring/<id>`）、`view_llm_key.py`（`/llm_key_modelview/api`）、`view_token_model.py`（`/token_model_modelview/api`）。
-- 公开端点匿名可达（网关自认证）：`myapp/__init__.py` `static_urls` 增 `/llm/api/`；CRUD 仍由 FAB `@protect` 门禁。
-- 菜单：启用「服务网关」（api，`/llm/api/`）；TOKEN 租赁三菜单（`token_model_market` / `my_token_key` / `token_model_manage`）→ innerRoute 页面 `pages/TokenModelMarket`、`pages/MyTokenKey`，`token_model_manage` 用 api 菜单。
-- 监控指标（L78-9）：qps、失败率、tps、输入/输出 token、e2e、ttft、tpos（输出 token/秒 = completion_tokens ÷ (e2e − ttft)）。
-- 迁移 `a1b2c3d4e5f7`。
+用户指令：「大模型网关不实现」。本工作包取消：不建 `ingress`/`llm_key`/`token_model` 模型与 `/llm/api` 路由，不启用「服务网关」与 TOKEN 租赁三菜单，不交付网关引擎与 sidecar 网关镜像。L78-8 / L78-9 与 L63-2 的网关插件族维持未实现（裁决在案，后续不翻案）；推理服务 JWT 认证（L63-11）独立成文，仍按 WP-H 实现。
 
 ### 5.2 WP-B1 计量计费 / 账单 / 发票 / 充值 / 配额
 
@@ -147,7 +138,8 @@
 
 ### 5.9 WP-H 推理服务增强
 
-- `myapp/utils/inference_sidecar.py`（sidecar 容器装配；JWT RSA 密钥生成；istio `RequestAuthentication` + `AuthorizationPolicy` 下发与清理）、`myapp/views/inference_sidecar_mixin.py`、`images/serving/llm-gateway/`（复用 WP-A 引擎的 sidecar 网关镜像）。
+- `myapp/utils/inference_sidecar.py`（JWT RSA 密钥生成；istio `RequestAuthentication` + `AuthorizationPolicy` 下发与清理；sidecar 容器装配入口，仅装配非网关类 sidecar）、`myapp/views/inference_sidecar_mixin.py`。
+- 网关插件类 sidecar（rate_limit/jwt 之外的限速/黑白名单/额度/提示词模板/参数映射/固化/脱敏/重试/联网/内容安全）随 WP-A 取消，不再实现。
 - `myapp/utils/inference_traffic.py`（随机分流 / header 分流 / 流量复制 / 服务优先级 / GPU 弹性伸缩）、`myapp/utils/inference_metrics.py`（模型指标可视化）、`myapp/utils/tensorboard.py` + 端点、`myapp/utils/notebook_image.py`（环境镜像保存）、Open-WebUI sidecar 选项。
 - L49-7 逐项核对补缺（Workflow 暂停恢复、定时调度最大保留实例数等）。
 
@@ -177,10 +169,40 @@
 - 与既有 `label_studio_proxy.py`（ML backend）并存；LS 不可达显式上抛。
 - 迁移 `c1d2e3f4a5b6`。
 
-## 6. 实施顺序
+## 7. 成熟开源软件选型（用户约束：分析成熟开源软件，避免重复造轮子）
+
+> 每个工作包在最终报告中给出「开源选型」表（子功能 | 候选 OSS（许可证） | 选定 | 集成方式 | 环境受限说明）。下表为立项初判，实现时以核实后的官方文档为准。
+
+| WP | 子功能 | 候选 OSS（许可证） | 初判 |
+|---|---|---|---|
+| B1 | 计量/成本分摊 | OpenCost（Apache-2.0） | 集成；不自研采集与计价引擎 |
+| B1 | 账单/发票/预付余额 | Lago（AGPL-3.0）、Kill Bill（Apache-2.0） | 集成其一；本地只留支付订单与幂等 glue |
+| B1 | 支付渠道 | wechatpayv3、alipay-sdk-python | 用官方 SDK |
+| B2 | 存储租赁后端 | k8s StorageClass + CSI 驱动 | 集成；不写 in-tree 卷插件 |
+| D | 数据血缘 | OpenLineage + Marquez（Apache-2.0）、DataHub（Apache-2.0） | 集成其一；`/blood` 为适配层 |
+| D | 数据大屏 | Grafana（AGPL，已部署）、Apache Superset（Apache-2.0） | 集成其一；不自研布局/图表引擎 |
+| D | 模型定义画布 | React Flow（MIT）/ AntV X6（MIT）+ Keras / ONNX | 集成；不自研图编辑器 |
+| D | 监控 | Prometheus / node-exporter / DCGM / npu-exporter | 已有，续用 |
+| E | AutoML | AutoGluon（Apache-2.0）、FLAML（MIT） | 集成其一 |
+| E | 应用运行时 | FastAPI + Gradio + Celery | 已在用，续用 |
+| E | 预训练模型目录 | ModelScope / HuggingFace Hub | 对接 |
+| F | 传统 ML / 推荐算法 | scikit-learn、hmmlearn、python-crfsuite、mlxtend、DeepCTR / FuxiCTR | 用成熟算法库，不手写算法 |
+| F | 分布式训练 | PyTorch / DeepSpeed / Colossal-AI / Megatron / MindSpore / Paddle 等 | 已有框架，做 launcher 胶水 |
+| G | 镜像 | Jupyter Docker Stacks、NVIDIA CUDA 镜像、MLflow / KServe sklearnserver | 基于成熟基础镜像 |
+| H | JWT / 分流 / 指标 | Istio、Prometheus、TensorBoard、Open-WebUI | 集成 |
+| I | vGPU / 国产卡 | HAMi、厂商 device-plugin | 集成 |
+| I | 边缘 / Serverless | KubeEdge、Virtual Kubelet（阿里云 ECI / 腾讯云 EKS 虚拟节点） | 集成 |
+| I | 存储类型 | ceph-csi、gluster-csi、云厂商 CSI | 集成 |
+| I | 国产元数据库 | SQLAlchemy 现有方言（OceanBase MySQL 协议、KingBase PG 协议、sqlalchemy-dm） | 复用方言 |
+| J2 | ETL 数据分析引擎 | DuckDB、Polars、scikit-learn（引擎内核）；DataX / SeaTunnel（连接器） | 集成；不自研算子执行引擎 |
+| J3 | IM 机器人 | wechatpy（MIT）、钉钉官方 SDK | 集成 |
+| J3 | Agent 配置 | LangChain（MIT）工具调用 | 集成；不自研 agent 框架 |
+| K | 标注 | LabelStudio（Apache-2.0）、label-studio-sdk | 集成；平台只做薄适配 |
+
+## 8. 实施顺序
 
 1. 集成者：计费基础（5.0）+ 迁移 → dev 库升级。
-2. 第一波（并行）：WP-A、WP-B1、WP-B2、WP-D、WP-E、WP-K；集成者并行做 WP-C、WP-I。
+2. 第一波（并行）：WP-B1、WP-B2、WP-D、WP-E、WP-K；集成者并行做 WP-C、WP-I。（WP-A 已按用户裁决取消）
 3. 第二波（并行）：WP-F 五个子包。
-4. 第三波（并行）：WP-G、WP-J2、WP-J3、WP-H（依赖 WP-A 引擎）。
+4. 第三波（并行）：WP-G、WP-J2、WP-J3、WP-H（仅 JWT / 分流 / 指标 / TensorBoard / 镜像保存 / ml-server，不含网关 sidecar 镜像）。
 5. 集成：接线（注册/菜单/配置/迁移链/种子合并）、前端 bundle 重建、全量回归、文档行级刷新。

@@ -96,16 +96,18 @@ class TestStorageVolumeEntry(unittest.TestCase):
 
 class TestStorageTypeChoices(unittest.TestCase):
 
-    def test_first_version_only_pvc_and_nfs(self):
-        # 首版只有 pvc/nfs 两类
+    def test_all_storage_types_present(self):
+        # L38-2（2027-01-01 改判）：cfs/oss/cos/nas/glusterfs/cephfs/s3 经 CSI StorageClass 制备，全部进 choices
         types = [c[0] for c in STORAGE_TYPE_CHOICES]
-        self.assertEqual(sorted(types), ["nfs", "pvc"])
+        self.assertEqual(sorted(types), sorted(["pvc", "nfs", "cfs", "oss", "cos", "nas", "glusterfs", "cephfs", "s3"]))
 
-    def test_ondemand_types_absent_from_choices(self):
-        # 按需档（cfs/oss/cos/glusterfs/cephfs/s3）不出现在 choices，不出现死选项
-        types = [c[0] for c in STORAGE_TYPE_CHOICES]
-        for t in ("cfs", "oss", "cos", "glusterfs", "cephfs", "s3"):
-            self.assertNotIn(t, types)
+    def test_csi_entry_uses_storage_pvc_syntax(self):
+        # CSI 类型卷条目：{name}(storage):{mount}（claimName=存储盘名，卷由 CSI 动态制备）
+        from types import SimpleNamespace
+        for t in ("cfs", "oss", "cos", "nas", "glusterfs", "cephfs", "s3"):
+            entry = storage_volume_entry(SimpleNamespace(
+                name="team-%s" % t, type=t, server="", path="", mount_path=""))
+            self.assertEqual(entry, "team-%s(storage):/mnt/team-%s" % (t, t))
 
 
 class TestStorageBindProject(unittest.TestCase):

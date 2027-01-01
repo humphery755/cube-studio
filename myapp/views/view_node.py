@@ -5,6 +5,7 @@ from flask import g, request
 from flask_appbuilder.baseviews import expose_api
 
 from myapp import app, appbuilder
+from myapp.utils import tenant
 from myapp.utils.py.py_k8s import K8s
 
 from .baseFormApi import (
@@ -16,8 +17,10 @@ logger = logging.getLogger(__name__)
 
 # G2-1 机器管理：节点 label 编辑白名单（调度链路事实标准标签，见 04-管理.md G2-1）
 # org=资源组、gpu-type=卡型、share/train=任务共享/训练场景布尔、rdma/vgpu=异构布尔开关
-# taint 管理与其余标签（gpu/cpu 设备类型等）由运维/install 脚本维护，不在此白名单内
-NODE_LABEL_KEYS = ('org', 'gpu-type', 'share', 'train', 'rdma', 'vgpu')
+# 边缘集群（KubeEdge）接入后补 serving/notebook/gpu/cpu 场景标签与 node-role.kubernetes.io/edge（必须空值）
+# taint 管理与其余标签由运维/install 脚本维护，不在此白名单内
+NODE_LABEL_KEYS = ('org', 'gpu-type', 'share', 'train', 'rdma', 'vgpu', 'serving', 'notebook', 'gpu', 'cpu',
+                   'node-role.kubernetes.io/edge')
 
 _GPU_RESOURCE = 'nvidia.com/gpu'
 
@@ -97,6 +100,8 @@ class Node_View(MyappFormRestApi):
             if not reachable:
                 result.append(item)
                 continue
+            # 多租户：租户管理员只看本租户资源组（org 标签）的机器；开关关/系统管理员不变
+            rows = [row for row in rows if tenant.node_in_tenant(row.get('labels'), g.user)]
             item.update({"reachable": True, "nodes": rows})
             result.append(item)
         return result
@@ -119,9 +124,16 @@ class Node_View(MyappFormRestApi):
         unknown = set(labels) - set(NODE_LABEL_KEYS)
         if unknown:
             return {"ok": False, "message": f"标签键不在白名单内，仅可编辑: {', '.join(NODE_LABEL_KEYS)}"}
-        body = {"metadata": {"labels": {k: str(v) for k, v in labels.items()}}}
+        # 空值标签（如 node-role.kubernetes.io/edge）必须以空字符串写入，None 不能变成 "None"
+        body = {"metadata": {"labels": {k: ('' if v is None else str(v)) for k, v in labels.items()}}}
         try:
             k8s_client = K8s(cluster.get('KUBECONFIG', ''))
+            if tenant.multi_tenant_enabled() and not tenant.is_system_user(g.user):
+                current = (k8s_client.v1.read_node(node_name).metadata.labels or {})
+                if not tenant.node_in_tenant(current, g.user):
+                    return {"ok": False, "message": "多租户开启后只能编辑本租户资源组的机器"}
+                if 'org' in body['metadata']['labels'] and body['metadata']['labels']['org'] != g.user.org:
+                    return {"ok": False, "message": "多租户开启后不能把机器改到其他资源组"}
             k8s_client.v1.patch_node(node_name, body)
         except Exception as e:
             logger.error("节点 %s 标签写入失败: %s", node_name, type(e).__name__)

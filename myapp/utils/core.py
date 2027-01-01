@@ -1535,6 +1535,9 @@ def check_resource_gpu(resource_gpu, src_resource_gpu=None):
         return gpu_num
 
     gpu_num, gpu_type, resource_name = get_gpu(resource_gpu)
+    if 0 < gpu_num < 1:
+        # 小数卡（vGPU）不经整数上限收敛，原样透传给 py_k8s 转换资源请求
+        return str(resource_gpu)
     gpu_num = int(gpu_num)
 
     src_gpu_num = 0
@@ -1635,6 +1638,10 @@ def get_gpu(resource_gpu,resource_name=None):
                 gpu_type = card_type if card_type else None
             else:
                 gpu_type = inner
+                # 国产算力申请写法 `1(npu910)` / `1(dcu)`：单括号内是 GPU_RESOURCE_MAP 的 key → 作为厂商映射（非卡型）
+                if inner.lower() in resource_map and not vendor:
+                    vendor = inner.lower()
+                    gpu_type = None
             if vendor and vendor not in resource_map:
                 raise ValueError("GPU vendor %r not in GPU_RESOURCE_MAP: %s" % (vendor, ','.join(resource_map)))
 
@@ -1645,18 +1652,26 @@ def get_gpu(resource_gpu,resource_name=None):
         if resource_gpu:
             if resource_gpu == '-1':
                 gpu_num = -1  # 共享模式：占位 G2-4，具体由 launcher 消费端处置
-            elif not re.fullmatch(r"\d+", resource_gpu):
-                raise ValueError("GPU resource only supports non-negative integer quantities or -1 for shared")
+            elif not re.fullmatch(r"\d+(\.\d+)?", resource_gpu):
+                raise ValueError("GPU resource only supports non-negative integer/fractional quantities or -1 for shared")
             else:
-                gpu_num = int(resource_gpu)
+                gpu_num = float(resource_gpu)
+                if gpu_num.is_integer():
+                    gpu_num = int(gpu_num)
+                elif not 0 < gpu_num < 1:
+                    # 小数卡（vGPU）：0<N<1，由 py_k8s 按 VGPU_DRIVE_TYPE 转换资源请求
+                    raise ValueError("小数卡 GPU 申请必须在 (0,1) 区间，当前值：%s" % resource_gpu)
 
     gpu_type = gpu_type.upper() if gpu_type else None
 
     # 厂商显式 → 查映射得扩展资源名；共享 -1 且配置了 VGPU_RESOURCE（HAMi 环境受限档）→ 覆盖资源名
     if vendor:
         resource_name = resource_map.get(vendor, resource_name)
-    elif gpu_num == -1 and conf.get('VGPU_RESOURCE'):
-        resource_name = conf.get('VGPU_RESOURCE')
+    elif gpu_num == -1:
+        from myapp.utils import gpu as gpu_util
+        vgpu_name = gpu_util.vgpu_resource_name()
+        if vgpu_name:
+            resource_name = vgpu_name
 
     return gpu_num, gpu_type, resource_name
 

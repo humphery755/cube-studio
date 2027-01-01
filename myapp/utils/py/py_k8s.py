@@ -17,6 +17,7 @@ import logging
 from myapp import conf
 from myapp.utils import core
 from myapp.utils.rdma import rdma_resource_requests
+from myapp.utils.gpu import GPU_NONE_ENV, fractional_gpu_requests, fractional_pod_annotations, serverless_pod_overrides
 from kubernetes.config import kube_config,load_incluster_config
 
 class K8s():
@@ -1088,9 +1089,17 @@ class K8s():
                 resources_requests[gpu_resource_name] = str(int(gpu_num))
                 resources_limits[gpu_resource_name] = str(int(gpu_num))
 
+        # 小数卡（vGPU）：按 VGPU_DRIVE_TYPE 转换资源请求（HAMi 百分比切分 / 自定义资源名）
+        for frac_name, frac_quantity in fractional_gpu_requests(gpu_num).items():
+            resources_requests[frac_name] = frac_quantity
+            resources_limits[frac_name] = frac_quantity
+
         if 0==gpu_num:
             # 没要gpu的容器，就要加上可视gpu为空，不然gpu镜像能看到和使用所有gpu
-            env_list.append(client.V1EnvVar(name='NVIDIA_VISIBLE_DEVICES', value='none'))
+            env_names = {e.name for e in env_list}
+            for env_name, env_value in GPU_NONE_ENV:
+                if env_name not in env_names:
+                    env_list.append(client.V1EnvVar(name=env_name, value=env_value))
         DEFAULT_POD_RESOURCES = conf.get('DEFAULT_POD_RESOURCES',{})
         for resource_name in DEFAULT_POD_RESOURCES:
             if resource_name not in resources_limits:
@@ -1178,6 +1187,13 @@ class K8s():
         if scheduler_name == 'volcano':
             annotations['scheduling.k8s.io/group-name'] = 'my-podgroup'
 
+        # 小数卡（vGPU）的 pod 级注解（mgpu 的 vcuda-core-limit）
+        annotations.update(fractional_pod_annotations(core.get_gpu(resource_gpu)[0]))
+        # serverless 集群（虚拟节点）：污点容忍与平台注解
+        tolerations, serverless_annotations = serverless_pod_overrides(getattr(self, 'cluster_name', ''))
+        annotations.update(serverless_annotations)
+        toleration_objs = [client.V1Toleration(**item) for item in tolerations]
+
         image_pull_secrets = [client.V1LocalObjectReference(image_pull_secret) for image_pull_secret in image_pull_secrets]
         affinity = client.V1Affinity(node_affinity=None,pod_anti_affinity=None,pod_affinity=None)
         nodeSelector = {}
@@ -1248,7 +1264,8 @@ class K8s():
         service_account = accounts if accounts else None
         spec = v1_pod_spec.V1PodSpec(affinity=affinity,image_pull_secrets=image_pull_secrets, node_selector=nodeSelector,node_name=node_name if node_name else None,
                                      volumes=k8s_volumes, containers=containers, restart_policy=restart_policy,
-                                     host_aliases=host_aliases, service_account=service_account,scheduler_name=scheduler_name)
+                                     host_aliases=host_aliases, service_account=service_account,scheduler_name=scheduler_name,
+                                     tolerations=toleration_objs or None)
         metadata = v1_object_meta.V1ObjectMeta(name=name, namespace=namespace, labels=labels, annotations=annotations)
         pod = v1_pod.V1Pod(api_version='v1', kind='Pod', metadata=metadata, spec=spec)
         return pod, spec

@@ -168,6 +168,10 @@ class MyUser(User,MyappModelBase):
             return True
         return False
 
+    def is_system(self):
+        """系统管理员（多租户 L29-4）：跨租户可见；租户管理员 is_admin() 且非本方法。"""
+        return self.username == 'admin' or self.org == 'system' or not self.org
+
     # 余额（计费族）：ab_user.balance 为 JSON 文本 {"balance": 0, "frozen": 0}，balance 为可用余额（元）
     def _balance_data(self):
         import json
@@ -338,6 +342,7 @@ class MyUserRemoteUserModelView_Base():
     def pre_add_web(self, user=None):
         from myapp import db
         from myapp.models.model_department import Department
+        from myapp.utils import tenant
         departments = sorted([[d.id, d.path] for d in db.session.query(Department).all()], key=lambda x: x[1])
         self.add_form_extra_fields['department_id'] = SelectField(
             _('部门'),
@@ -345,15 +350,35 @@ class MyUserRemoteUserModelView_Base():
             choices=[['', '未分配']] + departments,
             description=_('所属部门（组织架构）；留空=未分配'),
         )
+        # 多租户开启后，非系统用户的组织架构（租户标识）只读，默认就是自己的 org
+        if tenant.multi_tenant_enabled() and g.user is not None and not tenant.is_system_user(g.user):
+            self.add_form_extra_fields['org'] = StringField(
+                _('组织架构'),
+                widget=BS3TextFieldWidget(),
+                default=g.user.org,
+                render_kw={'readonly': True},
+                description=_('多租户开启后组织架构不可修改'),
+            )
 
     pre_update_web = pre_add_web
 
     def pre_add_req(self, req_json, *args, **kwargs):
         if isinstance(req_json, dict) and str(req_json.get('department_id', '')).strip() == '':
             req_json['department_id'] = None
+        self._check_tenant_org(req_json)
         return req_json
 
     pre_update_req = pre_add_req
+
+    @staticmethod
+    def _check_tenant_org(req_json):
+        """多租户开启后，非系统用户不能把用户改到其他租户。"""
+        from myapp.exceptions import MyappException
+        from myapp.utils import tenant
+        if not tenant.multi_tenant_enabled() or g.user is None or tenant.is_system_user(g.user):
+            return
+        if isinstance(req_json, dict) and 'org' in req_json and req_json.get('org') != g.user.org:
+            raise MyappException('多租户开启后不能修改组织架构（租户标识）')
 
     # 添加默认gamma角色
     # @pysnooper.snoop()
@@ -388,8 +413,20 @@ class MyUserRemoteUserModelView_Base():
                 raise ValidationError(err)
             user.password = generate_password_hash(user.password)
 
+from flask_appbuilder.models.sqla.filters import BaseFilter
+
+
+class TenantUser_Filter(BaseFilter):
+    """多租户：MVC 用户列表按租户收窄（API 用户视图经 MyappSQLAInterface 统一过滤）。"""
+
+    def apply(self, query, func):
+        from myapp.utils import tenant
+        return tenant.apply_tenant_filter(query, MyUser)
+
+
 class MyUserRemoteUserModelView(MyUserRemoteUserModelView_Base,UserModelView):
     datamodel = SQLAInterface(MyUser)
+    base_filters = [["id", TenantUser_Filter, lambda: []]]
 
 
 from myapp.project import Myauthdbview
