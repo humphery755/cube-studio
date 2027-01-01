@@ -1,0 +1,107 @@
+{
+  "doc": "https://github.com/data-infra/cube-studio/tree/main/aihub/deep-learning/app1",
+  "name": "app1",
+  "label": "app1图形分类示例",
+  "describe": "合成图形（圆形/方形/三角形）图像分类参考应用：sklearn 逻辑回归，本地合成数据训练，不依赖外网权重",
+  "field": "机器视觉",
+  "scenes": "图像分类",
+  "type": "dateset,notebook,train,inference,web",
+  "status": "online",
+  "version": "v20270101",
+  "uuid": "app1-v20270101",
+  "pic": "example.jpg",
+  "hot": "1",
+  "price": "0",
+  "images": "ccr.ccs.tencentyun.com/cube-studio/aihub:app1",
+  "source": "github",
+  "dataset": {
+    "inputs": [
+      {
+        "name": "--samples_per_class",
+        "type": "number",
+        "label": "每类样本数",
+        "describe": "合成训练样本数（每类）",
+        "default": "40",
+        "require": 0,
+        "choices": []
+      },
+      {
+        "name": "--epochs",
+        "type": "text",
+        "label": "训练轮数",
+        "describe": "逻辑回归最大迭代轮数",
+        "default": "200",
+        "require": 0,
+        "choices": []
+      }
+    ]
+  },
+  "notebook": {
+    "images": "ccr.ccs.tencentyun.com/cube-studio/aihub:app1",
+    "volume_mount": "kubeflow-user-workspace(pvc):/mnt",
+    "resource_memory": "2G",
+    "resource_cpu": "2",
+    "resource_gpu": "0"
+  },
+  "train": {
+    "inputs": [
+      {
+        "name": "--samples_per_class",
+        "type": "number",
+        "label": "每类样本数",
+        "describe": "合成训练样本数（每类）",
+        "default": "40",
+        "require": 0,
+        "choices": []
+      },
+      {
+        "name": "--epochs",
+        "type": "text",
+        "label": "训练轮数",
+        "describe": "逻辑回归最大迭代轮数",
+        "default": "200",
+        "require": 0,
+        "choices": []
+      }
+    ],
+    "args": {
+      "--samples_per_class": "40",
+      "--epochs": "200"
+    },
+    "resource_memory": "2G",
+    "resource_cpu": "2",
+    "resource_gpu": "0"
+  },
+  "pre_train_model": {},
+  "inference": {
+    "resource_memory": "2G",
+    "resource_cpu": "2",
+    "resource_gpu": "0",
+    "type": "web",
+    "inputs": [
+      {
+        "name": "image",
+        "type": "image",
+        "label": "待分类图片",
+        "describe": "待分类图片（本地路径 / URL / base64 / 示例名）",
+        "default": "",
+        "require": 1,
+        "choices": []
+      }
+    ],
+    "outputs": [
+      "text"
+    ],
+    "web_examples": [
+      {
+        "label": "示例图片 example.jpg",
+        "input": {
+          "image": "example.jpg"
+        }
+      }
+    ]
+  },
+  "service": {
+    "ports": "80"
+  }
+}

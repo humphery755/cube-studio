@@ -43,3 +43,4 @@ from . import view_department
 from . import view_rental
 from . import view_storage_lease
 from . import view_labelstudio  # noqa: WP-K 标注平台平台侧管理（FAB API + webhook 路由）
+from . import view_automl

@@ -636,6 +636,21 @@ DATA_ANALYSIS_CPU = os.getenv('DATA_ANALYSIS_CPU', '1')
 DATA_ANALYSIS_MEMORY = os.getenv('DATA_ANALYSIS_MEMORY', '2Gi')
 DATA_ANALYSIS_BACKOFF_LIMIT = 0
 
+# WP-E AIHub / 自动学习（L57-1/L66-1/L71-1 等）配置（均有默认值）
+AIHUB_CODE_DIR = os.getenv('AIHUB_CODE_DIR', '')          # 空=仓内 aihub/ 目录
+AIHUB_DEFAULT_PROJECT = os.getenv('AIHUB_DEFAULT_PROJECT', 'public')
+AIHUB_GATEWAY = os.getenv('AIHUB_GATEWAY', 'kubeflow/kubeflow-gateway')
+AIHUB_GATEWAY_HOSTS = os.getenv('AIHUB_GATEWAY_HOSTS', '*')
+AIHUB_ROUTE_TIMEOUT = os.getenv('AIHUB_ROUTE_TIMEOUT', '3000s')
+AIHUB_REDIS_URL = os.getenv('AIHUB_REDIS_URL', '')        # 空=异步推理关闭（AIHub 运行时返回 503 明确文案）
+AIHUB_JOB_TEMPLATE_PROJECT = os.getenv('AIHUB_JOB_TEMPLATE_PROJECT', '模型服务化')
+AIHUB_MODEL_REGISTER_TEMPLATE = os.getenv('AIHUB_MODEL_REGISTER_TEMPLATE', 'model-register')
+AIHUB_DEPLOY_TEMPLATE = os.getenv('AIHUB_DEPLOY_TEMPLATE', 'deploy-service')
+AUTOML_TRAIN_TEMPLATE = os.getenv('AUTOML_TRAIN_TEMPLATE', 'automl-train')
+AUTOML_DEPLOY_TEMPLATE = os.getenv('AUTOML_DEPLOY_TEMPLATE', 'deploy-service')
+AUTOML_IMAGE = os.getenv('AUTOML_IMAGE', 'ccr.ccs.tencentyun.com/cube-studio/automl:20270101')
+AUTOML_UPLOAD_MAX_MB = 200
+
 # ETL 调度引擎 Airflow 对接（myapp/utils/etl_airflow_client.py 消费）：空 HOST=未接入，ETL 提交按钮不渲染；
 # dev 在 .env.local 加 AIRFLOW_HOST/AIRFLOW_USER/AIRFLOW_PASSWD 即透传（run.sh load_env_file）
 AIRFLOW_HOST=''

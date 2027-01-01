@@ -654,57 +654,20 @@ def init():
         # traceback.print_exc()
 
     def add_aihub(info_path):
-        from myapp.models.model_aihub import Aihub
+        from myapp.utils.aihub_actions import upsert_aihub_card
         if not os.path.exists(info_path):
             return
         aihubs = json.load(open(info_path, mode='r'))
         aihubs = replace_git(aihubs)
 
-        try:
-            if len(aihubs) > 0:
-                # dbsession.query(Aihub).delete()
-                # dbsession.commit()
-                print('add aihub ', end=' ')
-                for data in aihubs:
-                    name = data.get('name', '')
-
-                    label = data.get('label', '')
-                    describe = data.get('describe', '')
-                    uuid = data.get('uuid', '')
-                    if not describe:
-                        describe = label
-                    if name and label and describe and uuid:
-                        aihub = db.session.query(Aihub).filter_by(uuid=uuid).first()
-                        if not aihub:
-                            aihub = Aihub()
-                        doc = data.get('doc', '')
-                        aihub.doc = doc if bool(re.match(r'^http', doc)) else (conf.get('GIT_URL', '').strip('/') + doc)
-                        aihub.name = name
-                        aihub.label = label
-                        aihub.describe = describe
-                        aihub.field = data.get('field', '')
-                        aihub.scenes = data.get('scenes', '')
-                        aihub.type = data.get('type', '')
-                        aihub.pic = data.get('pic', '')
-                        aihub.status = data.get('status', '')
-                        aihub.uuid = uuid
-                        aihub.images = data.get('images', '')
-                        aihub.version = data.get('version', '')
-                        aihub.dataset = json.dumps(data.get('dataset', {}), indent=4, ensure_ascii=False)
-                        aihub.notebook = json.dumps(data.get('notebook', {}), indent=4, ensure_ascii=False)
-                        aihub.job_template = json.dumps(data.get('train', {}), indent=4, ensure_ascii=False)
-                        aihub.pre_train_model = json.dumps(data.get('pre_train_model', {}), indent=4, ensure_ascii=False)
-                        aihub.inference = json.dumps(data.get('inference', {}), indent=4, ensure_ascii=False)
-                        aihub.service = json.dumps(data.get('service', {}), indent=4, ensure_ascii=False)
-                        aihub.hot = int(data.get('hot', '0'))
-                        aihub.price = int(data.get('price', '0'))
-                        aihub.source = data.get('source', '')
-                        if not aihub.id:
-                            db.session.add(aihub)
-                        db.session.commit()
-        except Exception as e:
-            print(e)
-            # traceback.print_exc()
+        if len(aihubs) > 0:
+            print('add aihub ', end=' ')
+            for data in aihubs:
+                try:
+                    upsert_aihub_card(data)
+                except Exception as e:
+                    print(e)
+                    db.session.rollback()
 
     # 添加aihub
     try:

@@ -15,7 +15,7 @@ from flask_appbuilder.fieldwidgets import Select2Widget, BS3TextFieldWidget
 from myapp.models.model_job import Images, Job_Template, Repository
 from myapp.models.model_team import Project, Project_User
 from myapp.models.model_serving import InferenceService
-from flask import g, make_response, Markup, jsonify, request
+from flask import abort, g, make_response, Markup, jsonify, request
 import random, pysnooper, os
 
 from .baseApi import (
@@ -83,6 +83,89 @@ class Aihub_base():
         flash('AIHub内容使用，请使用<a target="_blank" href="https://github.com/data-infra/cube-studio/blob/main/README.md">商业版</a>',category='success')
         return items
 
+
+    # ---- 一键操作（AIHub 运行时）：开发 / 微调 / 部署 web / 卸载 / 体验 / 应用登记 ----
+    def _aihub_or_404(self, aihub_id):
+        aihub = db.session.query(Aihub).filter_by(id=aihub_id).first()
+        if not aihub:
+            abort(404, description='AIHub 应用不存在: %s' % aihub_id)
+        return aihub
+
+    def _abort_by_error(self, error):
+        if isinstance(error, PermissionError):
+            abort(403, description=str(error))
+        if isinstance(error, ValueError):
+            abort(400, description=str(error))
+        abort(500, description=str(error))
+
+    @expose('/notebook/<int:aihub_id>', methods=['GET', 'POST'])
+    def aihub_notebook(self, aihub_id):
+        from myapp.utils import aihub_actions
+        aihub = self._aihub_or_404(aihub_id)
+        try:
+            notebook = aihub_actions.create_notebook(aihub, g.user)
+        except (PermissionError, ValueError, RuntimeError) as e:
+            self._abort_by_error(e)
+        flash('已创建在线开发 Notebook：%s' % notebook.name, category='success')
+        return redirect(conf.get('MODEL_URLS', {}).get('notebook', '/'))
+
+    @expose('/train/<int:aihub_id>', methods=['GET', 'POST'])
+    def aihub_train(self, aihub_id):
+        from myapp.utils import aihub_actions
+        aihub = self._aihub_or_404(aihub_id)
+        try:
+            pipeline = aihub_actions.create_train_pipeline(aihub, g.user)
+        except (PermissionError, ValueError, RuntimeError) as e:
+            self._abort_by_error(e)
+        flash('已创建微调流水线', category='success')
+        return redirect('/pipeline_modelview/api/web/%s' % pipeline.id)
+
+    @expose('/service/<int:aihub_id>', methods=['GET', 'POST'])
+    def aihub_service(self, aihub_id):
+        from myapp.utils import aihub_actions
+        aihub = self._aihub_or_404(aihub_id)
+        try:
+            aihub_actions.deploy_web(aihub, g.user)
+            target = aihub_actions.pod_search_url(aihub.name)
+        except (PermissionError, ValueError, RuntimeError) as e:
+            self._abort_by_error(e)
+        flash('已提交部署：%s' % aihub.name, category='success')
+        return redirect(target)
+
+    @expose('/service/delete/<int:aihub_id>', methods=['GET'])
+    def aihub_service_delete(self, aihub_id):
+        from myapp.utils import aihub_actions
+        aihub = self._aihub_or_404(aihub_id)
+        try:
+            aihub_actions.uninstall_web(aihub, g.user)
+            target = aihub_actions.pod_search_url(aihub.name)
+        except (PermissionError, ValueError, RuntimeError) as e:
+            self._abort_by_error(e)
+        flash('已卸载应用：%s' % aihub.name, category='success')
+        return redirect(target)
+
+    @expose('/web/<int:aihub_id>', methods=['GET'])
+    def aihub_web(self, aihub_id):
+        from myapp.utils import aihub_actions
+        aihub = self._aihub_or_404(aihub_id)
+        try:
+            url = aihub_actions.web_url(aihub)
+        except ValueError as e:
+            self._abort_by_error(e)
+        return redirect(url)
+
+    @expose('/register', methods=['POST'])
+    def aihub_register(self):
+        from myapp.utils import aihub_actions
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return make_response(jsonify({'status': 1, 'message': '请求体必须是 JSON 对象', 'result': {}}), 400)
+        try:
+            aihub = aihub_actions.upsert_aihub_card(data)
+        except ValueError as e:
+            return make_response(jsonify({'status': 1, 'message': str(e), 'result': {}}), 400)
+        return jsonify({'status': 0, 'message': 'success',
+                        'result': {'id': aihub.id, 'uuid': aihub.uuid, 'name': aihub.name}})
 
 class Aihub_visual_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/visual/api'

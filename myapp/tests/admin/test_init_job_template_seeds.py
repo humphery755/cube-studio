@@ -111,7 +111,8 @@ class JobTemplateSeedsTest(unittest.TestCase):
 
     def test_json_total_count(self):
         # 163（历史）+ 1（hyperparameter-search 单机搜索新键）- 3（纯键名拼写变体）＝ 161
-        self.assertEqual(len(self.seeds), 161)
+        # + 1（WP-E 自动学习 automl-train，FLAML 训练模板，2027-01-01 新增）＝ 162
+        self.assertEqual(len(self.seeds), 162)
 
     def test_controlled_seed_args_schema_shapes(self):
         """本计划写入的种子参数必须符合 core.py 的 args schema（终审 C1：曾因脚本错位把 choice/default/require 错填）"""

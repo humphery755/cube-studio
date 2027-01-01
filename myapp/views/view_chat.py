@@ -943,19 +943,21 @@ AI:
                 ]
 
         if chat.service_type.lower() == 'aihub':
-            config = json.loads(chat.service_config)
-            req_num = int(config.get("req_num",1))
-            input_type = config.get('input', '')
-            output_type = config.get("output", '')
-            url = config.get('url', '')
-
-            return_status, return_res = self.aigc4(chat=chat, search_text=search_text)
+            # WP-E：aihub 接口模式真实调用（同步推理 POST，SSE 分块兼容既有协议）
+            from myapp.utils.chat_aihub import aihub_chat
+            return_status, return_res = aihub_chat(chat, search_text, search_image=search_image,
+                                                   search_audio=search_audio, search_video=search_video)
             if not return_status:
                 # aihub 早退分支：收尾后再返回
                 canswar = "\n".join(item.get('text', '') for item in (return_res.get('result') if isinstance(return_res, dict) else []) or [])
                 close_chatlog(chatlog.id if chatlog else None, answer=canswar, answer_status='成功',
                               err_msg='', cost=(datetime.datetime.now() - begin_time).total_seconds())
                 return return_res
+            # 失败分支：显式返回错误并落终态日志，不落到后续 openai 分支
+            close_chatlog(chatlog.id if chatlog else None, answer='', answer_status='失败',
+                          err_msg=str(return_res), cost=(datetime.datetime.now() - begin_time).total_seconds())
+            return jsonify({"status": 1, "finish": True, "message": str(return_res),
+                            "result": [{"text": str(return_res)}]})
 
         if chat.service_type.lower() == '图文音':
 
