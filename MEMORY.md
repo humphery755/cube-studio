@@ -22,6 +22,7 @@
 - 后端 base 镜像 `ccr.ccs.tencentyun.com/cube-studio/kubeflow-dashboard:base-python3.9-20260501` 在远程仓库，构建需联网；`install/docker/README.md` 的构建命令带 `--network=host`。
 - `myapp/frontend` 的构建脚本会清空 `myapp/static/appbuilder/frontend`，连带删掉入库的 `distChat/`。`run.sh prod build` 负责备份和恢复。
 - vision 构建偶发失败：退出码 0、产物目录只有 `public/`、报 `[eslint] Error while loading rule 'react/display-name': absoluteStart is not defined`。2026-12-15 试构建 5 次失败 1 次，未复现、根因未确定。`run.sh` 因此强制校验三个产物目录的 `index.html` 和主 bundle。
+- 2026-12-31 宿主出现随机进程段错误：vision 构建中 node 主进程 / fork-ts-checker 子进程在 V8 内部随机地址 SIGSEGV（core 堆栈分别为 `MoveOptimizer::CompressGaps`、`String::WriteToFlat`、`ConcurrentMarkingVisitor`，node 22/24 均复现；react-app-rewired 的 bin 对非 SIGKILL/SIGTERM 信号直接 `process.exit(1)`，所以日志只停在 Browserslist 一行）。同时 chrome、firefox(libxul)、python、docker 等无关进程也有 segfault / general protection fault，内核日志有 `zswap: Decompression error from zswap (lzo)`；本机 2×16G 非 ECC DDR4，swap 用 9G+。排除仓库代码因素（重建产物与入库 hash 一致），需按内存/内核故障排查：memtest86+、换内存条、或换内核/关 zswap。重试 `./run.sh dev build` 可临时成功。
 - `myapp/visionPlus` 用 `yarn install` 会重写 `yarn.lock`；用 `yarn install --frozen-lockfile` 不改写。
 - `myapp/static/appbuilder/{frontend,vison,visonPlus}` 被 `.gitignore` 忽略，其中带内容 hash 的 bundle 是强制入库的；重建后 git 会显示旧文件被删除。
 
