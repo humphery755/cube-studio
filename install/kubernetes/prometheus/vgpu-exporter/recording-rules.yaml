@@ -1,0 +1,22 @@
+# 把 HAMi vGPUmonitor 指标名映射为平台看板/监控接口使用的指标名（Prometheus 原生 recording rules）
+# 平台看板 istio-service.json 与 myapp/views/view_monitor.py 查询：
+#   vGPUPodsDeviceAllocated{podname=~...}  -> bytes
+#   vGPUMemoryPercentage{podname=~...}     -> 0~1（percentunit）
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cube-studio-vgpu-recording-rules
+  namespace: monitoring
+  labels:
+    k8s-app: vgpu-exporter
+spec:
+  groups:
+    - name: cube-studio-vgpu
+      rules:
+        - record: vGPUPodsDeviceAllocated
+          expr: sum by (podnamespace, podname) (vGPU_device_memory_usage_in_bytes)
+        - record: vGPUMemoryPercentage
+          expr: >-
+            sum by (podnamespace, podname) (vGPU_device_memory_usage_in_bytes)
+            /
+            sum by (podnamespace, podname) (vGPU_device_memory_limit_in_bytes)

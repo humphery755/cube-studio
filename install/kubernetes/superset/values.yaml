@@ -1,0 +1,26 @@
+# Superset Helm values（官方 chart：https://apache.github.io/superset ，Apache-2.0）
+# 安装：见同目录 README.md
+image:
+  # 固定实测版本（Chart 默认跟随 appVersion；嵌入/reLS 需 Superset 4.0+）
+  tag: "5.0.0"
+
+# 平台数据库（MySQL，只读用途的看板数据集指向平台库；生产建议只读账号）
+# 由 bootstrap_dashboard.py 通过 REST 创建，无需在此配置。
+
+# Superset 元数据库用 chart 内置 postgresql（默认开启）
+postgresql:
+  enabled: true
+  auth:
+    username: superset
+    password: CHANGE_ME_SUPERSET_DB_PASSWORD
+    database: superset
+
+# 服务账号密钥与 guest token 签名密钥（部署前用 `openssl rand -base64 42` 替换）
+extraSecretEnv:
+  SUPERSET_SECRET_KEY: "CHANGE_ME_SUPERSET_SECRET_KEY"
+  CUBE_GUEST_TOKEN_JWT_SECRET: "CHANGE_ME_GUEST_TOKEN_JWT_SECRET"
+  CUBE_GUEST_ROLE_NAME: "Public"
+  CUBE_HOST_ORIGIN: "https://<platform-host>"
+
+# superset_config.py 覆盖由命令行注入（--set-file configOverrides.cube_studio=./superset_config.py）
+configOverrides: {}

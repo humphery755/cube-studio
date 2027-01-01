@@ -1,0 +1,27 @@
+# Marquez Helm values（官方 chart：MarquezProject/marquez 0.50.0 chart/ 目录）
+marquez:
+  image:
+    repository: marquezproject/marquez
+    tag: 0.50.0
+  replicaCount: 1
+  db:
+    host: marquez-db
+    port: 5432
+    name: marquez
+    user: marquez
+    password: marquez
+  migrateOnStartup: true
+  hostname: marquez.marquez.svc.cluster.local
+  port: 5000
+  adminPort: 5001
+
+web:
+  enabled: true
+  image:
+    repository: marquezproject/marquez-web
+    tag: 0.50.0
+  port: 3000
+
+# 使用同目录 postgres.yaml 独立部署的 PostgreSQL（官方镜像 postgres:14，Apache-2.0）
+postgresql:
+  enabled: false

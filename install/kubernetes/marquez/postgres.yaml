@@ -1,0 +1,59 @@
+# Marquez 元数据库：PostgreSQL 14（官方镜像），与 Marquez chart values.yaml 的 db 配置一致
+apiVersion: v1
+kind: Secret
+metadata:
+  name: marquez-db
+type: Opaque
+stringData:
+  POSTGRES_DB: marquez
+  POSTGRES_USER: marquez
+  POSTGRES_PASSWORD: marquez
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: marquez-db
+  labels:
+    app: marquez-db
+spec:
+  selector:
+    app: marquez-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: marquez-db
+spec:
+  serviceName: marquez-db
+  replicas: 1
+  selector:
+    matchLabels:
+      app: marquez-db
+  template:
+    metadata:
+      labels:
+        app: marquez-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:14
+          envFrom:
+            - secretRef:
+                name: marquez-db
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi

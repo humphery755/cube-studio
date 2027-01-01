@@ -52,3 +52,8 @@ from . import view_chat_dingtalk
 from . import view_chat_wework
 from . import view_chat_wechat
 from . import view_chat_plugin
+from . import view_tensorboard  # noqa: L48-11 TensorBoard API
+from . import view_blood
+from . import view_dashboard
+from . import view_model_define
+from . import view_monitor

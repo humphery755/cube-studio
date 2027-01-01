@@ -30,6 +30,10 @@ from flask_appbuilder.fieldwidgets import BS3TextFieldWidget, Select2ManyWidget,
 from myapp.forms import MyBS3TextAreaFieldWidget, MySelect2Widget, MyBS3TextFieldWidget, MySelectMultipleField
 from myapp.views.view_team import Project_Join_Filter, filter_join_org_project
 from myapp.views.inference_serving_mixin import InferenceServiceMixin, cronhpa_form_validator, validate_inference_scaling
+from myapp.views.inference_sidecar_mixin import InferenceSidecarMixin
+from myapp.views.inference_traffic_mixin import InferenceTrafficMixin
+from myapp.views.inference_metrics_mixin import InferenceMetricsMixin
+from myapp.utils.inference_sidecar import sidecar_v1_containers
 from flask import (
     flash,
     g,
@@ -124,20 +128,11 @@ for _llm_type in ["vllm", "vllm-distributed", "ollama", "triton-llm", "mindie", 
 LLM_INFERENCE_TYPES = ["vllm", "vllm-distributed", "triton-llm", "mindie", "mindie-distributed"]
 
 
+# sidecar 选项（2027-01-01 用户裁决「大模型网关不实现」）：网关插件类选项取消；保留 istio / jwt / open_webui
 sidecars={
-    "istio":"流量监控",
-    "rate_limit":'限速(商业版)',
-    "jwt": 'token认证(商业版)',
-    'monitor':'token统计(商业版)',
-    'whitelist':'黑白名单(商业版)',
-    'quotalimit':'额度限制(商业版)',
-    'security':'内容安全(商业版)',
-    'search':'联网查询(商业版)',
-    "retry":'失败重试(商业版)',
-    'desensitization':'数据脱敏(商业版)',
-    'prompt':'提示词模板(商业版)',
-    'value_map':'参数值映射(商业版)',
-    "value_fixed":'参数值固定(商业版)'
+    "istio": "流量监控",
+    "jwt": "token 认证",
+    "open_webui": "Open-WebUI 界面(官方镜像)",
 }
 
 class InferenceService_Filter(MyappFilter):
@@ -1047,7 +1042,7 @@ output %s
         pod_env = pod_env.replace('$model_path',model_path).replace('$model_name',service.model_name).replace('$model_version',service.model_version).replace("{{creator}}", service.created_by.username)
 
 
-        sidecar_contaners = []
+        sidecar_contaners = sidecar_v1_containers(service, port=ports[0] if ports else None)
 
         if stag == 'test' or stag == 'debug':
             try:
@@ -1110,8 +1105,11 @@ output %s
                 accounts=None,
                 username=service.created_by.username,
                 ports=pod_ports,
-                health=service.health if ':' in service.health and stag != 'debug' else None
+                health=service.health if ':' in service.health and stag != 'debug' else None,
+                sidecar=sidecar_contaners
             )
+            # WP-H：部署后下发 JWT 鉴权 Istio CRD（仅 sidecar 含 jwt 时生效）
+            self._apply_sidecar_runtime(k8s_client, service, name=name)
         except Exception as e:
             flash('deploymnet:' + str(e), 'warning')
 
@@ -1379,7 +1377,7 @@ output %s
 
 
 # 添加api
-class InferenceService_ModelView_Api(InferenceServiceMixin, InferenceService_ModelView_base, MyappModelRestApi):
+class InferenceService_ModelView_Api(InferenceSidecarMixin, InferenceTrafficMixin, InferenceMetricsMixin, InferenceServiceMixin, InferenceService_ModelView_base, MyappModelRestApi):
     datamodel = SQLAInterface(InferenceService)
     route_base = '/inferenceservice_modelview/api'
 

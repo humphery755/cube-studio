@@ -834,10 +834,24 @@ class Myapp(BaseMyappView):
                 }
             ]
         }
+        # WP-D 可观测分组：平台监控 / 数据大屏 / 数据血缘 / 可视化模型定义（innerRoute，key 对齐 routerConfig）
+        observability = {
+            "name": 'observability',
+            "title": __('可观测'),
+            "isMenu": True,
+            "isExpand": True,
+            "icon": '<svg t="1646710165879" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="33770" width="128" height="128"><path d="M512 128a384 384 0 1 0 0 768 384 384 0 0 0 0-768z m0 96a288 288 0 1 1 0 576 288 288 0 0 1 0-576z"></path></svg>',
+            "children": [
+                {"name": 'monitor', "title": __('平台监控'), "menu_type": "innerRoute"},
+                {"name": 'dashboard', "title": __('数据大屏'), "menu_type": "innerRoute"},
+                {"name": 'blood_relation', "title": __('数据血缘'), "menu_type": "innerRoute"},
+                {"name": 'model_define', "title": __('可视化模型定义'), "menu_type": "innerRoute"},
+            ]
+        }
         # if conf.get('BABEL_DEFAULT_LOCALE','zh')=='en':
         #     menu = [projetc, data, dev, ml, service]
         # else:
-        menu = [message_menu, approval_menu, projetc, data, dev, ml, service, aihub, chat]
+        menu = [message_menu, approval_menu, projetc, data, dev, ml, service, aihub, chat, observability]
 
         if conf.get('MENU', []):
             menu = conf.get('MENU', [])

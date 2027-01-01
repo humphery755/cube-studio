@@ -1,0 +1,20 @@
+# 抓取 HAMi device-plugin monitor（vGPUmonitor）指标（/metrics，端口 9394）
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: vgpu-exporter
+  namespace: monitoring
+  labels:
+    k8s-app: vgpu-exporter
+spec:
+  jobLabel: k8s-app
+  namespaceSelector:
+    matchNames:
+      - kube-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: hami-device-plugin
+  endpoints:
+    - port: monitorport
+      path: /metrics
+      interval: 30s

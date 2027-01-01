@@ -651,6 +651,35 @@ MAX_HISTORY_TASK_CPU = 0
 MAX_HISTORY_TASK_MEM = 0
 MAX_HISTORY_TASK_GPU = 0
 
+# WP-H 推理服务增强（均有缺省值）
+OPEN_WEBUI_IMAGE = os.getenv('OPEN_WEBUI_IMAGE', 'ghcr.io/open-webui/open-webui:main')
+OPEN_WEBUI_OPENAI_API_KEY = os.getenv('OPEN_WEBUI_OPENAI_API_KEY', 'sk-none')
+TENSORBOARD_IMAGE = os.getenv('TENSORBOARD_IMAGE', 'tensorflow/tensorboard:latest')
+TENSORBOARD_GATEWAY = os.getenv('TENSORBOARD_GATEWAY', 'kubeflow/kubeflow-gateway')
+INFERENCE_GATEWAY = os.getenv('INFERENCE_GATEWAY', 'kubeflow/kubeflow-gateway')
+# HPA 指标名（需与集群 Prometheus Adapter 指标对齐，可经环境覆盖）
+INFERENCE_GPU_HPA_METRIC = os.getenv('INFERENCE_GPU_HPA_METRIC', 'container_gpu_usage')
+INFERENCE_QPS_HPA_METRIC = os.getenv('INFERENCE_QPS_HPA_METRIC', 'istio_requests_per_second')
+INFERENCE_METRIC_QUERIES = {}          # 自定义监控查询覆盖：{key: promql}
+NOTEBOOK_TARGET_IMAGES = []            # 镜像保存后回写目标的镜像列表（空=沿用既有默认）
+
+# WP-D 血缘（OpenLineage+Marquez）/ 大屏（Superset）/ 模型定义（ONNX）/ 监控（Prometheus）
+BLOOD_JSON_PATH = os.getenv('BLOOD_JSON_PATH', '')      # 空=实时经 Marquez 查询；非空=读静态血缘 JSON
+BLOOD_DEFAULT_NODE = os.getenv('BLOOD_DEFAULT_NODE', 'table_ods_user_log')
+BLOOD_NAMESPACE = os.getenv('BLOOD_NAMESPACE', 'cube-studio')
+MARQUEZ_URL = os.getenv('MARQUEZ_URL', 'http://marquez.marquez.svc:5000')
+MARQUEZ_TIMEOUT = 10
+SUPERSET_URL = os.getenv('SUPERSET_URL', 'http://superset.superset.svc:8088')
+SUPERSET_USERNAME = os.getenv('SUPERSET_USERNAME', '')
+SUPERSET_PASSWORD = os.getenv('SUPERSET_PASSWORD', '')
+SUPERSET_TIMEOUT = 10
+SUPERSET_DASHBOARDS = {}      # widget_id -> Superset 嵌入仪表盘 uuid
+SUPERSET_DATASET_IDS = {}     # 平台行级裁剪用的数据集 id 映射
+DASHBOARD_TITLE = 'CubeStudio 运营大屏'
+DASHBOARD_SUBTITLE = '平台资源与任务总览'
+MODEL_DEFINE_EXPORT_DIR = os.getenv('MODEL_DEFINE_EXPORT_DIR', '/data/k8s/kubeflow/global/model_define')
+PROMETHEUS_TIMEOUT = 10
+
 # WP-B2 算力租赁 / 存储租赁（L34-1/L35-1/L35-2/DOC-6）配置
 ENABLE_RENTAL = os.getenv('ENABLE_RENTAL', 'false').lower() == 'true'
 RENTAL_WORKSPACE_FREE_GB = 20                 # workspace 免费额度（G），额度内不出账

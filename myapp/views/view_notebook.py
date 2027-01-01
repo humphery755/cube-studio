@@ -37,6 +37,7 @@ from .baseApi import (
     MyappModelRestApi
 )
 from .base import MyappFilter
+from .notebook_image_mixin import NotebookImageMixin
 from flask_appbuilder import expose
 import datetime, time, json
 from myapp.views.view_team import Project_Join_Filter, filter_join_org_project
@@ -920,7 +921,7 @@ class Notebook_ModelView_Base():
         return self._muldelete(items)
 
 # 添加api
-class Notebook_ModelView_Api(Notebook_ModelView_Base, MyappModelRestApi):
+class Notebook_ModelView_Api(NotebookImageMixin, Notebook_ModelView_Base, MyappModelRestApi):
     datamodel = SQLAInterface(Notebook)
     route_base = '/notebook_modelview/api'
 

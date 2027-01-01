@@ -1,0 +1,18 @@
+# HAMi 官方 Helm chart values（v2.8.0，Apache-2.0）
+# 与平台 VGPU_RESOURCE（nvidia.com/vgpu）一致；开关 make monitor 服务可被 Prometheus 抓取
+resourceName: nvidia.com/vgpu
+version: v2.8.0
+scheduler:
+  kubeScheduler:
+    # 与目标集群 k8s 版本匹配（按需修改）
+    imageTag: v1.28.15
+  overwriteEnv: "false"
+devicePlugin:
+  service:
+    type: ClusterIP
+    # vGPUmonitor 指标端口（容器内 9394）
+    httpPort: 9394
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9394"
+      prometheus.io/path: /metrics

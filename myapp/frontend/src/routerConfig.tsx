@@ -118,6 +118,42 @@ export const innerDynamicRouterConfig: IRouterConfigPlusItem[] = [
         element: lazy2Compont(() => import("./pages/Recharge/Recharge"))
     },
     {
+        path: '/bloodRelation',
+        title: '数据血缘',
+        key: 'blood_relation',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/Blood/Blood"))
+    },
+    {
+        path: '/dashboard',
+        title: '数据大屏',
+        key: 'dashboard',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/Dashboard/Dashboard"))
+    },
+    {
+        path: '/modelDefine',
+        title: '可视化模型定义',
+        key: 'model_define',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/ModelDefine/ModelDefine"))
+    },
+    {
+        path: '/monitor',
+        title: '平台监控',
+        key: 'monitor',
+        icon: '',
+        menu_type: 'innerRoute',
+        isCollapsed: true,
+        element: lazy2Compont(() => import("./pages/Monitor/Monitor"))
+    },
+    {
         path: '/commonRelation',
         title: '通用关系图',
         element: lazy2Compont(() => import("./pages/CommonPipeline/DWStandard") as any)
