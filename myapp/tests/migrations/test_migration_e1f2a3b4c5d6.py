@@ -40,7 +40,8 @@ class AutomlMigrationTest(unittest.TestCase):
     def test_revision_chain(self):
         migration = load_migration()
         self.assertEqual(migration.revision, 'e1f2a3b4c5d6')
-        self.assertEqual(migration.down_revision, 'a0b1c2d3e4f5')
+        # 2027-01-01 集成：迁移链重排为单链（b1c2d3e4f5a6→b2c3→c1d2→d1e2→e1f2→f3e2）
+        self.assertEqual(migration.down_revision, 'd1e2f3a4b5c6')
 
     def test_creates_automl_table(self):
         run_migration('upgrade', self.engine)

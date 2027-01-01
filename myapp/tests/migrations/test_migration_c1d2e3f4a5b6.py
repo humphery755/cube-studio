@@ -42,7 +42,8 @@ class LabelStudioMigrationTest(unittest.TestCase):
     def test_revision_chain(self):
         migration = load_migration()
         self.assertEqual(migration.revision, 'c1d2e3f4a5b6')
-        self.assertEqual(migration.down_revision, 'a0b1c2d3e4f5')
+        # 2027-01-01 集成：迁移链重排为单链（b1c2d3e4f5a6→b2c3→c1d2→d1e2→e1f2→f3e2）
+        self.assertEqual(migration.down_revision, 'b2c3d4e5f6a7')
 
     def test_creates_all_tables(self):
         run_migration('upgrade', self.engine)

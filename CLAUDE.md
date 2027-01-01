@@ -8,6 +8,8 @@ cube-studio（data-infra 上游的私有 fork，不再同步 tencentmusic 旧仓
 
 当前工作模式：**功能核查 + 分阶段补齐商业版缺口**。`docs/功能核查/`（00-条目清单 → 03-缺口清单 → 07-功能全集重组清单 → 10-遗留问题处理记录）是缺口基线，所有功能裁决都记录在案；`docs/superpowers/specs|plans/` 是各阶段设计与计划。补齐路线图：Phase 1 数据集/ML-DL 算子/chat 修复（进行中）→ Phase 2 推理服务 → Phase 3 大模型域 → Phase 4 AIHub → Phase 5 基础能力（详见 `docs/superpowers/specs/2026-12-15-catch-up-phase1-design.md` §4）。上游裁剪掉的功能优先从 git history 恢复，history 全史无源的才自研；裁决"不处理"的项不要重新翻案（见 `__issue.md` 与 10-遗留问题处理记录）。
 
+2027-01-01 起（用户指令）：**仓库外与商业版功能全部补齐**（设计 `docs/superpowers/specs/2027-01-01-commercial-external-design.md`）——多租户（`utils/tenant.py` + `ENABLE_MULTI_TENANT`）、计量计费（OpenCost 计量 + Lago 发票/钱包镜像 + 官方支付 SDK + `utils/billing/quota_scenes.py` 6 场景配额）、租赁（`utils/rental/`、`rental_instance`、`storage_lease`）、AIHub（`aihub/src/cubestudio` SDK + 运行时 + 一键转 + `automl` FLAML）、出血缘/大屏/模型定义/监控（OpenLineage+Marquez、Superset、React Flow+ONNX、Prometheus 严格客户端）、推理服务 JWT/分流/HPA/TensorBoard/镜像保存、Agent 配置（`chat_plugin` + `chat_agent`）、IM 机器人（钉钉/企业微信/微信）、8 国语言、ETL 内置引擎（`data_analysis` 47 算子 / `etl`）、镜像族与全部商业版悬空算子目录。**大模型网关（`/llm/api`、Token 中转）按用户裁决不实现**；**所有功能优先分析并集成成熟开源软件，避免重复造轮子**（选型表见设计 §7）。迁移 head：`f3e2d1c0b9a8`。
+
 ## 常用命令
 
 统一入口 `run.sh`（完整设计见 `docs/superpowers/specs/2026-12-15-run-sh-design.md`）：

@@ -3,7 +3,7 @@ import logging
 import math
 import traceback
 
-from flask import Markup,g
+from flask import Markup,g,has_request_context
 from flask_appbuilder.baseviews import expose_api
 from jinja2 import Environment, BaseLoader, DebugUndefined
 from myapp import app, appbuilder, db, cache, event_logger
@@ -647,7 +647,8 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
     # G2-5 项目组×资源类型聚合视图（数据契约；整体资源页 echart 同源渲染）
     @expose_api(description="项目组×资源类型聚合", url="/aggregate", methods=["GET"])
     def aggregate(self):
-        rows = aggregate_rows(tenant.filter_rows(pod_resource(), g.user))
+        user = g.user if has_request_context() else None
+        rows = aggregate_rows(tenant.filter_rows(pod_resource(), user))
         option = self._aggregate_echart(rows)
         return {
             "status": 0,
