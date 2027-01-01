@@ -1,0 +1,78 @@
+###########################################################
+#        FastSpeech2 微调配置（源自 PaddleSpeech
+#        examples/aishell3/tts3/conf/default.yaml，Apache-2.0）
+#        train.py 会覆盖 max_epoch / batch_size / num_workers /
+#        optimizer.learning_rate / seed 后写入 output_dir/run_config.yaml
+###########################################################
+
+fs: 24000
+n_fft: 2048
+n_shift: 300
+win_length: 1200
+window: "hann"
+
+fmin: 80
+fmax: 7600
+n_mels: 80
+
+f0min: 80
+f0max: 400
+
+batch_size: 64
+num_workers: 2
+
+model:
+    adim: 384
+    aheads: 2
+    elayers: 4
+    eunits: 1536
+    dlayers: 4
+    dunits: 1536
+    positionwise_layer_type: conv1d
+    positionwise_conv_kernel_size: 3
+    duration_predictor_layers: 2
+    duration_predictor_chans: 256
+    duration_predictor_kernel_size: 3
+    postnet_layers: 5
+    postnet_filts: 5
+    postnet_chans: 256
+    use_scaled_pos_enc: true
+    encoder_normalize_before: true
+    decoder_normalize_before: true
+    reduction_factor: 1
+    init_type: xavier_uniform
+    init_enc_alpha: 1.0
+    init_dec_alpha: 1.0
+    transformer_enc_dropout_rate: 0.2
+    transformer_enc_positional_dropout_rate: 0.2
+    transformer_enc_attn_dropout_rate: 0.2
+    transformer_dec_dropout_rate: 0.2
+    transformer_dec_positional_dropout_rate: 0.2
+    transformer_dec_attn_dropout_rate: 0.2
+    pitch_predictor_layers: 5
+    pitch_predictor_chans: 256
+    pitch_predictor_kernel_size: 5
+    pitch_predictor_dropout: 0.5
+    pitch_embed_kernel_size: 1
+    pitch_embed_dropout: 0.0
+    stop_gradient_from_pitch_predictor: true
+    energy_predictor_layers: 2
+    energy_predictor_chans: 256
+    energy_predictor_kernel_size: 3
+    energy_predictor_dropout: 0.5
+    energy_embed_kernel_size: 1
+    energy_embed_dropout: 0.0
+    stop_gradient_from_energy_predictor: false
+    spk_embed_dim: 256
+    spk_embed_integration_type: concat
+
+updater:
+    use_masking: true
+
+optimizer:
+    optim: adam
+    learning_rate: 0.001
+
+max_epoch: 200
+num_snapshots: 5
+seed: 10086

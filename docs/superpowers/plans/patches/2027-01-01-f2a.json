@@ -1,0 +1,1456 @@
+{
+  "yolo26": {
+    "project_name": "机器视觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/yolo26:20270101",
+    "gitpath": "/job-template/job/yolo26",
+    "image_describe": "yolo目标识别",
+    "job_template_name": "yolo26",
+    "job_template_describe": "yolo26目标识别：Ultralytics YOLO26 目标检测训练/评估/推理服务",
+    "job_template_workdir": "/yolo26",
+    "job_template_command": "python train.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 4,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/yolo26"
+    },
+    "job_template_args": {
+      "训练参数": {
+        "--train": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据集配置地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "训练数据集配置地址（txt/yaml/目录）",
+          "editable": 1
+        },
+        "--val": {
+          "type": "str",
+          "item_type": "str",
+          "label": "验证数据集配置地址",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "验证数据集配置地址（txt/yaml/目录）",
+          "editable": 1
+        },
+        "--classes": {
+          "type": "str",
+          "item_type": "str",
+          "label": "目标类别",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard,cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush",
+          "placeholder": "",
+          "describe": "目标类别，逗号分隔",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "batch size",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 16,
+          "placeholder": "",
+          "describe": "batch size",
+          "editable": 1
+        },
+        "--epochs": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练轮数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 300,
+          "placeholder": "",
+          "describe": "训练轮数",
+          "editable": 1
+        },
+        "--weights": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预训练权重文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/yolo26/yolo26n.pt",
+          "placeholder": "",
+          "describe": "预训练权重文件（/yolo26/yolo26{n,s,m,l,x}.pt 或自有微调模型）",
+          "editable": 1
+        },
+        "--save_model_path": {
+          "type": "str",
+          "item_type": "str",
+          "label": "最优模型保存路径",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "最优模型保存路径",
+          "editable": 1
+        },
+        "--worker": {
+          "type": "int",
+          "item_type": "int",
+          "label": "数据加载并发数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 8,
+          "placeholder": "",
+          "describe": "数据加载并发数",
+          "editable": 1
+        },
+        "--img_size": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练/测试图像尺寸",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "640",
+          "placeholder": "",
+          "describe": "训练/测试图像尺寸，单值或 宽,高",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "paddleocr": {
+    "project_name": "机器视觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/paddleocr-train:20270101",
+    "gitpath": "/job-template/job/paddleocr-train",
+    "image_describe": "paddleocr-train",
+    "job_template_name": "paddleocr",
+    "job_template_describe": "paddleocr训练与评估：基于 PaddleOCR PP-OCRv5 的文本识别(rec)/检测(det)训练与评估",
+    "job_template_version": "Release",
+    "job_template_workdir": "/app",
+    "job_template_command": "python train.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 0,
+      "help_url": "https://github.com/data-infra/cube-studio/wiki",
+      "rec_job_template": "自定义镜像"
+    },
+    "job_template_args": {
+      "训练参数": {
+        "--task": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "任务类型",
+          "require": 1,
+          "choice": [
+            "rec",
+            "det"
+          ],
+          "range": "",
+          "default": "rec",
+          "placeholder": "",
+          "describe": "任务类型：rec 文本识别 / det 文本检测",
+          "editable": 1
+        },
+        "--dataset_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "数据集根目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddleocr/dataset",
+          "placeholder": "",
+          "describe": "数据集根目录（标签文件与图片相对该目录）",
+          "editable": 1
+        },
+        "--pretrained_model": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预训练模型前缀或目录",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "预训练模型前缀或目录（eval 模式必填）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型与日志输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddleocr/output",
+          "placeholder": "",
+          "describe": "模型与日志输出目录",
+          "editable": 1
+        },
+        "--train_label_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练标签文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "train.txt",
+          "placeholder": "",
+          "describe": "训练标签文件（相对 dataset_dir 或绝对路径）",
+          "editable": 1
+        },
+        "--val_label_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "验证标签文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "val.txt",
+          "placeholder": "",
+          "describe": "验证标签文件（相对 dataset_dir 或绝对路径）",
+          "editable": 1
+        },
+        "--model_size": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "PP-OCRv5 规格",
+          "require": 0,
+          "choice": [
+            "mobile",
+            "server"
+          ],
+          "range": "",
+          "default": "mobile",
+          "placeholder": "",
+          "describe": "PP-OCRv5 规格：mobile / server",
+          "editable": 1
+        },
+        "--config": {
+          "type": "str",
+          "item_type": "str",
+          "label": "自定义基础 yaml 配置",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "自定义基础 yaml 配置；留空按 task/model_size 选官方 PP-OCRv5 配置",
+          "editable": 1
+        },
+        "--epochs": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练轮数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 100,
+          "placeholder": "",
+          "describe": "训练轮数",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "单卡 batch size",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 8,
+          "placeholder": "",
+          "describe": "单卡 batch size",
+          "editable": 1
+        },
+        "--learning_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "学习率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.001,
+          "placeholder": "",
+          "describe": "学习率",
+          "editable": 1
+        },
+        "--img_height": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练图像高度",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 48,
+          "placeholder": "",
+          "describe": "训练图像高度（rec 常用 48，det 常配合 640）",
+          "editable": 1
+        },
+        "--img_width": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练图像宽度",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 320,
+          "placeholder": "",
+          "describe": "训练图像宽度",
+          "editable": 1
+        },
+        "--num_workers": {
+          "type": "int",
+          "item_type": "int",
+          "label": "DataLoader 并发数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 4,
+          "placeholder": "",
+          "describe": "DataLoader 并发数",
+          "editable": 1
+        },
+        "--resume": {
+          "type": "str",
+          "item_type": "str",
+          "label": "续训 checkpoint 目录/前缀",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "续训 checkpoint 目录/前缀",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "train 训练 / eval 仅评估",
+          "require": 0,
+          "choice": [
+            "train",
+            "eval"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / eval 仅评估",
+          "editable": 1
+        },
+        "--paddleocr_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "PaddleOCR 源码目录",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "/opt/PaddleOCR",
+          "placeholder": "",
+          "describe": "PaddleOCR 源码目录（含 tools/train.py 与 configs/）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "vit": {
+    "project_name": "机器视觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/vit-train:20270101",
+    "gitpath": "/job-template/job/vit-train",
+    "image_describe": "vit-train",
+    "job_template_name": "vit",
+    "job_template_describe": "vit训练和评估：基于 transformers ViT 的图像分类训练与评估",
+    "job_template_version": "Release",
+    "job_template_workdir": "/app",
+    "job_template_command": "python train.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 0,
+      "help_url": "https://github.com/data-infra/cube-studio/wiki",
+      "rec_job_template": "自定义镜像"
+    },
+    "job_template_args": {
+      "训练参数": {
+        "--model_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "预训练模型目录或 Hub 模型名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "google/vit-base-patch16-224",
+          "placeholder": "",
+          "describe": "预训练模型目录或 Hub 模型名（如 google/vit-base-patch16-224）",
+          "editable": 1
+        },
+        "--dataset_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "图像数据集根目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vit/dataset",
+          "placeholder": "",
+          "describe": "图像数据集根目录（ImageFolder 类别子目录，或含 train/val 子目录）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "模型与指标输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/vit/output",
+          "placeholder": "",
+          "describe": "模型与指标输出目录",
+          "editable": 1
+        },
+        "--train_split": {
+          "type": "float",
+          "item_type": "float",
+          "label": "训练集比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.8,
+          "placeholder": "",
+          "describe": "训练集比例",
+          "editable": 1
+        },
+        "--eval_split": {
+          "type": "float",
+          "item_type": "float",
+          "label": "评估集比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.2,
+          "placeholder": "",
+          "describe": "评估集比例",
+          "editable": 1
+        },
+        "--num_classes": {
+          "type": "int",
+          "item_type": "int",
+          "label": "类别数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0,
+          "placeholder": "",
+          "describe": "类别数（0=按数据集自动推断）",
+          "editable": 1
+        },
+        "--epochs": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练轮数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 10,
+          "placeholder": "",
+          "describe": "训练轮数",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "batch size",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 16,
+          "placeholder": "",
+          "describe": "batch size",
+          "editable": 1
+        },
+        "--learning_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "学习率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2e-05,
+          "placeholder": "",
+          "describe": "学习率",
+          "editable": 1
+        },
+        "--img_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "输入图像尺寸",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 224,
+          "placeholder": "",
+          "describe": "输入图像尺寸",
+          "editable": 1
+        },
+        "--num_workers": {
+          "type": "int",
+          "item_type": "int",
+          "label": "DataLoader 并发数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 4,
+          "placeholder": "",
+          "describe": "DataLoader 并发数",
+          "editable": 1
+        },
+        "--seed": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "随机种子",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "train 训练 / eval 加载 outpu",
+          "require": 0,
+          "choice": [
+            "train",
+            "eval"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / eval 加载 output_dir 模型评估",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "swinb": {
+    "project_name": "机器视觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/swinb-train:20270101",
+    "gitpath": "/job-template/job/swinb-train",
+    "image_describe": "swinb-train",
+    "job_template_name": "swinb",
+    "job_template_describe": "swinb训练和评估：基于 MMDetection CascadeMaskRCNN-SwinB 的实例分割训练与评估",
+    "job_template_version": "Release",
+    "job_template_workdir": "/app",
+    "job_template_command": "python train.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 0,
+      "help_url": "https://github.com/data-infra/cube-studio/wiki",
+      "rec_job_template": "自定义镜像"
+    },
+    "job_template_args": {
+      "训练参数": {
+        "--model_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "Swin-B 预训练权重目录",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "Swin-B 预训练权重目录（空则用官方 ImageNet 权重 URL）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/swinb/output",
+          "placeholder": "",
+          "describe": "训练输出目录（工作目录与检查点）",
+          "editable": 1
+        },
+        "--train_ann_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练集 COCO 标注 JSON",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/swinb/annotations/train.json",
+          "placeholder": "",
+          "describe": "训练集 COCO 标注 JSON",
+          "editable": 1
+        },
+        "--eval_ann_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "验证集 COCO 标注 JSON",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/swinb/annotations/val.json",
+          "placeholder": "",
+          "describe": "验证集 COCO 标注 JSON",
+          "editable": 1
+        },
+        "--train_img_prefix": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练图片目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/swinb/images/train",
+          "placeholder": "",
+          "describe": "训练图片目录",
+          "editable": 1
+        },
+        "--eval_img_prefix": {
+          "type": "str",
+          "item_type": "str",
+          "label": "验证图片目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/swinb/images/val",
+          "placeholder": "",
+          "describe": "验证图片目录",
+          "editable": 1
+        },
+        "--num_classes": {
+          "type": "int",
+          "item_type": "int",
+          "label": "类别数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 80,
+          "placeholder": "",
+          "describe": "类别数",
+          "editable": 1
+        },
+        "--epochs": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练轮数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 12,
+          "placeholder": "",
+          "describe": "训练轮数",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "单卡 batch size",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "单卡 batch size",
+          "editable": 1
+        },
+        "--learning_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "学习率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.0001,
+          "placeholder": "",
+          "describe": "学习率",
+          "editable": 1
+        },
+        "--workers": {
+          "type": "int",
+          "item_type": "int",
+          "label": "DataLoader 并发数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "DataLoader 并发数",
+          "editable": 1
+        },
+        "--img_scale": {
+          "type": "str",
+          "item_type": "str",
+          "label": "Resize 尺寸 宽",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "1333,800",
+          "placeholder": "",
+          "describe": "Resize 尺寸 宽,高",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "train 训练 / eval 仅评估",
+          "require": 0,
+          "choice": [
+            "train",
+            "eval"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / eval 仅评估",
+          "editable": 1
+        },
+        "--tools_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "MMDetection 源码目录",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "/opt/mmdetection",
+          "placeholder": "",
+          "describe": "MMDetection 源码目录（含 tools/train.py、tools/test.py）",
+          "editable": 1
+        },
+        "--config": {
+          "type": "str",
+          "item_type": "str",
+          "label": "自定义配置模板路径",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "自定义配置模板路径（与内置模板占位符一致）；留空用内置模板",
+          "editable": 1
+        },
+        "--checkpoint": {
+          "type": "str",
+          "item_type": "str",
+          "label": "eval 模式权重路径",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "eval 模式权重路径；留空自动取 output_dir 下最新 .pth",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "structbert": {
+    "project_name": "自然语言",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/structbert-train:20270101",
+    "gitpath": "/job-template/job/structbert-train",
+    "image_describe": "structbert-train",
+    "job_template_name": "structbert",
+    "job_template_describe": "structbert训练和评估：基于 ModelScope nlp-base-trainer 的 StructBERT 文本分类训练与评估",
+    "job_template_version": "Release",
+    "job_template_workdir": "/app",
+    "job_template_command": "python train.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 0,
+      "help_url": "https://github.com/data-infra/cube-studio/wiki",
+      "rec_job_template": "自定义镜像"
+    },
+    "job_template_args": {
+      "训练参数": {
+        "--model_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "ModelScope 模型目录或 model i",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "damo/nlp_structbert_backbone_base_std",
+          "placeholder": "",
+          "describe": "ModelScope 模型目录或 model id",
+          "editable": 1
+        },
+        "--train_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练数据文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/structbert/train.csv",
+          "placeholder": "",
+          "describe": "训练数据文件（csv/tsv/jsonl/json）",
+          "editable": 1
+        },
+        "--eval_file": {
+          "type": "str",
+          "item_type": "str",
+          "label": "评估数据文件",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/structbert/eval.csv",
+          "placeholder": "",
+          "describe": "评估数据文件（csv/tsv/jsonl/json）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/structbert/output",
+          "placeholder": "",
+          "describe": "训练输出目录（ModelScope work_dir）",
+          "editable": 1
+        },
+        "--text_column": {
+          "type": "str",
+          "item_type": "str",
+          "label": "文本列名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "text",
+          "placeholder": "",
+          "describe": "文本列名",
+          "editable": 1
+        },
+        "--label_column": {
+          "type": "str",
+          "item_type": "str",
+          "label": "标签列名",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "label",
+          "placeholder": "",
+          "describe": "标签列名",
+          "editable": 1
+        },
+        "--num_labels": {
+          "type": "int",
+          "item_type": "int",
+          "label": "类别数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0,
+          "placeholder": "",
+          "describe": "类别数（0=按数据自动推断）",
+          "editable": 1
+        },
+        "--max_length": {
+          "type": "int",
+          "item_type": "int",
+          "label": "最大序列长度",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 128,
+          "placeholder": "",
+          "describe": "最大序列长度",
+          "editable": 1
+        },
+        "--epochs": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练轮数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 3,
+          "placeholder": "",
+          "describe": "训练轮数",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "单卡 batch size",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 16,
+          "placeholder": "",
+          "describe": "单卡 batch size",
+          "editable": 1
+        },
+        "--learning_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "学习率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2e-05,
+          "placeholder": "",
+          "describe": "学习率",
+          "editable": 1
+        },
+        "--seed": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 42,
+          "placeholder": "",
+          "describe": "随机种子",
+          "editable": 1
+        },
+        "--mode": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "train 训练 / eval 加载 outpu",
+          "require": 0,
+          "choice": [
+            "train",
+            "eval"
+          ],
+          "range": "",
+          "default": "train",
+          "placeholder": "",
+          "describe": "train 训练 / eval 加载 output_dir 已训练模型评估",
+          "editable": 1
+        },
+        "--delimiter": {
+          "type": "str",
+          "item_type": "str",
+          "label": "csv 分隔符",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": ",",
+          "placeholder": "",
+          "describe": "csv 分隔符（可用 , / tab / 实际制表符）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "audio-augment": {
+    "project_name": "音频处理",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/voice-process:20270101",
+    "gitpath": "/job-template/job/voice-process",
+    "image_describe": "音频数据增强",
+    "job_template_name": "audio-augment",
+    "job_template_describe": "音频数据增强：随机增益/平移/噪声/混响/拉伸/音高/压缩/频谱遮蔽/限带/背景噪声/削波，输出16-bit PCM WAV",
+    "job_template_workdir": "/app",
+    "job_template_command": "python augment-audio-dataset.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_expand": {
+      "index": 1,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/voice-process"
+    },
+    "job_template_args": {
+      "音频增强": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入音频目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/voice-process/LibriSpeech",
+          "placeholder": "",
+          "describe": "输入音频目录（递归扫描）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/voice-process/augmented",
+          "placeholder": "",
+          "describe": "输出目录（扁平化）",
+          "editable": 1
+        },
+        "--num_aug": {
+          "type": "int",
+          "item_type": "int",
+          "label": "每条音频生成的增强样本数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "每条音频生成的增强样本数（推荐 2-5）",
+          "editable": 1
+        },
+        "--seed": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0,
+          "placeholder": "",
+          "describe": "随机种子（0=用系统时间）",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "audio-clean": {
+    "project_name": "音频处理",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/voice-process:20270101",
+    "gitpath": "/job-template/job/voice-process",
+    "image_describe": "音频数据清洗",
+    "job_template_name": "audio-clean",
+    "job_template_describe": "音频数据清洗：单声道/重采样/降噪/VAD/去直流/带通/静音裁剪/RMS归一化与质量门禁，输出16-bit PCM WAV",
+    "job_template_workdir": "/app",
+    "job_template_command": "python clean-audio-dataset.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_expand": {
+      "index": 2,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/voice-process"
+    },
+    "job_template_args": {
+      "音频清洗": {
+        "--input_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输入音频目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/voice-process/LibriSpeech",
+          "placeholder": "",
+          "describe": "输入音频目录（递归扫描）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/voice-process/cleaned",
+          "placeholder": "",
+          "describe": "输出目录（保持原目录结构）",
+          "editable": 1
+        },
+        "--sr": {
+          "type": "int",
+          "item_type": "int",
+          "label": "目标采样率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 16000,
+          "placeholder": "",
+          "describe": "目标采样率（16000/22050/44100/48000）",
+          "editable": 1
+        },
+        "--trim_top_db": {
+          "type": "float",
+          "item_type": "float",
+          "label": "静音裁剪阈值 dB",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 35.0,
+          "placeholder": "",
+          "describe": "静音裁剪阈值 dB（越大越激进，推荐 30-40）",
+          "editable": 1
+        },
+        "--target_dbfs": {
+          "type": "float",
+          "item_type": "float",
+          "label": "RMS 归一化目标响度 dBFS",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": -20.0,
+          "placeholder": "",
+          "describe": "RMS 归一化目标响度 dBFS（负值，常用 -20~-16）",
+          "editable": 1
+        },
+        "--bp_low_hz": {
+          "type": "float",
+          "item_type": "float",
+          "label": "带通低截止 Hz",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 50.0,
+          "placeholder": "",
+          "describe": "带通低截止 Hz",
+          "editable": 1
+        },
+        "--bp_high_hz": {
+          "type": "float",
+          "item_type": "float",
+          "label": "带通高截止 Hz",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 7800.0,
+          "placeholder": "",
+          "describe": "带通高截止 Hz",
+          "editable": 1
+        },
+        "--min_dur": {
+          "type": "float",
+          "item_type": "float",
+          "label": "最短时长",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.4,
+          "placeholder": "",
+          "describe": "最短时长(秒)，超界跳过",
+          "editable": 1
+        },
+        "--max_dur": {
+          "type": "float",
+          "item_type": "float",
+          "label": "最长时长",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 30.0,
+          "placeholder": "",
+          "describe": "最长时长(秒)，超界跳过",
+          "editable": 1
+        },
+        "--max_clipping_ratio": {
+          "type": "float",
+          "item_type": "float",
+          "label": "最大削波率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.01,
+          "placeholder": "",
+          "describe": "最大削波率(0-1)",
+          "editable": 1
+        },
+        "--max_silence_ratio": {
+          "type": "float",
+          "item_type": "float",
+          "label": "最大静音比例",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.98,
+          "placeholder": "",
+          "describe": "最大静音比例(0-1)",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "audio-quality-assessment": {
+    "project_name": "音频处理",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/voice-process:20270101",
+    "gitpath": "/job-template/job/voice-process",
+    "image_describe": "音频质量评估",
+    "job_template_name": "audio-quality-assessment",
+    "job_template_describe": "音频质量评估：时长/峰值/RMS/削波/信噪比/动态范围/频谱/MFCC/色度统计，输出报告/CSV/图表",
+    "job_template_workdir": "/app",
+    "job_template_command": "python audio-dataset-eval.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_expand": {
+      "index": 3,
+      "rec_job_template": "自定义镜像",
+      "help_url": "/job-template/job/voice-process"
+    },
+    "job_template_args": {
+      "音频评估": {
+        "--scan-dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "音频目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/voice-process/LibriSpeech",
+          "placeholder": "",
+          "describe": "音频目录（递归扫描）",
+          "editable": 1
+        },
+        "--sr": {
+          "type": "str",
+          "item_type": "str",
+          "label": "重采样采样率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "16000",
+          "placeholder": "",
+          "describe": "重采样采样率；none/None 表示保持原采样率",
+          "editable": 1
+        },
+        "--output-dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/voice-process/result",
+          "placeholder": "",
+          "describe": "输出目录（已存在会先清空）",
+          "editable": 1
+        },
+        "--audio-ext": {
+          "type": "str",
+          "item_type": "str",
+          "label": "支持后缀",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "flac,wav,mp3,m4a",
+          "placeholder": "",
+          "describe": "支持后缀，逗号分隔，不含点",
+          "editable": 1
+        },
+        "--clip-threshold": {
+          "type": "float",
+          "item_type": "float",
+          "label": "削波判定振幅阈值",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.999,
+          "placeholder": "",
+          "describe": "削波判定振幅阈值(0-1)",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  },
+  "paddlespeech": {
+    "project_name": "听觉",
+    "image_name": "ccr.ccs.tencentyun.com/cube-studio/paddlespeech-train:20270101",
+    "gitpath": "/job-template/job/paddlespeech-train",
+    "image_describe": "paddlespeech-train",
+    "job_template_name": "paddlespeech",
+    "job_template_describe": "paddlespeech训练评估：基于 PaddleSpeech FastSpeech2 的 TTS 微调/训练与 Gradio 推理",
+    "job_template_version": "Release",
+    "job_template_workdir": "/app",
+    "job_template_command": "python train.py",
+    "job_template_volume": "",
+    "job_template_account": "",
+    "job_template_env": "",
+    "job_template_expand": {
+      "index": 0,
+      "help_url": "https://github.com/data-infra/cube-studio/wiki",
+      "rec_job_template": "自定义镜像"
+    },
+    "job_template_args": {
+      "训练参数": {
+        "--language": {
+          "type": "enum",
+          "item_type": "str",
+          "label": "语种",
+          "require": 0,
+          "choice": [
+            "zh",
+            "en"
+          ],
+          "range": "",
+          "default": "zh",
+          "placeholder": "",
+          "describe": "语种：zh 中文 / en 英文",
+          "editable": 1
+        },
+        "--dataset_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "PaddleSpeech 预处理后的数据集目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddlespeech/dataset",
+          "placeholder": "",
+          "describe": "PaddleSpeech 预处理后的数据集目录（含 metadata.jsonl / phone_id_map.txt）",
+          "editable": 1
+        },
+        "--pretrained_model_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "PaddleSpeech 预训练 checkpo",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "PaddleSpeech 预训练 checkpoint 目录（含 snapshot_iter_*.pdz + records.jsonl）",
+          "editable": 1
+        },
+        "--tools_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "PaddleSpeech 源码目录",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "/opt/PaddleSpeech",
+          "placeholder": "",
+          "describe": "PaddleSpeech 源码目录（空则尝试从已安装包定位）",
+          "editable": 1
+        },
+        "--output_dir": {
+          "type": "str",
+          "item_type": "str",
+          "label": "训练输出目录",
+          "require": 1,
+          "choice": [],
+          "range": "",
+          "default": "/mnt/{{creator}}/pipeline/example/paddlespeech/output",
+          "placeholder": "",
+          "describe": "训练输出目录（checkpoint 与 run_config.yaml）",
+          "editable": 1
+        },
+        "--epochs": {
+          "type": "int",
+          "item_type": "int",
+          "label": "训练轮数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 200,
+          "placeholder": "",
+          "describe": "训练轮数（max_epoch）",
+          "editable": 1
+        },
+        "--batch_size": {
+          "type": "int",
+          "item_type": "int",
+          "label": "batch size",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 64,
+          "placeholder": "",
+          "describe": "batch size",
+          "editable": 1
+        },
+        "--learning_rate": {
+          "type": "float",
+          "item_type": "float",
+          "label": "学习率",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 0.001,
+          "placeholder": "",
+          "describe": "学习率",
+          "editable": 1
+        },
+        "--config": {
+          "type": "str",
+          "item_type": "str",
+          "label": "自定义 FastSpeech2 yaml 配置",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "自定义 FastSpeech2 yaml 配置；留空用内置 conf/fastspeech2.yaml",
+          "editable": 1
+        },
+        "--ngpu": {
+          "type": "int",
+          "item_type": "int",
+          "label": "GPU 数量",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 1,
+          "placeholder": "",
+          "describe": "GPU 数量（0=CPU）",
+          "editable": 1
+        },
+        "--num_workers": {
+          "type": "int",
+          "item_type": "int",
+          "label": "DataLoader 并发数",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 2,
+          "placeholder": "",
+          "describe": "DataLoader 并发数",
+          "editable": 1
+        },
+        "--seed": {
+          "type": "int",
+          "item_type": "int",
+          "label": "随机种子",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": 10086,
+          "placeholder": "",
+          "describe": "随机种子",
+          "editable": 1
+        },
+        "--resume": {
+          "type": "str",
+          "item_type": "str",
+          "label": "续训 checkpoint 文件",
+          "require": 0,
+          "choice": [],
+          "range": "",
+          "default": "",
+          "placeholder": "",
+          "describe": "续训 checkpoint 文件(.pdz)或目录；复制到 output_dir/checkpoints",
+          "editable": 1
+        }
+      }
+    },
+    "force_update": true
+  }
+}
