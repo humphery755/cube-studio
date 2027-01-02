@@ -147,9 +147,7 @@ export default function TabsDetail(props: IProps) {
 
     const renderEchart = (data: any) => {
 
-        var currentOps: any = {}
-
-        eval(`currentOps=${data}`)
+        const currentOps: any = typeof data === 'string' ? JSON.parse(data) : (data || {})
 
         return <div className="bg-title p16">
 

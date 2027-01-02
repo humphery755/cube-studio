@@ -116,8 +116,7 @@ export default function NodeDetail(props: IProps) {
         </div>
     }
     const renderEchart = (data: any) => {
-        var currentOps: any = {}
-        eval(`currentOps=${data}`)
+        const currentOps: any = typeof data === 'string' ? JSON.parse(data) : (data || {})
         return <div className="bg-title p16">
             <EchartCore option={currentOps} loading={false} />
         </div>

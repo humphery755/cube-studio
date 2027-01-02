@@ -14,9 +14,7 @@ export default function ChartOptionTempalte(props: IProps) {
         if (props.url) {
             actionADUGTemplateChartOption(`${props.url}echart`, {}).then(res => {
                 const option = res.data.result
-                var currentOps: any = {}
-                eval(`currentOps=${option}`)
-                setOption(currentOps)
+                setOption(typeof option === 'string' ? JSON.parse(option) : (option || {}))
             }).catch(err => { }).finally(() => {
                 setLoading(false)
             })

@@ -41,9 +41,7 @@ export interface IDatasetExploreResult {
 export const uploadDatasetFile = (file: File): Promise<AxiosResponse<{ status: number; message: string; result: IDatasetUploadResult }>> => {
     const formData = new FormData()
     formData.append('file', file)
-    return axios.post('/dataset_modelview/api/upload_file/', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    return axios.post('/dataset_modelview/api/upload_file/', formData)
 }
 
 // 表格数据集一键探索：列统计 + 数据预览
