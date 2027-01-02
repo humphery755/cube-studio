@@ -32,7 +32,6 @@ docker pull ccr.ccs.tencentyun.com/cube-studio/ubuntu-gpu:cuda11.8.0-cudnn8-pyth
 docker pull kubeflow/training-operator:v1-8a066f9 &
 docker pull ccr.ccs.tencentyun.com/cube-studio/volcano:20230601 &
 docker pull istio/proxyv2:1.15.0 &
-docker pull minio/minio:RELEASE.2023-04-20T17-56-55Z &
 docker pull ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-ubuntu-bigdata &
 docker pull ccr.ccs.tencentyun.com/cube-studio/notebook:jupyter-ubuntu22.04-cuda11.8.0-cudnn8 &
 docker pull carlosedp/addon-resizer:v1.8.4 &

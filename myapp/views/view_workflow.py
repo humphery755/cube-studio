@@ -1,8 +1,12 @@
 import copy
+import io
 import os
 import re
+import tarfile
 import time
 import traceback
+import zipfile
+from urllib.parse import urlparse
 
 import flask
 import pandas
@@ -37,6 +41,27 @@ from flask import (
 from .base import MyappFilter
 from flask_appbuilder import expose
 import datetime, json
+
+
+_TEXT_SUFFIXES = ('.txt', '.json', '.log', '.csv')
+
+
+def _archive_text_content(raw, archive_kind):
+    """从 zip/tgz 字节流在内存中读取文本类成员并拼接，不落盘、不解压到文件系统（避免路径穿越）。"""
+    contents = []
+    if archive_kind == 'zip':
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            for member in archive.infolist():
+                if not member.is_dir() and member.filename.endswith(_TEXT_SUFFIXES):
+                    contents.append(archive.read(member).decode('utf-8', errors='replace'))
+    else:
+        with tarfile.open(fileobj=io.BytesIO(raw), mode='r:gz') as archive:
+            for member in archive.getmembers():
+                if member.isfile() and member.name.endswith(_TEXT_SUFFIXES):
+                    extracted = archive.extractfile(member)
+                    if extracted is not None:
+                        contents.append(extracted.read().decode('utf-8', errors='replace'))
+    return ''.join(part + '\n' for part in contents)
 
 
 def metric_render_items(metric_content, metric_key):
@@ -536,9 +561,11 @@ class Workflow_ModelView_Base():
                         fill_child(self, ui_node['children'], child)
                         dag.append(ui_node)
                     except Exception as e:
-                        traceback.print_exc()
+                        logging.exception('构建 workflow 节点失败: %s', e)
+                        raise
             except Exception as e:
-                traceback.print_exc()
+                logging.exception('构建 workflow 节点树失败: %s', e)
+                raise
 
         fill_child(self, dag_config, workflow_name)
         return layout_config, dag_config, self.node_detail_config, workflow_obj
@@ -547,7 +574,7 @@ class Workflow_ModelView_Base():
     @expose_api(description="workflow的执行进度",url="/web/log_node/<cluster_name>/<namespace>/<workflow_name>/<pod_name>", methods=["GET", ])
     @expose_api(description="workflow的执行进度",url="/web/log/<cluster_name>/<namespace>/<workflow_name>/<pod_name>/<file_name>", methods=["GET", ])
     def log_node(self, cluster_name, namespace, workflow_name, pod_name,file_name='main.log'):
-        log = self.get_minio_content(f'{workflow_name}/{pod_name}/{file_name}')
+        log = self.get_s3_content(f'{workflow_name}/{pod_name}/{file_name}')
         if '/web/log/' in request.path:
             return Markup("<pre><code>%s</code></pre>") % log
         return jsonify({
@@ -560,71 +587,53 @@ class Workflow_ModelView_Base():
         })
 
     # @pysnooper.snoop(watch_explode=())
-    def get_minio_content(self, key, decompress=True, download=False):
-        if '127.0.0.1' in request.host:
-            return
-        content = ''
+    # @pysnooper.snoop(watch_explode=())
+    def get_s3_content(self, key, decompress=True, download=False):
+        endpoint = conf.get('S3_ENDPOINT', '')
+        access_key = conf.get('S3_ACCESS_KEY', '')
+        secret_key = conf.get('S3_SECRET_KEY', '')
+        region = conf.get('S3_REGION', '')
+        bucket = conf.get('S3_BUCKET', '')
+        if not endpoint or not access_key or not secret_key or not bucket:
+            raise RuntimeError('S3 配置未完成：请设置 S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET')
+        if '://' not in endpoint:
+            endpoint = 'http://' + endpoint
+        parsed = urlparse(endpoint)
+        if not parsed.netloc:
+            raise RuntimeError('S3_ENDPOINT 格式非法: %s' % conf.get('S3_ENDPOINT'))
         from minio import Minio
-        try:
-            minioClient = Minio(
-                endpoint=conf.get('MINIO_HOST','minio.kubeflow:9000'),  # minio.kubeflow:9000    '9.135.92.226:9944'
-                access_key='minio',
-                secret_key='minio123',
-                secure=False
-            )
-            if download:
-                save_path = "/mlpipeline/" + key
-                os.makedirs(os.path.dirname(save_path), exist_ok=True)
-                minioClient.fget_object('mlpipeline', key, save_path)
-                response = make_response(send_from_directory(os.path.dirname(save_path), os.path.basename(save_path), as_attachment=True,conditional=True))
-                return response
-            response = None
-            try:
-                response = minioClient.get_object('mlpipeline', key)
-                content = response.data
-            except Exception as e:
-                content = str(e)
-                print(e)
-                return content
-            finally:
-                if response:
-                    response.close()
-                    response.release_conn()
+        s3_client = Minio(
+            endpoint=parsed.netloc,
+            access_key=access_key,
+            secret_key=secret_key,
+            region=region or None,
+            secure=parsed.scheme == 'https'
+        )
+        if download:
+            target_dir = os.path.realpath('/mlpipeline')
+            save_path = os.path.realpath(os.path.join(target_dir, key))
+            if os.path.commonpath([target_dir, save_path]) != target_dir:
+                raise ValueError('非法下载路径: %s' % key)
+            os.makedirs(os.path.dirname(save_path), exist_ok=True)
+            s3_client.fget_object(bucket, key, save_path)
+            return make_response(send_from_directory(
+                os.path.dirname(save_path), os.path.basename(save_path), as_attachment=True, conditional=True))
 
-        except Exception as e:
-            print(e)
-            return str(e)
+        response = s3_client.get_object(bucket, key)
+        try:
+            content = response.data
+        finally:
+            response.close()
+            response.release_conn()
 
         if decompress:
-            if '.zip' in key:
-                import zlib
-                content = zlib.decompress(content)
-            if '.tgz' in key:
-                path = 'minio/' + key
-                if os.path.exists(path):
-                    os.remove(path)
+            if key.endswith('.zip'):
+                content = _archive_text_content(content, 'zip')
+            elif '.tgz' in key:
+                content = _archive_text_content(content, 'tgz')
 
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                file = open(path,mode='wb')
-                file.write(content)
-                file.close()
-                import tarfile
-                # 打开tgz文件
-                with tarfile.open(path, 'r:gz') as tar:
-                    # 解压所有文件到指定目录
-                    tar.extractall(os.path.dirname(path))
-
-                files = os.listdir(os.path.dirname(path))
-                content = ''
-                for file in files:
-                    path = os.path.join(os.path.dirname(path),file)
-                    if os.path.isfile(path) and path[path.rindex('.'):] in ['.txt','.json','.log','.csv']:
-                        content = ''.join(open(os.path.join(os.path.dirname(path),file)).readlines())
-                        content += '\n'
-
-        # print(key[key.rindex('.'):])
-        if key[key.rindex('.'):] in ['.txt','.json','.log','.csv']:
-            if type(content)==bytes:
+        if key[key.rindex('.'):] in ['.txt', '.json', '.log', '.csv']:
+            if isinstance(content, bytes):
                 # 日志里可能夹带 tqdm 进度条/二进制等非法 UTF-8 字节，严格 decode 会抛 UnicodeDecodeError 导致整页 500，这里用 replace 兜底把非法字节替换成 �
                 content = content.decode('utf-8', errors='replace')
 
@@ -647,61 +656,52 @@ class Workflow_ModelView_Base():
         pod_yaml = __('pod未发现')
         pod_status = ''
         pod = None
-        try:
-            # from kubernetes.client import V1Pod
-            pod = k8s_client.get_pod_humanized(namespace=namespace, pod_name=pod_name)
-            if pod:
-                pod_status = pod.get("status", {}).get('phase', 'Unknown')
-                # hostIP 在下方 status 清理（del pod['status']）前提取（S4 访问入口）
-                node_detail_config['port_url'] = node_port_url(
-                    pod.get('status', {}).get('hostIP', ''), node_detail_config.get('ports', []))
-                # 去除一些比好看的，没必要的信息
-                for key in copy.deepcopy(pod['metadata'].get('annotations',{})):
-                    if 'cni' in key or 'kubectl' in key:
-                        del pod['metadata']['annotations'][key]
+        pod = k8s_client.get_pod_humanized(namespace=namespace, pod_name=pod_name)
+        if pod:
+            pod_status = pod.get("status", {}).get('phase', 'Unknown')
+            # hostIP 在下方 status 清理（del pod['status']）前提取（S4 访问入口）
+            node_detail_config['port_url'] = node_port_url(
+                pod.get('status', {}).get('hostIP', ''), node_detail_config.get('ports', []))
+            # 去除一些比好看的，没必要的信息
+            for key in copy.deepcopy(pod['metadata'].get('annotations',{})):
+                if 'cni' in key or 'kubectl' in key:
+                    del pod['metadata']['annotations'][key]
 
-                for key in ['creationTimestamp','resourceVersion','uid']:
-                    if key in pod['metadata']:
-                        del pod['metadata'][key]
+            for key in ['creationTimestamp','resourceVersion','uid']:
+                if key in pod['metadata']:
+                    del pod['metadata'][key]
 
-                for key in ['initContainers','enableServiceLinks','dnsPolicy','tolerations','terminationGracePeriodSeconds']:
-                    if key in pod['spec']:
-                        del pod['spec'][key]
+            for key in ['initContainers','enableServiceLinks','dnsPolicy','tolerations','terminationGracePeriodSeconds']:
+                if key in pod['spec']:
+                    del pod['spec'][key]
 
-                volumes = []
-                for index,volume in enumerate(pod['spec'].get('volumes',[])):
-                    if 'my-minio-cred' in str(volume) or 'kube-api-access' in str(volume):
-                        pass
-                    else:
-                        volumes.append(volume)
+            volumes = []
+            for index,volume in enumerate(pod['spec'].get('volumes',[])):
+                if 's3-cred' in str(volume) or 'kube-api-access' in str(volume):
+                    pass
+                else:
+                    volumes.append(volume)
 
-                pod['spec']['volumes']=volumes
+            pod['spec']['volumes']=volumes
 
-                if 'status' in pod:
-                    del pod['status']
+            if 'status' in pod:
+                del pod['status']
 
-                containers = []
-                for container in pod['spec']['containers']:
-                    if 'emissary' in str(container['command']):
-                        container_temp = copy.deepcopy(container)
-                        envs = []
-                        for env in container_temp.get('env',[]):
-                            if 'ARGO_' not in str(env):
-                                envs.append(env)
+            containers = []
+            for container in pod['spec']['containers']:
+                if 'emissary' in str(container['command']):
+                    container_temp = copy.deepcopy(container)
+                    envs = []
+                    for env in container_temp.get('env',[]):
+                        if 'ARGO_' not in str(env):
+                            envs.append(env)
 
-                        container_temp['env']=envs
+                    container_temp['env']=envs
 
-                        containers.append(container_temp)
+                    containers.append(container_temp)
 
-                pod['spec']['containers'] = containers
-                pod_yaml = json.dumps(pod, indent=4, ensure_ascii=False, default=str)
-
-                # import yaml
-                # pod_yaml = yaml.safe_dump(yaml.load(pod_yaml, Loader=yaml.SafeLoader), default_flow_style=False, indent=4)
-                # # print(pod)
-
-        except Exception as e:
-            print(e)
+            pod['spec']['containers'] = containers
+            pod_yaml = json.dumps(pod, indent=4, ensure_ascii=False, default=str)
 
         host_url = url_prefix() + conf.get("CLUSTERS", {}).get(cluster_name, {}).get("HOST", request.host).split('|')[-1]
 
@@ -716,13 +716,10 @@ class Workflow_ModelView_Base():
 
         echart_option = ''
         metric_content = ''
-        try:
-            if node_detail_config['metric_key']:
-                metric_content = self.get_minio_content(node_detail_config['metric_key'],decompress=True)
-                # print(metric_content)
-                metric_content = metric_content
-        except Exception as e:
-            print(e)
+        if node_detail_config['metric_key']:
+            metric_content = self.get_s3_content(node_detail_config['metric_key'],decompress=True)
+            # print(metric_content)
+            metric_content = metric_content
 
         message = node_detail_config.get('message', '')
         node_type = node_detail_config.get('node_type', '')

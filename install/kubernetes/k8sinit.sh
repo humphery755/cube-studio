@@ -61,13 +61,14 @@ REGISTRY_USER=""
 REGISTRY_PASSWORD=""
 DOCKER_CONFIG=""
 SECRET_NAME="hubsecret"
-# k3s 内置 local-path-provisioner 的 StorageClass（provisioner rancher.io/local-path）；只用于 workspace 以外的 PVC
-STORAGE_CLASS="local-path"
 ORG="public"
 GATEWAY_NODEPORT="30080"
 ASSUME_YES=0
 WORKSPACE_HOST_PATH_OPT=""
 PROBE_IMAGE=""
+# 平台登记的额外镜像仓库 hubsecret（repository.hubsecret 非 hubsecret 的那些，如 registry-example-com），
+# 每项格式 <secret名>=<仓库地址>，可重复多次
+EXTRA_PULL_SECRETS=()
 # 探测 pod 等到结束的上限（秒）
 PROBE_TIMEOUT=60
 
@@ -96,8 +97,13 @@ usage() {
   --registry-password <p>     私有镜像仓库密码
   --docker-config <文件>      改用 docker 的 config.json 生成拉取 secret（与 --registry-* 二选一）
   --secret-name <名>          拉取 secret 名称，默认 hubsecret（对应 config.py HUBSECRET）
-  --storage-class <名>        workspace 以外 PVC（argo minio）用的存储类，默认 local-path，
-                              即 k3s 内置 local-path-provisioner（provisioner rancher.io/local-path）
+  --extra-pull-secret <名>=<仓库地址>
+                              平台登记的其它镜像仓库拉取 secret（对应平台的 repository.hubsecret，
+                              如 registry-example-com=registry.example.com），可重复多次；凭据复用
+                              --docker-config 中该仓库的 auth 或 --registry-* 的值
+  S3_ENDPOINT / S3_BUCKET / S3_REGION / S3_ACCESS_KEY / S3_SECRET_KEY
+                              Argo 产物仓库 s3 配置（环境变量或仓库根 .env.local）；install 必需
+                              S3_ENDPOINT / S3_BUCKET / S3_ACCESS_KEY / S3_SECRET_KEY，S3_REGION 可选
   --workspace-host-path <路径> workspace 在节点上的宿主机目录，必须与平台后端看到的是同一份
                               （后端取 .env.local 的 WORKSPACE_HOST_PATH）。未传时依次取：环境变量
                               WORKSPACE_HOST_PATH、仓库根 .env.local 的 WORKSPACE_HOST_PATH，
@@ -143,6 +149,19 @@ resolve_workspace_host_path() {
   fi
 }
 
+# --extra-pull-secret 每项必须是 <secret名>=<仓库地址>；secret 名同时是 K8s 资源名（小写字母数字中划线）
+validate_extra_pull_secrets() {
+  local pair name server
+  [[ ${#EXTRA_PULL_SECRETS[@]} -gt 0 ]] || return 0
+  for pair in "${EXTRA_PULL_SECRETS[@]}"; do
+    [[ $pair == *=* ]] || die "--extra-pull-secret 格式应为 <名>=<仓库地址>，当前: $pair"
+    name=${pair%%=*}
+    server=${pair#*=}
+    [[ -n $name && -n $server ]] || die "--extra-pull-secret 的名与仓库地址都不能为空，当前: $pair"
+    [[ $name =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "--extra-pull-secret 的 secret 名不合法（小写字母数字中划线）: $name"
+  done
+}
+
 parse_args() {
   COMMAND="${1:-}"
   case "$COMMAND" in
@@ -160,7 +179,7 @@ parse_args() {
       --registry-password) require_value "$@"; REGISTRY_PASSWORD="$2"; shift 2 ;;
       --docker-config) require_value "$@"; DOCKER_CONFIG="$2"; shift 2 ;;
       --secret-name) require_value "$@"; SECRET_NAME="$2"; shift 2 ;;
-      --storage-class) require_value "$@"; STORAGE_CLASS="$2"; shift 2 ;;
+      --extra-pull-secret) require_value "$@"; EXTRA_PULL_SECRETS+=("$2"); shift 2 ;;
       --workspace-host-path) require_value "$@"; WORKSPACE_HOST_PATH_OPT="$2"; shift 2 ;;
       --probe-image) require_value "$@"; PROBE_IMAGE="$2"; shift 2 ;;
       --org) require_value "$@"; ORG="$2"; shift 2 ;;
@@ -174,11 +193,23 @@ parse_args() {
   [[ -n $KUBECONFIG ]] || die "缺少 --kubeconfig <集群 kubeconfig 文件>"
   [[ -f $KUBECONFIG ]] || die "--kubeconfig 文件不存在: $KUBECONFIG"
   resolve_workspace_host_path
+  validate_extra_pull_secrets
 }
 
 preflight() {
   command -v kubectl >/dev/null 2>&1 || die "未找到 kubectl"
   k get nodes >/dev/null || die "无法连接集群：kubectl --kubeconfig $KUBECONFIG get nodes 失败"
+}
+
+# 平台后端以当前用户身份直接读写宿主机 workspace 目录（样本上传/数据集/示例下发）；
+# 目录存在但不可写时后端 os.makedirs 直接 PermissionError，这里提前拦截并给出修复命令。
+# 本机没有该路径时跳过（远程 kubeconfig 或节点侧独立挂载），节点侧由 probe_workspace_on_nodes 验证。
+prepare_workspace_host_dir() {
+  [[ -d $WORKSPACE_HOST_PATH ]] || return 0
+  if [[ ! -w $WORKSPACE_HOST_PATH ]]; then
+    die "workspace 宿主机目录 $WORKSPACE_HOST_PATH 当前用户 $(id -un) 不可写（属主 $(stat -c '%U:%G' "$WORKSPACE_HOST_PATH")）：平台后台上传/下载会 PermissionError。
+  修复：sudo chown -R $(id -un):$(id -gn) \"$WORKSPACE_HOST_PATH\" 后重新执行 install"
+  fi
 }
 
 # 平台 istio 清单固定使用 nodePort 8080（kubeflow-gateway-8080）；集群 kube-apiserver 的
@@ -244,6 +275,54 @@ create_pull_secrets() {
         --docker-username="$REGISTRY_USER" --docker-password="$REGISTRY_PASSWORD" \
         -n "$ns" --dry-run=client -o yaml | k apply -f -
     fi
+  done
+}
+
+# 从 docker config.json 取指定仓库的用户名与密码（逐行输出 user/password）；找不到返回非零
+docker_config_credentials() {
+  local file=$1 server=$2
+  command -v python3 >/dev/null 2>&1 || die "解析 --docker-config 需要 python3"
+  python3 - "$file" "$server" <<'PY'
+import base64, json, sys
+cfg = json.load(open(sys.argv[1]))
+auths = cfg.get('auths') or {}
+server = sys.argv[2]
+entry = auths.get(server) or auths.get(server.rstrip('/')) or auths.get(server.rstrip('/') + '/')
+if not entry:
+    sys.exit(1)
+user, password = entry.get('username'), entry.get('password')
+if not user and entry.get('auth'):
+    user, _, password = base64.b64decode(entry['auth']).decode().partition(':')
+if not user or password is None:
+    sys.exit(1)
+print(user)
+print(password)
+PY
+}
+
+# 平台可登记多个镜像仓库（repository 表，每个有独立 hubsecret 名）；平台调度 pod 会同时挂
+# HUBSECRET 与所用仓库的 hubsecret，缺任何一个 kubelet 都报 FailedToRetrieveImagePullSecret
+create_extra_pull_secrets() {
+  local pair name server creds user password ns
+  [[ ${#EXTRA_PULL_SECRETS[@]} -gt 0 ]] || return 0
+  for pair in "${EXTRA_PULL_SECRETS[@]}"; do
+    name=${pair%%=*}
+    server=${pair#*=}
+    if [[ -n $DOCKER_CONFIG ]]; then
+      creds=$(docker_config_credentials "$DOCKER_CONFIG" "$server") || \
+        die "--extra-pull-secret $pair: --docker-config $DOCKER_CONFIG 里没有仓库 $server 的凭据"
+      user=$(printf '%s\n' "$creds" | sed -n '1p')
+      password=$(printf '%s\n' "$creds" | sed -n '2p')
+    else
+      user=$REGISTRY_USER
+      password=$REGISTRY_PASSWORD
+    fi
+    for ns in "${SECRET_NAMESPACES[@]}"; do
+      log "在 $ns 建镜像拉取 secret $name（仓库 $server）"
+      k create secret docker-registry "$name" --docker-server="$server" \
+        --docker-username="$user" --docker-password="$password" \
+        -n "$ns" --dry-run=client -o yaml | k apply -f -
+    done
   done
 }
 
@@ -378,23 +457,60 @@ EOF
   done
 }
 
-create_minio_pvc() {
-  # argo 自带的 minio 数据卷（清单 argo/install-3.4.3-all.yaml 引用 kubeflow/minio-pvc）；走 --storage-class 动态供给
-  log "在 kubeflow 建 minio-pvc（$STORAGE_CLASS ReadWriteOnce）"
-  k apply -f - <<EOF
+# 平台对象存储（s3 协议）：Argo Workflow 产物仓库连接信息取环境变量或仓库根 .env.local
+load_s3_settings() {
+  local key val
+  for key in S3_ENDPOINT S3_BUCKET S3_REGION S3_ACCESS_KEY S3_SECRET_KEY; do
+    val=${!key:-}
+    if [[ -z $val ]]; then
+      val=$(env_local_value "$key" 2>/dev/null) || val=""
+    fi
+    printf -v "$key" '%s' "$val"
+  done
+  [[ -n $S3_ENDPOINT ]] || die "S3_ENDPOINT 未配置：请在环境变量或 .env.local 中设置（Argo 产物仓库 s3 地址）"
+  [[ -n $S3_BUCKET ]] || die "S3_BUCKET 未配置：请在环境变量或 .env.local 中设置（Argo 产物仓库桶名）"
+  [[ -n $S3_ACCESS_KEY ]] || die "S3_ACCESS_KEY 未配置：请在环境变量或 .env.local 中设置"
+  [[ -n $S3_SECRET_KEY ]] || die "S3_SECRET_KEY 未配置：请在环境变量或 .env.local 中设置"
+}
+
+create_s3_secret() {
+  local ns
+  for ns in "${WORKLOAD_NAMESPACES[@]}"; do
+    log "在 $ns 建对象存储 secret s3-cred"
+    k apply -f - <<EOF
 apiVersion: v1
-kind: PersistentVolumeClaim
+kind: Secret
 metadata:
-  name: minio-pvc
-  namespace: kubeflow
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 500Gi
-  storageClassName: $STORAGE_CLASS
+  name: s3-cred
+  namespace: $ns
+stringData:
+  accesskey: "$S3_ACCESS_KEY"
+  secretkey: "$S3_SECRET_KEY"
+type: Opaque
 EOF
+  done
+}
+
+# Argo Workflow 产物仓库 s3 配置：由 S3_ENDPOINT / S3_BUCKET / S3_REGION 生成并 patch 到 workflow-controller-configmap
+patch_argo_s3_repository() {
+  local endpoint=$S3_ENDPOINT insecure=true patch
+  case "$endpoint" in
+    https://*) insecure=false; endpoint=${endpoint#https://} ;;
+    http://*) endpoint=${endpoint#http://} ;;
+  esac
+  endpoint=${endpoint%/}
+  patch=$(python3 - "$endpoint" "$S3_BUCKET" "$S3_REGION" "$insecure" <<'PY'
+import json, sys
+endpoint, bucket, region, insecure = sys.argv[1:5]
+lines = ['archiveLogs: true', 's3:', f'  endpoint: {endpoint}', f'  bucket: {bucket}', f'  insecure: {insecure}']
+if region:
+    lines.append(f'  region: {region}')
+lines += ['  accessKeySecret:', '    name: s3-cred', '    key: accesskey', '  secretKeySecret:', '    name: s3-cred', '    key: secretkey']
+print(json.dumps({'data': {'artifactRepository': '\n'.join(lines) + '\n'}}))
+PY
+)
+  log "配置 Argo artifactRepository（s3 $endpoint/$S3_BUCKET）"
+  k -n kubeflow patch configmap workflow-controller-configmap --type merge -p "$patch"
 }
 
 apply_rbac() {
@@ -515,18 +631,19 @@ do_install() {
 
   preflight
   check_nodeport_range
-  k get storageclass "$STORAGE_CLASS" >/dev/null || \
-    die "存储类 $STORAGE_CLASS 不存在：请先在集群准备存储类（本脚本不负责装存储），或用 --storage-class 指定已有存储类"
-
+  prepare_workspace_host_dir
   label_nodes
   create_namespaces
   probe_workspace_on_nodes
   create_pull_secrets
+  create_extra_pull_secrets
   create_workspace_pvcs
-  create_minio_pvc
+  load_s3_settings
+  create_s3_secret
   apply_rbac
   apply_istio
   apply_argo
+  patch_argo_s3_repository
   apply_train_operator
   apply_other_operators
   verify_required
@@ -576,7 +693,7 @@ do_uninstall() {
   log "移除节点 label"
   k label node --all cpu- train- notebook- service- org- istio- kubeflow- gpu-
 
-  echo "清理完成。共享存储上的 workspace 数据（$WORKSPACE_HOST_PATH）保留；minio 等动态 PV 由存储类回收策略决定。"
+  echo "清理完成。共享存储上的 workspace 数据（$WORKSPACE_HOST_PATH）保留；动态 PV 由存储类回收策略决定。"
 }
 
 main() {

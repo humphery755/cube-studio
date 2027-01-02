@@ -972,12 +972,8 @@ CHECK_WORKSPACE_SIZE = [
     WORKSPACE_HOST_PATH,
     ARCHIVES_HOST_PATH,
 ]
-# 定时定时检查清理旧数据的目录
-DELETE_OLD_DATA = [
-    "/data/k8s/kubeflow/minio/mlpipeline",
-    "/data/k8s/kubeflow/minio/mlpipeline/pipelines",
-    "/data/k8s/kubeflow/minio/mlpipeline/artifacts"
-]
+# 定时定时检查清理旧数据的目录（产物存于外部 s3，清理由对象存储桶策略负责）
+DELETE_OLD_DATA = []
 # prometheus地址
 PROMETHEUS = 'prometheus-k8s.monitoring:9090'
 # nni默认镜像
@@ -1008,7 +1004,12 @@ SERVICE_EXCLUSIVE = False   # 内部服务 启动是否独占资源
 NOTEBOOK_EXPIRE_REMIND_DAYS = 7     # 过期前 N 天向归属用户推送续期提醒
 NOTEBOOK_RENEW_DAYS = 30            # 续期 action 默认延长 expire 的天数
 
-MINIO_HOST = 'minio.kubeflow:9000'
+# 平台对象存储（s3 协议）：Argo Workflow 产物/日志归档与平台读取共用；连接信息由环境变量注入（dev 取 .env.local）
+S3_ENDPOINT = os.getenv('S3_ENDPOINT', '')
+S3_ACCESS_KEY = os.getenv('S3_ACCESS_KEY', '')
+S3_SECRET_KEY = os.getenv('S3_SECRET_KEY', '')
+S3_REGION = os.getenv('S3_REGION', '')
+S3_BUCKET = os.getenv('S3_BUCKET', '')
 
 # 多行分割内网特定host
 HOSTALIASES='''

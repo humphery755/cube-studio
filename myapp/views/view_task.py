@@ -198,7 +198,7 @@ class Task_ModelView_Base():
         'outputs': StringField(
             label= _('输出'),
             default=Task.outputs.default.arg,
-            description= _('task输出文件，支持容器目录文件和minio存储路径'),
+            description= _('task输出文件，支持容器目录文件和对象存储路径'),
             widget=MyBS3TextAreaFieldWidget(rows=3)
         ),
     }

@@ -105,9 +105,9 @@ docker-compose -f docker-compose.yml  up
 
 ![k8s配置](https://cube-studio.oss-cn-hangzhou.aliyuncs.com/docs/image/localk8s.jpg)
 
-3) 修改minio地址
+3) 配置对象存储（s3 协议）
 
-将远端k8s上的kubeflow命名空间下的minio服务改为nodeport类型，然后修改myapp/config.py中的MINIO_HOST为minio服务的ip:nodeport
+在仓库根 `.env.local` 中配置 `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_REGION` / `S3_BUCKET`（后端读取；工作流产物仓库的 s3 配置见 `install/kubernetes/argo/install-3.4.3-all.yaml` 的 `artifactRepository`）。
 
 #### 前端页面本机开发和构建
 

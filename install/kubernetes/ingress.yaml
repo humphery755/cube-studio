@@ -59,10 +59,6 @@ spec:
   rules:
     - http:
         paths:
-          - path: /minio/
-            backend:
-              serviceName: minio-service
-              servicePort: 9000
           - path: /pipeline/
             backend:
               serviceName: ml-pipeline-ui

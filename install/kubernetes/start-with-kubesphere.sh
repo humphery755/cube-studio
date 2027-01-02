@@ -75,7 +75,6 @@ kubectl apply -f gateway.yaml
 kubectl apply -f virtual.yaml
 
 # 部署argo
-kubectl apply -f argo/minio-pv-pvc-hostpath.yaml
 kubectl apply -f argo/pipeline-runner-rolebinding.yaml
 kubectl apply -f argo/install-3.4.3-all.yaml
 

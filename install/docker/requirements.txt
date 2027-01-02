@@ -44,7 +44,7 @@ kubernetes==28.1.0          #  Kubernetes Python客户端库
 statsd==4.0.1               # 是一个用于发送统计数据到StatsD服务器的库。
 redis==5.0.1                # redis数据库连接
 pymysql==1.1.0              # 连接mysql数据库
-minio==7.1.17               # MinIO Python客户端库
+minio==7.1.17               # s3 兼容对象存储 Python 客户端库
 markdown==3.4.4             # Markdown文本转换库
 croniter==1.4.1             # cron表达式解析库
 contextlib2==21.6.0         # 用于提供与contextlib模块相似的功能

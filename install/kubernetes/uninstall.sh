@@ -97,7 +97,6 @@ kubectl delete -f virtual.yaml
 # 部署argo
 kubectl delete -f argo/pipeline-runner-rolebinding.yaml
 kubectl delete -f argo/install-3.4.3-all.yaml
-kubectl delete -f argo/minio-pv-pvc-hostpath.yaml
 
 # 部署trainjob:tfjob/pytorchjob/mpijob/mxnetjob/xgboostjobs
 kubectl delete -f kubeflow/sa-rbac.yaml
@@ -107,8 +106,8 @@ kubectl delete -k kubeflow/train-operator/manifests/overlays/standalone
 kubectl delete -f spark/install.yaml
 
 # 部署paddlejob
-kubectl apply -f paddle/crd.yaml
-kubectl apply -f paddle/operator.yaml
+kubectl delete -f paddle/operator.yaml
+kubectl delete -f paddle/crd.yaml
 
 # 部署管理平台
 kubectl delete configmap kubernetes-config -n infra

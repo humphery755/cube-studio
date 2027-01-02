@@ -129,7 +129,7 @@ ccr.ccs.tencentyun.com/cube-studio/model_register:20230501
             "choice": [],
             "range": "",
             "default": "",
-            "placeholder": "如 minio://bucket/path/to/model",
+            "placeholder": "如 s3://bucket/path/to/model",
             "describe": "模型文件/目录地址，如对象存储路径",
             "editable": 1
         },
@@ -207,7 +207,7 @@ ccr.ccs.tencentyun.com/cube-studio/model_register:20230501
 ### 3.1 典型场景：训练完成后注册
 
 1. **在流水线中**  
-   - 上游节点：训练任务，将模型保存到某路径（如对象存储 `minio://bucket/project/run_id/model`）。  
+   - 上游节点：训练任务，将模型保存到某路径（如对象存储 `s3://bucket/project/run_id/model`）。  
    - 下游节点：选择「model-register」任务模板，填写参数（见下），并保证该节点能拿到上游输出的模型路径。
 
 2. **单独创建一次「注册模型」任务**  
@@ -220,7 +220,7 @@ ccr.ccs.tencentyun.com/cube-studio/model_register:20230501
 | 部署项目名 | 平台中已存在的项目组，与「模型管理」中的项目一致 | `public`、`my-project` |
 | 模型名 | 唯一标识该模型的名称，建议 a-z、0-9、-，最长 54 字符 | `iris-classifier`、`recommend-v1` |
 | 模型版本号 | 便于区分的版本字符串 | `v2022.10.01.1`、`v1.0.0` |
-| 模型地址 | 训练产出模型所在路径（对象存储或平台可访问路径） | `minio://bucket/path/to/saved_model` |
+| 模型地址 | 训练产出模型所在路径（对象存储或平台可访问路径） | `s3://bucket/path/to/saved_model` |
 | 模型指标 | 可选，训练得到的指标，可 JSON | `{"accuracy":0.95,"auc":0.88}` |
 | 模型描述 | 简短说明 | `iris 分类模型 v1` |
 | 模型框架 | 训练/算法框架 | `tf`、`pytorch`、`onnx` 等 |
@@ -240,7 +240,7 @@ python launcher.py \
   --project_name public \
   --model_name my-model \
   --model_version v2022.10.01.1 \
-  --model_path minio://bucket/path/to/model \
+  --model_path s3://bucket/path/to/model \
   --model_metric '{"accuracy":0.95}' \
   --describe "我的模型描述" \
   --framework pytorch \
@@ -250,7 +250,7 @@ python launcher.py \
 ### 3.5 使用注意
 
 - **项目组**：`project_name` 必须在平台「项目/项目组」中已存在，否则会报「不存在项目组」并退出。  
-- **模型路径**：`model_path` 必须是任务运行环境可访问的路径（如集群内 MinIO、NFS 等），模型管理只存路径与元数据，不在此步骤上传文件。  
+- **模型路径**：`model_path` 必须是任务运行环境可访问的路径（如 s3 对象存储、NFS 等），模型管理只存路径与元数据，不在此步骤上传文件。  
 - **权限**：任务使用的身份（对应 `KFJ_CREATOR`）需有模型仓库 API 的调用权限，否则会注册/更新失败。
 
 按上述方式在平台注册模板并配置参数后，用户即可在流水线或单次任务中通过「model-register」将训练好的模型注册到模型管理模块，并在模型管理中进行版本管理与后续使用。

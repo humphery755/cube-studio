@@ -93,7 +93,9 @@ run_k8sinit() {
     esac
   done
   : > "$FAKE_KUBECTL_LOG"
-  OUT=$(env -u WORKSPACE_HOST_PATH \
+  OUT=$(env -u WORKSPACE_HOST_PATH -u S3_ENDPOINT -u S3_BUCKET -u S3_REGION -u S3_ACCESS_KEY -u S3_SECRET_KEY \
+        S3_ENDPOINT=http://s3.test:9000 S3_BUCKET=test-bucket S3_REGION=test-region \
+        S3_ACCESS_KEY=test-ak S3_SECRET_KEY=test-sk \
         PATH="$FAKE_BIN:$PATH" FAKE_KUBECTL_FAIL="$fail" FAKE_KUBECTL_FAIL_MSG="$fail_msg" \
         FAKE_KUBECTL_GPU="$gpu" FAKE_KUBECTL_NODES="$nodes" FAKE_KUBECTL_IMAGES="$images" \
         FAKE_KUBECTL_POD_PHASE="$pod_phase" FAKE_KUBECTL_FAIL_POD="$fail_pod" \
@@ -138,8 +140,9 @@ STD_INSTALL=(install --kubeconfig "$KUBECONFIG_FILE" --registry-server registry.
 run_k8sinit -- --help
 expect_code "--help 退出 0 并打印用法" 0 "k8sinit.sh install"
 
-if [[ "$OUT" == *"--storage-class"* && "$OUT" == *"--gateway-nodeport"* && "$OUT" == *"--docker-config"* \
-      && "$OUT" == *"--workspace-host-path"* && "$OUT" == *"--probe-image"* && "$OUT" == *"--yes"* ]]; then
+if [[ "$OUT" == *"--gateway-nodeport"* && "$OUT" == *"--docker-config"* \
+      && "$OUT" == *"--workspace-host-path"* && "$OUT" == *"--probe-image"* && "$OUT" == *"--yes"* \
+      && "$OUT" == *"--extra-pull-secret"* ]]; then
   ok "--help 列出全部选项"
 else
   bad "--help 列出全部选项" "输出：$OUT"
@@ -159,6 +162,14 @@ expect_code "install 只给 --registry-server 缺用户名密码报错" 1 "--reg
 
 run_k8sinit -- install --kubeconfig "$KUBECONFIG_FILE" --bogus-flag
 expect_code "install 未知参数报错" 1 "未知参数"
+
+run_k8sinit -- install --kubeconfig "$KUBECONFIG_FILE" --registry-server registry.example.com \
+  --registry-user u --registry-password p --extra-pull-secret noseparator
+expect_code "--extra-pull-secret 缺 = 号报错" 1 "--extra-pull-secret"
+
+run_k8sinit -- install --kubeconfig "$KUBECONFIG_FILE" --registry-server registry.example.com \
+  --registry-user u --registry-password p --extra-pull-secret Bad_Name=registry.example.com
+expect_code "--extra-pull-secret secret 名不合法报错" 1 "secret 名不合法"
 
 run_k8sinit -- uninstall --kubeconfig "$KUBECONFIG_FILE"
 expect_code "uninstall 未确认（非交互）报错" 1 "--yes"
@@ -211,13 +222,17 @@ for ns in pipeline automl jupyter service aihub; do
   fi
 done
 
-# 其余 PVC 走 --storage-class（默认 local-path）
-if block_has "apply -f -" "name: minio-pvc" "namespace: kubeflow" \
-   && block_has "apply -f -" "name: minio-pvc" "storageClassName: local-path" \
-   && block_has "apply -f -" "name: minio-pvc" "ReadWriteOnce"; then
-  ok "install 建 argo minio 的 PVC（local-path RWO）"
+# 对象存储：业务 ns 建 s3-cred secret；Argo artifactRepository 配为环境/.env.local 的 s3
+if block_has "apply -f -" "name: s3-cred" "namespace: pipeline" \
+   && block_has "apply -f -" "name: s3-cred" 'accesskey: "test-ak"' \
+   && log_has "patch configmap workflow-controller-configmap" \
+   && log_has "endpoint: s3.test:9000" \
+   && log_has "bucket: test-bucket" \
+   && log_has "region: test-region" \
+   && log_has "insecure: true"; then
+  ok "install 建 s3-cred secret 并按 S3_* 配置 Argo artifactRepository"
 else
-  bad "install 建 argo minio 的 PVC（local-path RWO）" "日志：$(cat "$FAKE_KUBECTL_LOG" | head -80)"
+  bad "install 建 s3-cred secret 并按 S3_* 配置 Argo artifactRepository" "日志：$(cat "$FAKE_KUBECTL_LOG" | head -80)"
 fi
 
 # 节点探测：先确认每个节点上 workspace 目录存在，再建 PV
@@ -299,6 +314,18 @@ else
   bad "install 输出集群入口地址" "输出：$OUT"
 fi
 
+# workspace 宿主机目录存在但当前用户不可写 → install 提前报错并给出 chown 修复命令
+if [ "$(id -u)" = 0 ]; then
+  skip "workspace 宿主机目录不可写时预检报错" "root 下 chmod 555 目录仍可写，无法构造不可写场景"
+else
+  RO_WS="$TMP_ROOT/ro-ws"
+  mkdir -p "$RO_WS"
+  chmod 555 "$RO_WS"
+  run_k8sinit -- "${STD_INSTALL[@]}" --workspace-host-path "$RO_WS"
+  expect_code "workspace 宿主机目录不可写时预检报错" 1 "不可写"
+  chmod 755 "$RO_WS"
+fi
+
 # workspace 路径来源：--workspace-host-path > 环境变量 WORKSPACE_HOST_PATH > 仓库 .env.local > 上游默认
 run_k8sinit --env WORKSPACE_HOST_PATH=/srv/shared/ws -- "${STD_INSTALL[@]}"
 if block_has "apply -f -" "hostPath:" "path: /srv/shared/ws"; then
@@ -367,16 +394,36 @@ else
   bad "install --docker-config 生成 dockerconfigjson secret" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -80)"
 fi
 
-# 自定义 storage-class / 网关端口 / org / secret 名
-run_k8sinit -- "${STD_INSTALL[@]}" --storage-class nfs-rwx --gateway-nodeport 80 --org gpu-a --secret-name my-secret
-expect_code "install 自定义选项退出 0" 0
-if block_has "apply -f -" "name: minio-pvc" "storageClassName: nfs-rwx" \
-   && block_has "apply -f -" "persistentVolumeReclaimPolicy: Retain" "hostPath:" \
-   && ! block_has "apply -f -" "persistentVolumeReclaimPolicy: Retain" "storageClassName: nfs-rwx"; then
-  ok "--storage-class 只作用于其余 PVC，workspace 仍是 hostPath 共享卷"
+# 平台可登记多个镜像仓库（repository.hubsecret 如 registry-example-com）：--extra-pull-secret 用凭据在各 ns 建同名 secret
+run_k8sinit -- "${STD_INSTALL[@]}" --extra-pull-secret registry-example-com=registry.example.com
+expect_code "install 带 --extra-pull-secret 退出 0" 0
+for ns in pipeline automl jupyter service aihub kubeflow; do
+  if log_has "create secret docker-registry registry-example-com --docker-server=registry.example.com --docker-username=u --docker-password=p -n $ns"; then
+    ok "install 在 $ns 建额外仓库 secret registry-example-com"
+  else
+    bad "install 在 $ns 建额外仓库 secret registry-example-com" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -40)"
+  fi
+done
+
+# docker-config 分支：从 config.json 该仓库的 auth 提取用户名密码
+DOCKER_CONFIG_CRED_FILE="$TMP_ROOT/docker-config-cred.json"
+printf '{"auths":{"registry.example.com":{"auth":"%s"}}}' "$(printf 'tuser:tpass' | base64)" > "$DOCKER_CONFIG_CRED_FILE"
+run_k8sinit -- install --kubeconfig "$KUBECONFIG_FILE" --docker-config "$DOCKER_CONFIG_CRED_FILE" \
+  --extra-pull-secret registry-example-com=registry.example.com
+expect_code "install 用 --docker-config 解析额外仓库凭据退出 0" 0
+if log_has "create secret docker-registry registry-example-com --docker-server=registry.example.com --docker-username=tuser --docker-password=tpass -n pipeline"; then
+  ok "额外仓库 secret 从 docker config 的 auth 提取用户名密码"
 else
-  bad "--storage-class 只作用于其余 PVC，workspace 仍是 hostPath 共享卷" "日志：$(cat "$FAKE_KUBECTL_LOG" | head -80)"
+  bad "额外仓库 secret 从 docker config 的 auth 提取用户名密码" "日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -40)"
 fi
+
+run_k8sinit -- install --kubeconfig "$KUBECONFIG_FILE" --docker-config "$DOCKER_CONFIG_FILE" \
+  --extra-pull-secret registry-example-com=registry.example.com
+expect_code "docker config 中没有该仓库凭据时报错" 1 "没有仓库 registry.example.com"
+
+# 自定义网关端口 / org / secret 名
+run_k8sinit -- "${STD_INSTALL[@]}" --gateway-nodeport 80 --org gpu-a --secret-name my-secret
+expect_code "install 自定义选项退出 0" 0
 if log_lacks "nodePort: 30080" && grep -qx '      nodePort: 80' "$FAKE_KUBECTL_LOG" \
    && block_has "apply -f -" "kind: CustomResourceDefinition"; then
   ok "--gateway-nodeport 80 保留原清单 nodePort（CRD 与对象仍分两批应用）"
@@ -451,10 +498,6 @@ if [ "$CODE" -ne 0 ] && log_lacks "gateway.yaml" && log_lacks "argo/install-3.4.
 else
   bad "istio 步骤失败即停" "退出码=$CODE；日志：$(cat "$FAKE_KUBECTL_LOG" | grep '### kubectl' | head -40)"
 fi
-
-# 存储类不存在时安装前就报错
-run_k8sinit --fail "get storageclass" -- "${STD_INSTALL[@]}"
-expect_code "存储类不存在时报错退出" 1 "存储类"
 
 # ---------------- uninstall ----------------
 

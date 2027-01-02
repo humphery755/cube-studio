@@ -41,7 +41,6 @@ sh start.sh xx.xx.xx.xx
 
 需要每台机器都有对应的目录/data/k8s为分布式存储目录
 ```bash  
-mkdir -p /data/k8s/kubeflow/minio  
 mkdir -p /data/k8s/kubeflow/global  
 mkdir -p /data/k8s/kubeflow/pipeline/workspace  
 mkdir -p /data/k8s/kubeflow/pipeline/archives  

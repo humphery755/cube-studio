@@ -42,13 +42,13 @@ serviceAccount:
 properties:
   # alluxio.user.metrics.collection.enabled: 'true'
   alluxio.security.stale.channel.purge.interval: 365d
-  alluxio.master.mount.table.root.ufs: s3://alluxio/data
-  alluxio.underfs.s3.endpoint: http://minio-service.infra:9000
+  alluxio.master.mount.table.root.ufs: s3://rag_svr/alluxio
+  alluxio.underfs.s3.endpoint: http://192.168.172.11:8878
   alluxio.underfs.s3.disable.dns.buckets: true
   alluxio.underfs.s3.inherit.acl: false
   alluxio.user.file.metadata.sync.interval: 2m
-  aws.accessKeyId: minio
-  aws.secretKey: minio2022
+  aws.accessKeyId: ""    # 部署时填写（S3_ACCESS_KEY）
+  aws.secretKey: ""      # 部署时填写（S3_SECRET_KEY）
 
   ## 优化配置
   alluxio.user.ufs.block.read.location.policy: alluxio.client.block.policy.LocalFirstAvoidEvictionPolicy

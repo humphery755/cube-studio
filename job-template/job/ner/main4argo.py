@@ -1,5 +1,4 @@
 import argparse
-from minio import Minio
 
 from data import build_corpus
 from train_evaluate import hmm_train_eval, crf_train_eval, bilstm_train_eval, bilstm_crf_train_eval
@@ -12,7 +11,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("-m", "--model", type=str, default='HMM', help="There are five models of NER, they are HMM, CRF, BiLSTM, BiLSTM_CRF and Bert_BiLSTM_CRF.")
     parser.add_argument("-p", "--path", type=str, default='./zdata/', help="data path")
-    parser.add_argument('-on', '--filename', type=str, default='people_daily_BIO.txt', help='MinIO object name')
+    parser.add_argument('-on', '--filename', type=str, default='people_daily_BIO.txt', help='object file name')
     parser.add_argument('-dr', '--datarate', type=list, default=[0.7, 0.1, 0.2], help='The rate of train_data, dev_data and test_data')
     parser.add_argument('-e', '--epochs', type=int, default=10, help='train epoch')
     parser.add_argument('-b', '--batch_size', type=int, default=16, help='batch size')

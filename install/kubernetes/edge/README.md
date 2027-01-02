@@ -12,7 +12,7 @@
 2. 部署 `cloudcore.yaml`（kubeedge 命名空间，开启 `edgeStream.enable: true`，供 `kubectl logs/exec` 到边缘节点）。
 3. 边缘节点 `keadm join` 后确认 CNI 插件 `loopback/bridge/host-local/portmap` 就位；
    标签：`serving=true cpu=true org=edge notebook=true gpu=false` 与 `node-role.kubernetes.io/edge`（**必须为空值**）。
-4. 云端 `kube-proxy` configmap 的 server 改为公网 IP；minio 用 NodePort，workflow-controller 的 minio endpoint 改公网。
+4. 云端 `kube-proxy` configmap 的 server 改为公网 IP；对象存储（s3）endpoint 需公网可达（workflow-controller 的 `artifactRepository` s3 endpoint 配公网地址）。
 5. 平台侧：集群管理登记该集群并把 `cluster_type` 选 `edge`，项目组 `SERVICE_EXTERNAL_IP` 填边缘内网 IP（任务自动落 `serving=true`）。
 
 ## 最大坑：`node-role.kubernetes.io/edge=true`
