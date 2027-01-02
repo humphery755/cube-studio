@@ -25,7 +25,7 @@ from table_io import read_table, resolve_columns, write_table
 
 def build_parser():
     parser = argparse.ArgumentParser('传统机器学习算子（训练/预测/评估/超参搜索）')
-    parser.add_argument('--algorithm', required=True, help='算法名，取值见 README')
+    parser.add_argument('--algorithm', default=None, help='算法名，train/search 必填（取值见 README）；evaluate/predict 从模型 bundle 读取')
     parser.add_argument('--mode', default='train', help='train/predict/evaluate/search')
     parser.add_argument('--train_data', default=None, help='训练数据表（train/search 必填）')
     parser.add_argument('--test_data', default=None, help='待预测/评估的数据表')
@@ -306,7 +306,7 @@ def main(argv=None):
         traceback.print_exc()
         print('算子执行失败: %s' % e, file=sys.stderr)
         return 1
-    print('算法 %s（%s）执行完成' % (args.algorithm, args.mode))
+    print('算法 %s（%s）执行完成' % (args.algorithm or 'bundle', args.mode))
     return 0
 
 

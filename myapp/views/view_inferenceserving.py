@@ -3,6 +3,8 @@ import random
 import threading
 import uuid
 from flask import Flask, request, Response
+import logging
+
 import requests
 from flask_appbuilder.baseviews import expose_api
 
@@ -787,8 +789,8 @@ output %s
         try:
             if ('http:' in item.model_path or 'https:' in item.model_path) and ('.zip' in item.model_path or '.tar.gz' in item.model_path):
                 flash(__('检测到模型地址为网络压缩文件，需压缩文件名和解压后文件夹名相同'), 'warning')
-        except Exception as e:
-            pass
+        except RuntimeError:
+            pass  # seed/非请求上下文下无 flash session，业务性忽略
 
     def delete_old_service(self, service_name, cluster, namespaces):
         try:
@@ -808,7 +810,8 @@ output %s
                     k8s_client.delete_crd(group='security.istio.io',version='v1beta1',plural='authorizationpolicies',namespace=namespace,name=name)
                     k8s_client.delete_crd(group='batch.volcano.sh',version='v1alpha1',plural='jobs',namespace=namespace,name=name+"-vc")
         except Exception as e:
-            print(e)
+            logging.exception('清理旧推理服务资源失败: %s', e)
+            raise
 
     # @pysnooper.snoop(watch_explode=('item',))
     def pre_update(self, item):
@@ -921,7 +924,7 @@ output %s
                     try:
                         self.deploy(service.id)
                     except Exception as e:
-                        print(e)
+                        logging.exception('部署推理服务失败: %s', e)
                         status = -1
                         message = str(e)
                 time.sleep(3)
@@ -932,8 +935,8 @@ output %s
             try:
                 deploy = k8s_client.AppsV1Api.read_namespaced_deployment(name=service.name, namespace=namespace)
             except Exception as e:
-                print(e)
-                status = -1,
+                logging.exception('读取推理服务 deployment 失败: %s', e)
+                status = -1
                 message = str(e)
 
             back = {
@@ -1050,7 +1053,8 @@ output %s
                 k8s_client.delete_deployment(namespace=service.namespace, name=name)
                 k8s_client.delete_statefulset(namespace=service.namespace, name=name)
             except Exception as e:
-                print(e)
+                logging.exception('清理旧部署失败: %s', e)
+                raise
         # 因为所有的服务流量通过ingress实现，所以没有isito的envoy代理
         labels = {"app": name,  "user": service.created_by.username, 'pod-type': "inference"}
 
@@ -1060,16 +1064,15 @@ output %s
                 if service.metrics and service.metrics.strip():
                     metrics_port = int(service.metrics[:service.metrics.index(":")])
                     pod_ports.append(metrics_port)
-            except Exception as e:
-                print(e)
+            except (TypeError, ValueError) as e:
+                logging.warning('service.metrics 解析失败，忽略指标端口: %s', e)
 
             try:
                 if service.health and service.health.strip():
                     health_port = int(service.health[:service.health.index(":")])
                     pod_ports.append(health_port)
-            except Exception as e:
-                pass
-                # print(e)
+            except (TypeError, ValueError) as e:
+                logging.warning('service.health 解析失败，忽略健康检查端口: %s', e)
 
             pod_ports = list(set(pod_ports))
             # print('create deployment')
@@ -1159,7 +1162,8 @@ output %s
                     shadow=service.shadow
                 )
         except Exception as e:
-            print(e)
+            logging.exception('创建推理服务 istio ingress 失败: %s', e)
+            raise
 
         # 以ip形式访问的话，使用的代理ip。不然不好处理机器服务化机器扩容和缩容时ip变化
 
@@ -1196,8 +1200,10 @@ output %s
         if SERVICE_EXTERNAL_IP:
             # 对于多网卡模式，或者单域名模式，代理需要配置内网ip，界面访问需要公网ip或域名
             SERVICE_EXTERNAL_IP = [ip.split('|')[0].strip().split(':')[0] for ip in SERVICE_EXTERNAL_IP]
-            port_str = conf.get('INFERENCE_PORT', '20000+10*ID').replace('ID', str(service.id))
-            meet_ports = core.get_not_black_port(int(eval(port_str)))
+            # loopback/通配地址不能作为 Service.externalIPs（k8s 校验拒绝导致部署失败），过滤后无可用 IP 回退泛域名入口
+            SERVICE_EXTERNAL_IP = [ip for ip in SERVICE_EXTERNAL_IP if not ip.startswith('127.') and ip != '0.0.0.0']
+            meet_ports = core.get_not_black_port(
+                core.parse_port_formula(conf.get('INFERENCE_PORT', '20000+10*ID'), service.id))
             service_ports = [[meet_ports[index], port] for index, port in enumerate(ports)]
             service_external_name = (service.name + "-external").lower()[:60].strip('-')
             # print('deploy proxy ip')
@@ -1232,8 +1238,8 @@ output %s
 
         if not SERVICE_EXTERNAL_IP and TKE_EXISTED_LBID:
             TKE_EXISTED_LBID = TKE_EXISTED_LBID.split('|')[0].strip().split(':')[0]
-            port_str = conf.get('INFERENCE_PORT', '20000+10*ID').replace('ID', str(service.id))
-            meet_ports = core.get_not_black_port(int(eval(port_str)))
+            meet_ports = core.get_not_black_port(
+                core.parse_port_formula(conf.get('INFERENCE_PORT', '20000+10*ID'), service.id))
             service_ports = [[meet_ports[index], port] for index, port in enumerate(ports)]
             service_external_name = (service.name + "-external").lower()[:60].strip('-')
             if meet_ports[0] < 30000:

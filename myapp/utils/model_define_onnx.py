@@ -10,6 +10,8 @@ job-template/job/model_convert 的 ONNX 链路一致；Keras/TensorFlow 体积�
 构建时：validate_dag 校验结构 -> 拓扑序逐层加 ONNX 节点 -> onnx.checker.check_model +
 onnx.shape_inference.infer_shapes(strict_mode=True) 严格校验形状/类型（构建失败显式抛错）。
 """
+import graphlib
+
 import numpy as np
 import onnx
 from onnx import TensorProto, helper, numpy_helper
@@ -605,23 +607,17 @@ def validate_dag(dag_json):
     roots = [name for name, node in dag_json.items() if not (node.get('upstream') or [])]
     if len(roots) != 1:
         raise ValueError('模型需要且只能有一个输入层（无上游的节点），当前: %s' % roots)
-    # Kahn 拓扑排序 + 环检测
-    indegree = {name: len(node.get('upstream') or []) for name, node in dag_json.items()}
+    # 拓扑排序 + 环检测（标准库 graphlib）
+    sorter = graphlib.TopologicalSorter(
+        {name: list(node.get('upstream') or []) for name, node in dag_json.items()})
+    try:
+        order = list(sorter.static_order())
+    except graphlib.CycleError as exc:
+        raise ValueError('模型结构存在环，无法拓扑排序: %s' % sorted(set(exc.args[1])))
     downstream = {name: [] for name in dag_json}
     for name, node in dag_json.items():
         for up in node.get('upstream') or []:
             downstream[up].append(name)
-    queue = [name for name, degree in indegree.items() if degree == 0]
-    order = []
-    while queue:
-        current = queue.pop(0)
-        order.append(current)
-        for child in downstream[current]:
-            indegree[child] -= 1
-            if indegree[child] == 0:
-                queue.append(child)
-    if len(order) != len(dag_json):
-        raise ValueError('模型结构存在环，无法拓扑排序: %s' % sorted(set(dag_json) - set(order)))
     tails = [name for name in dag_json if not downstream[name]]
     if len(tails) != 1:
         raise ValueError('模型需要且只能有一个输出层（无下游的节点），当前: %s' % tails)

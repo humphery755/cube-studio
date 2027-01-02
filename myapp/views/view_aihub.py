@@ -83,6 +83,13 @@ class Aihub_base():
         flash('AIHub内容使用，请使用<a target="_blank" href="https://github.com/data-infra/cube-studio/blob/main/README.md">商业版</a>',category='success')
         return items
 
+    def add_more_info(self, response, **kwargs):
+        response['list_ui_type'] = 'card'
+        response['list_ui_args'] = {
+            "card_width": '23%',
+            "card_heigh": '250px'
+        }
+
 
     # ---- 一键操作（AIHub 运行时）：开发 / 微调 / 部署 web / 卸载 / 体验 / 应用登记 ----
     def _aihub_or_404(self, aihub_id):
@@ -171,14 +178,6 @@ class Aihub_visual_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/visual/api'
     base_filters = [["id", Aihub_Filter, __('机器视觉')]]
 
-    # @pysnooper.snoop()
-    def add_more_info(self, response, **kwargs):
-        response['list_ui_type'] = 'card'
-        response['list_ui_args'] = {
-            "card_width": '23%',
-            "card_heigh": '250px'
-        }
-
 
 appbuilder.add_api(Aihub_visual_Api)
 
@@ -187,28 +186,12 @@ class Aihub_voice_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/voice/api'
     base_filters = [["id", Aihub_Filter, __('听觉')]]
 
-    # @pysnooper.snoop()
-    def add_more_info(self, response, **kwargs):
-        response['list_ui_type'] = 'card'
-        response['list_ui_args'] = {
-            "card_width": '23%',
-            "card_heigh": '250px'
-        }
-
 appbuilder.add_api(Aihub_voice_Api)
 
 
 class Aihub_language_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/language/api'
     base_filters = [["id", Aihub_Filter, __('自然语言')]]
-
-    # @pysnooper.snoop()
-    def add_more_info(self, response, **kwargs):
-        response['list_ui_type'] = 'card'
-        response['list_ui_args'] = {
-            "card_width": '23%',
-            "card_heigh": '250px'
-        }
 
 appbuilder.add_api(Aihub_language_Api)
 
@@ -217,14 +200,6 @@ class Aihub_multimodal_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/multimodal/api'
     base_filters = [["id", Aihub_Filter, __('多模态')]]
 
-    # @pysnooper.snoop()
-    def add_more_info(self, response, **kwargs):
-        response['list_ui_type'] = 'card'
-        response['list_ui_args'] = {
-            "card_width": '23%',
-            "card_heigh": '250px'
-        }
-
 appbuilder.add_api(Aihub_multimodal_Api)
 
 
@@ -232,27 +207,11 @@ class Aihub_common_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/aigc/api'
     base_filters = [["id", Aihub_Filter, __('大模型')]]
 
-    # @pysnooper.snoop()
-    def add_more_info(self, response, **kwargs):
-        response['list_ui_type'] = 'card'
-        response['list_ui_args'] = {
-            "card_width": '23%',
-            "card_heigh": '250px'
-        }
-
 appbuilder.add_api(Aihub_common_Api)
 
 
 class Aihub_Api(Aihub_base, MyappModelRestApi):
     route_base = '/model_market/all/api'
-
-    # 全部应用菜单（home.py model_all）以卡片形态渲染，对齐五个分类市场
-    def add_more_info(self, response, **kwargs):
-        response['list_ui_type'] = 'card'
-        response['list_ui_args'] = {
-            "card_width": '23%',
-            "card_heigh": '250px'
-        }
 
 
 appbuilder.add_api(Aihub_Api)

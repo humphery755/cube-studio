@@ -59,7 +59,8 @@ class TestImmutableGuards(unittest.TestCase):
         parameter = json.dumps({"immutable": "true"}) if immutable else '{}'
         return SimpleNamespace(name='p', describe='d', parameter=parameter,
                                project=SimpleNamespace(pipeline_namespace='ns'),
-                               parallelism=1, priority='high')
+                               parallelism=1, priority='high',
+                               id=0, get_workflow=lambda: [], get_tasks=lambda: [])
 
     def test_update_req_denied_for_non_admin(self):
         view = _mk_view_base()

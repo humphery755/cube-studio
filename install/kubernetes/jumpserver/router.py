@@ -14,6 +14,7 @@
 compute_ssh_port）可脱离 DB 单测（见 myapp/tests/views/test_jumpserver_router.py）。
 """
 import argparse
+import ast
 import json
 import logging
 import os
@@ -46,13 +47,43 @@ def parse_username(username):
     return notebook_name, owner
 
 
+def _eval_port_expr(port_expr, notebook_id):
+    """安全求值端口表达式（如 '10000+10*ID'）：ID 代入 notebook_id，仅允许整数与 + - * // % 运算。"""
+    expr = str(port_expr).replace('ID', str(int(notebook_id)))
+    try:
+        node = ast.parse(expr, mode='eval').body
+    except SyntaxError as exc:
+        raise ValueError('非法端口表达式: %r (%s)' % (port_expr, exc))
+
+    def _eval(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, int) and not isinstance(n.value, bool):
+            return n.value
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.UAdd, ast.USub)):
+            val = _eval(n.operand)
+            return val if isinstance(n.op, ast.UAdd) else -val
+        if isinstance(n, ast.BinOp) and isinstance(n.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod)):
+            left, right = _eval(n.left), _eval(n.right)
+            if isinstance(n.op, ast.Add):
+                return left + right
+            if isinstance(n.op, ast.Sub):
+                return left - right
+            if isinstance(n.op, ast.Mult):
+                return left * right
+            if right == 0:
+                raise ValueError('端口表达式除零: %r' % port_expr)
+            return left // right if isinstance(n.op, ast.FloorDiv) else left % right
+        raise ValueError('非法端口表达式: %r（仅允许整数与 + - * // %% 运算）' % port_expr)
+
+    return _eval(node)
+
+
 def compute_ssh_port(notebook_id, port_expr=None, black_ports=None):
     """notebook SSH_PORT 计算，与 myapp.utils.core.get_not_black_port 同口径：
     NOTEBOOK_PORT 表达式（ID 代换）求值后顺延跳过黑名单端口，取第 2 个（+0 是 jupyterlab，+1 是 sshd）。"""
     port_expr = port_expr if port_expr is not None else os.environ.get('NOTEBOOK_PORT', '10000+10*ID')
     black_ports = set(black_ports if black_ports is not None else
                       [int(x) for x in os.environ.get('BLACK_PORT', '10250').split(',') if x.strip()])
-    base = int(eval(port_expr.replace('ID', str(notebook_id))))
+    base = _eval_port_expr(port_expr, notebook_id)
     meet_port = []
     port = base
     while len(meet_port) < 5:

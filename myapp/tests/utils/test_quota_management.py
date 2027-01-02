@@ -143,6 +143,22 @@ class TestQuotaValidation(unittest.TestCase):
             validate_quota(item)
         validate_quota(item, exclude_id=db.session.query(Quota).filter_by(project_id=self.project.id).first().id)
 
+    def test_relationship_object_passes_scope_check(self):
+        # REST 提交经 schema load 后只有 relationship 对象（外键列未回填），不应误判为缺少项目组/用户
+        from myapp.views.view_quota import validate_quota
+        item = Quota(name='rel', project=self.project, max_parallel_cpu=1)
+        self.assertIsNone(item.project_id)
+        validate_quota(item)
+
+    def test_relationship_duplicate_scope_rejected(self):
+        from myapp.views.view_quota import validate_quota
+        db.session.add(Quota(name='first', project_id=self.project.id, max_parallel_cpu=1))
+        db.session.commit()
+        item = Quota(name='second', project=self.project, max_parallel_cpu=2)
+        self.assertIsNone(item.project_id)
+        with self.assertRaises(MyappException):
+            validate_quota(item)
+
     def test_quota_usage_reports_running_usage(self):
         from myapp.views.view_quota import quota_usage
         quota = Quota(name='usage', project_id=self.project.id, max_parallel_cpu=10)

@@ -42,9 +42,7 @@ def video_to_images(index,paths):
 
             cmd = 'ffmpeg -i {} -r {} -f image2 {}/%5d.jpg'.format(local_path, frame_rate, des_dir)
             child_proc = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE)
-            result = child_proc.communicate()
-            out = eval(result[0])
-            # print(out)
+            child_proc.communicate()
 
         except:
             print('%s error'%path)

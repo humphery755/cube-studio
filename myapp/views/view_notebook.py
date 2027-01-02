@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import traceback
@@ -295,7 +296,7 @@ class Notebook_ModelView_Base():
         try:
             self.reset_notebook(item)
         except Exception as e:
-            print(e)
+            logging.exception('reset notebook 失败: %s', e)
             flash(__('start fail, please reset notebook: ')+str(e), 'warning')
             return
 
@@ -407,19 +408,10 @@ class Notebook_ModelView_Base():
 
         # 删除
         if request.method=='DELETE':
-            try:
-                k8s_client.delete_pods(namespace=del_namespace,pod_name=name)
-            except Exception as e:
-                print(e)
-            try:
-                k8s_client.delete_crd(group=crd_info['group'], version=crd_info['version'],plural=crd_info['plural'], namespace=del_namespace, name=name)
-            except Exception as e:
-                print(e)
+            k8s_client.delete_pods(namespace=del_namespace,pod_name=name)
+            k8s_client.delete_crd(group=crd_info['group'], version=crd_info['version'],plural=crd_info['plural'], namespace=del_namespace, name=name)
 
-            try:
-                k8s_client.delete_service(namespace=del_namespace,name=name)
-            except Exception as e:
-                print(e)
+            k8s_client.delete_service(namespace=del_namespace,name=name)
 
             notebook.delete()
             db.session.commit()
@@ -554,13 +546,10 @@ class Notebook_ModelView_Base():
                 restart_policy='Never'
             )
             # print(pod)
-            try:
-                pod = k8s_client.v1.create_namespaced_pod(namespace, pod)
-                notebook.namespace=namespace
-                db.session.commit()
-                time.sleep(1)
-            except Exception as e:
-                print(e)
+            pod = k8s_client.v1.create_namespaced_pod(namespace, pod)
+            notebook.namespace=namespace
+            db.session.commit()
+            time.sleep(1)
         # print(pod)
 
         left_retry = 10
@@ -600,11 +589,8 @@ class Notebook_ModelView_Base():
     # 部署pod，service，VirtualService
     # @pysnooper.snoop(watch_explode=('notebook',))
     def reset_theia(self, notebook):
-        try:
-            # 先清理notebook
-            self.pre_delete(notebook)
-        except:
-            pass
+        # 先清理notebook
+        self.pre_delete(notebook)
         k8s_client = K8s(notebook.project.cluster.get('KUBECONFIG', ''))
         new_namespace = notebook.project.notebook_namespace
         old_namespace = notebook.namespace
@@ -633,8 +619,8 @@ class Notebook_ModelView_Base():
         health=None
         volume_mount = notebook.volume_mount
         # 端口+0是jupyterlab  +1是sshd   +2 +3 是预留的用户自己启动应用占用的端口
-        port_str = conf.get('NOTEBOOK_PORT','10000+10*ID').replace('ID', str(notebook.id))
-        meet_ports = core.get_not_black_port(int(eval(port_str)))
+        meet_ports = core.get_not_black_port(
+            core.parse_port_formula(conf.get('NOTEBOOK_PORT', '10000+10*ID'), notebook.id))
 
         env = {
             "DISPLAY": ":10.0",   # 屏幕投屏时使用
@@ -777,10 +763,7 @@ class Notebook_ModelView_Base():
         }
 
         # print(crd_json)
-        try:
-            crd = k8s_client.create_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'],namespace=new_namespace, body=web_crd_json)
-        except:
-            pass
+        crd = k8s_client.create_crd(group=crd_info['group'], version=crd_info['version'], plural=crd_info['plural'], namespace=new_namespace, body=web_crd_json)
         # 边缘模式时，需要根据项目组中的配置设置代理ip
         if meet_ports[0]>=20000:
             flash(__('端口已耗尽，ssh连接notebook请通过跳板机连接'), 'warning')

@@ -5,6 +5,7 @@
 （PIPELINE_RESULTS_ROOT 可选，仅用于本地测试覆盖 /pipeline_results）。
 未注册算子或任意节点失败显式报错并以退出码 1 结束。
 """
+import graphlib
 import json
 import os
 import sys
@@ -40,18 +41,11 @@ def topological_order(dag):
         if missing:
             raise ValueError('节点 %s 的上游不存在: %s' % (name, ','.join(missing)))
         deps[name] = list(upstream)
-    ordered = []
-    resolved = set()
-    while len(ordered) < len(dag):
-        ready = [name for name in dag
-                 if name not in resolved and all(item in resolved for item in deps[name])]
-        if not ready:
-            remaining = [name for name in dag if name not in resolved]
-            raise ValueError('DAG 存在循环依赖: %s' % ','.join(remaining))
-        for name in ready:
-            ordered.append(name)
-            resolved.add(name)
-    return ordered
+    try:
+        return list(graphlib.TopologicalSorter(deps).static_order())
+    except graphlib.CycleError as exc:
+        remaining = list(dict.fromkeys(str(name) for name in exc.args[1]))
+        raise ValueError('DAG 存在循环依赖: %s' % ','.join(remaining))
 
 
 def run_dag(dag, ctx):

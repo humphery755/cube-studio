@@ -276,16 +276,15 @@ class ModelRuntime:
             from pypmml import Model
             self._pmml = Model.fromFile(self.local_path)
             return
-        from mlserver.settings import ModelSettings
-        from mlserver.types import ModelParameters
+        from mlserver.settings import ModelParameters, ModelSettings
         if framework == 'sklearn':
             from mlserver_sklearn import SKLearnModel as runtime_cls
         else:
             from mlserver_xgboost import XGBoostModel as runtime_cls
         settings = ModelSettings(
             name=self.entry['name'],
-            version=self.entry['version'],
-            parameters=ModelParameters(uri=self.local_path),
+            implementation=runtime_cls.__module__ + '.' + runtime_cls.__name__,
+            parameters=ModelParameters(uri=self.local_path, version=self.entry.get('version', '')),
         )
         runtime = runtime_cls(settings)
         _await(runtime.load())
@@ -301,6 +300,17 @@ class ModelRuntime:
         if not names:
             names = list(instances[0].keys())
         frame = pd.DataFrame(instances, columns=names)
+        model = getattr(self._runtime, '_model', None)
+        if isinstance(model, dict) and 'pipeline' in model:
+            # ml-process 模型 bundle：pipeline 为 sklearn Pipeline，label_encoder 负责还原原始标签
+            predicted = model['pipeline'].predict(frame)
+            if model.get('label_encoder') is not None:
+                predicted = model['label_encoder'].inverse_transform(predicted)
+            return _to_python(list(predicted)), self._predict_proba(frame)
+        if model is not None and hasattr(model, 'predict'):
+            # 直接用运行时已加载的 sklearn/xgboost 模型做 DataFrame 推理：
+            # MLServer 的 np codec 只接受单个 2D 数值张量，承载不了多列混合 dtype 输入
+            return _to_python(list(model.predict(frame))), self._predict_proba(frame)
         inputs = []
         for name in names:
             values = _to_python(frame[name].tolist())
@@ -320,6 +330,8 @@ class ModelRuntime:
     def _predict_proba(self, frame):
         # sklearn 分类器带 predict_proba 时补充概率；MLServer 运行时内部模型对象仅用于取该方法
         model = getattr(self._runtime, '_model', None)
+        if isinstance(model, dict) and 'pipeline' in model:
+            model = model['pipeline']
         if model is None or not hasattr(model, 'predict_proba'):
             return None
         return _to_python(model.predict_proba(frame))

@@ -79,6 +79,29 @@ class LauncherTrainPredictTest(unittest.TestCase):
         metrics = json.load(open(self.metrics_path))
         self.assertIn('accuracy', metrics)
 
+    def test_evaluate_without_algorithm_uses_bundle(self):
+        # model-evaluation 模板只传 --mode evaluate（不带 --algorithm）：算法应从模型 bundle 读取
+        self.assertEqual(launcher.main([
+            '--algorithm', 'lr', '--mode', 'train', '--train_data', self.train_csv,
+            '--label', 'y', '--test_size', '0', '--model_path', self.model_path,
+        ]), 0)
+        code = launcher.main([
+            '--mode', 'evaluate',
+            '--model_path', self.model_path, '--test_data', self.train_csv,
+            '--label', 'y', '--metrics_path', self.metrics_path,
+        ])
+        self.assertEqual(code, 0)
+        metrics = json.load(open(self.metrics_path))
+        self.assertIn('accuracy', metrics)
+
+    def test_train_without_algorithm_fails(self):
+        code = launcher.main([
+            '--mode', 'train', '--train_data', self.train_csv,
+            '--label', 'y', '--model_path', self.model_path,
+        ])
+        self.assertNotEqual(code, 0)
+        self.assertFalse(os.path.exists(self.model_path))
+
     def test_predict_with_string_labels_returns_original_labels(self):
         csv = os.path.join(self.tmp, 'strlabel.csv')
         pd.DataFrame({'v': [1.0, 2.0, 3.0, 4.0] * 25, 'y': ['yes', 'no'] * 50}).to_csv(csv, index=False)

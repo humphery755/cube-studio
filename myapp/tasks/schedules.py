@@ -55,8 +55,8 @@ def delete_old_crd(object_info):
             crd_objects = k8s_client.get_crd_all_namespaces(group=object_info['group'], version=object_info['version'],
                                                             plural=object_info['plural'], pool=False)
         except Exception as e:
-            traceback.print_exc()
-            logging.error(e)
+            logging.exception('获取 CRD 列表失败: %s', e)
+            raise
         # logging.info(f'crd_objects, {crd_objects}')
 
         with session_scope(nullpool=True) as dbsession:
@@ -86,8 +86,8 @@ def delete_old_crd(object_info):
                                         db_crd.status = 'Deleted'
                                     dbsession.commit()
                     except Exception as e:
-                        logging.error(e)
-                        traceback.print_exc()
+                        logging.exception('清理已删除 workflow 的子任务失败: %s', e)
+                        raise
 
                 try:
                     # 如果在运行，时间比较长，就推送通知
@@ -122,8 +122,8 @@ def delete_old_crd(object_info):
                                     db_crd.status = 'Deleted'
                                 dbsession.commit()
                 except Exception as e:
-                    traceback.print_exc()
-                    logging.error(e)
+                    logging.exception('清理过期 CRD 失败: %s', e)
+                    raise
 
 
 
@@ -776,7 +776,8 @@ def delete_old_data(task):
             dbsession.delete(logs)
             dbsession.commit()
         except Exception as e:
-            pass
+            logging.exception('清理过期数据失败: %s', e)
+            raise
 
     # 删除过期的workflow
     with session_scope(nullpool=True) as dbsession:
@@ -786,7 +787,8 @@ def delete_old_data(task):
             dbsession.delete(workflows)
             dbsession.commit()
         except Exception as e:
-            pass
+            logging.exception('清理过期数据失败: %s', e)
+            raise
 
     # 删除过期的定时运行记录
     with session_scope(nullpool=True) as dbsession:
@@ -796,7 +798,8 @@ def delete_old_data(task):
             dbsession.delete(runhistorys)
             dbsession.commit()
         except Exception as e:
-            pass
+            logging.exception('清理过期数据失败: %s', e)
+            raise
 # 获取训练时长
 # @pysnooper.snoop()
 def get_run_time(workflow):

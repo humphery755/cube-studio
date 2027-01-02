@@ -15,7 +15,7 @@ import numpy
 import random
 import copy
 import urllib.parse
-from myapp.models.helpers import AuditMixinNullable
+from myapp.models.helpers import AuditMixinNullable, clone_model
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp import app,db
@@ -154,23 +154,7 @@ class Job_Template(Model,AuditMixinNullable,MyappModelBase):
             return default
 
     def clone(self):
-        return Job_Template(
-            name=self.name,
-            version=self.version,
-            project_id=self.project_id,
-            images_id=self.images_id,
-            describe=self.describe,
-            args=self.args,
-            demo=self.demo,
-            expand=self.expand,
-            entrypoint=self.entrypoint,
-            workdir=self.workdir,
-            host_aliases=self.host_aliases,
-            env=self.env,
-            volume_mount=self.volume_mount,
-            privileged=self.privileged,
-            accounts=self.accounts
-        )
+        return clone_model(self, Job_Template)
 
 
 class Pipeline(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
@@ -501,23 +485,16 @@ class Pipeline(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
 
     # @pysnooper.snoop()
     def clone(self):
-        return Pipeline(
-            name=self.name.replace('_','-'),
-            project_id=self.project_id,
-            dag_json=self.dag_json,
-            describe=self.describe,
-            namespace=self.namespace,
-            global_env=self.global_env,
-            schedule_type='once',
-            cron_time=self.cron_time,
-            pipeline_file='',
-            pipeline_argo_id='',
-            node_selector=self.node_selector,
-            image_pull_policy=self.image_pull_policy,
-            parallelism=self.parallelism,
-            alert_status=self.alert_status,
-            expand=self.expand,
-            parameter=self.parameter
+        return clone_model(
+            self, Pipeline,
+            exclude=('cronjob_start_time', 'version_id', 'run_id', 'alert_user', 'depends_on_past',
+                     'max_active_runs', 'expired_limit', 'priority', 'type'),
+            overrides={
+                'name': self.name.replace('_', '-'),
+                'schedule_type': 'once',
+                'pipeline_file': '',
+                'pipeline_argo_id': '',
+            },
         )
 
 
@@ -610,22 +587,10 @@ class Task(Model,ImportMixin,AuditMixinNullable,MyappModelBase):
 
 
     def clone(self):
-        return Task(
-            name=self.name.replace('_','-'),
-            label=self.label,
-            job_template_id=self.job_template_id,
-            pipeline_id=self.pipeline_id,
-            working_dir=self.working_dir,
-            command=self.command,
-            args=self.args,
-            volume_mount=self.volume_mount,
-            node_selector=self.node_selector,
-            resource_memory=self.resource_memory,
-            resource_cpu=self.resource_cpu,
-            resource_gpu=self.resource_gpu,
-            timeout=self.timeout,
-            retry=self.retry,
-            expand=self.expand
+        return clone_model(
+            self, Task,
+            exclude=('namespace', 'overwrite_entrypoint', 'resource_rdma', 'org', 'outputs', 'monitoring', 'skip'),
+            overrides={'name': self.name.replace('_', '-')},
         )
 
 

@@ -874,7 +874,7 @@ class Myapp(BaseMyappView):
                 try:
                     return jsonify(conf.get('alert_config', {})[route]())
                 except Exception as e:
-                    print(e)
+                    logging.exception('featureCheck alert_config %s failed: %s', route, e)
                     data = {
                         'content': __('未能正常获取弹窗信息'),
                         'delay': 30000,

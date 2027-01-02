@@ -7,7 +7,7 @@ from sqlalchemy import (
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp import app
-from myapp.models.helpers import ImportMixin
+from myapp.models.helpers import ImportMixin, clone_model
 from sqlalchemy import Column, Integer, String
 
 from myapp.models.base import MyappModelBase
@@ -41,17 +41,4 @@ class Metadata_metric(Model,ImportMixin,MyappModelBase):
         return "<br>".join(self.remark.split('\n'))
 
     def clone(self):
-        return Metadata_metric(
-            app=self.app,
-            name=self.name,
-            describe=self.describe,
-            caliber=self.caliber,
-            metric_type=self.metric_type,
-            metric_level=self.metric_level,
-            metric_dim=self.metric_dim,
-            metric_data_type=self.metric_data_type,
-            metric_responsible=self.metric_responsible,
-            status=self.status,
-            task_id=self.task_id,
-            expand=self.expand,
-        )
+        return clone_model(self, Metadata_metric, exclude=('label', 'public', 'remark'))

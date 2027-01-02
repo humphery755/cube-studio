@@ -276,7 +276,8 @@ class Job_Template_ModelView_Base():
                     else:
                         all[0].append(item)
                 except Exception as e:
-                    print(e)
+                    logging.exception('解析扩展字段位置失败: %s', e)
+                    raise
             back = []
             for index in sorted(all):
                 back.extend(all[index])

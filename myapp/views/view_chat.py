@@ -52,11 +52,9 @@ from myapp.forms import MyBS3TextAreaFieldWidget, MySelect2Widget
 from flask import jsonify, Markup, make_response, stream_with_context
 from .baseApi import MyappModelRestApi
 from flask import g, request, redirect
-import urllib
 import json, os, sys
 import emoji,re
 from werkzeug.utils import secure_filename
-import pysnooper
 from sqlalchemy import or_
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
@@ -91,56 +89,9 @@ class Chat_Filter(MyappFilter):
 
 
 # @pysnooper.snoop(watch_explode=('url','headers','data'))
-def aihub_get_result(url, headers, data):
-    res = requests.post(
-        url,
-        headers=headers,
-        json=data
-    )
-    if res.status_code == 200:
-        back = res.json()
-        status = back['status']
-        if not status:
-            result = res.json().get("result", [])
-            if result:
-                for res in result:
-                    image = res.get('image','')
-                    if 'http:' not in image and 'https://' not in image:
-                        image = urllib.parse.urljoin(url, image)
-                        res['image']=image
-                    audio = res.get('audio','')
-                    if 'http:' not in audio and 'https://' not in audio:
-                        audio = urllib.parse.urljoin(url, audio)
-                        res['audio']=audio
-                    video = res.get('video','')
-                    if 'http:' not in video and 'https://' not in video:
-                        video = urllib.parse.urljoin(url, video)
-                        res['video']=video
-                return 0, result
-    else:
-        return 1, f'请求{url}失败'
 
 
 # @pysnooper.snoop(watch_explode=('url','headers','data'))
-def aigc_get_pic(url, headers, data):
-    res = requests.post(
-        url,
-        headers=headers,
-        json=data
-    )
-    if res.status_code == 200:
-        back = res.json()
-        status = back['status']
-        if not status:
-            result = res.json().get("result", [])
-            if result:
-                image = result[0]['image']
-                if 'http:' not in image and 'https://' not in image:
-                    image = urllib.parse.urljoin(url, image)
-                    # print(image)
-                return 0, image
-    else:
-        return 1, f'请求{url}失败'
 
 
 default_icon = '<svg t="1708691376697" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4274" width="50" height="50"><path d="M512 127.0272c-133.4144 0-192.4864 72.1792-192.4864 192.4864V656.384h384.9856V319.5136c-0.0128-120.3072-78.72-192.4864-192.4992-192.4864z" fill="#A67C52" p-id="4275"></path><path d="M560.128 487.9488h-96.256l-24.0512 96.2432v312.8064h144.3584V584.192z" fill="#DBB59A" p-id="4276"></path><path d="M223.2576 704.4992c-45.2352 45.2352-48.128 192.4864-48.128 192.4864H512L415.7568 608.256s-169.8944 73.6256-192.4992 96.2432z m577.4848 0C778.112 681.8688 608.256 608.256 608.256 608.256L512 896.9984h336.8576s-2.88-147.264-48.1152-192.4992z" fill="#48A0DC" p-id="4277"></path><path d="M584.1792 584.192L512 896.9984h24.064l72.1792-168.4352 120.3072-24.064-144.3712-120.3072z m-288.7296 120.3072l120.3072 24.064 72.1792 168.4352H512L439.8208 584.192l-144.3712 120.3072z" fill="#FFFFFF" p-id="4278"></path><path d="M578.2144 270.976c-18.8288 41.6384-83.7888 72.6016-162.4576 72.6016h-47.7824c1.0496 47.1424 5.44 83.7248 23.7312 120.3072 24.064 48.128 73.1648 96.2432 120.3072 96.2432S608.256 512 632.32 463.8848c21.4272-42.8416 23.7696-85.696 24.0256-145.5232-1.4208-27.0464-52.48-47.3856-78.1312-47.3856z" fill="#F6CBAD" p-id="4279"></path><path d="M723.6864 283.8912c-21.0176-75.904-107.8016-132.8-211.6864-132.8s-190.6688 56.896-211.6864 132.8c-16.0512 8.8064-28.928 21.504-28.928 35.6224v48.128c0 26.5728 45.6064 48.128 72.1792 48.128v-96.2432c0-66.4448 75.4048-120.3072 168.4352-120.3072s168.4352 53.8624 168.4352 120.3072v48.128c0 51.5712-32.448 95.552-78.0288 112.6656-6.4384-9.8816-17.5872-16.4224-30.2464-16.4224h-48.128c-19.9296 0-36.096 16.1664-36.096 36.096 0 19.9296 16.1664 36.096 36.096 36.096H572.16c3.52 0 6.912-0.512 10.1248-1.4464 70.9888-9.3312 128.0512-62.8608 142.6432-132.0576 15.4752-8.768 27.6992-21.1712 27.6992-34.9184v-48.128c-0.0128-14.144-12.8896-26.8416-28.9408-35.648z" fill="#4D4D4D" p-id="4280"></path></svg>'
@@ -535,18 +486,15 @@ aihub接口类型
         # 配置扩展字段
         if item.expand and item.expand.strip():
             item.expand=json.dumps(json.loads(item.expand),indent=4,ensure_ascii=False)
-        try:
-            expand = json.loads(item.expand) if item.expand else {}
-            expand['isPublic'] = expand.get('isPublic',True)
-            # 把之前的属性更新上，避免更新的时候少填了什么属性
-            src_expand = self.src_item_json.get("expand",'{}')
-            if src_expand:
-                src_expand = json.loads(src_expand)
-                src_expand.update(expand)
-                expand = src_expand
-            item.expand = json.dumps(expand, indent=4, ensure_ascii=False)
-        except Exception as e:
-            print(e)
+        expand = json.loads(item.expand) if item.expand else {}
+        expand['isPublic'] = expand.get('isPublic',True)
+        # 把之前的属性更新上，避免更新的时候少填了什么属性
+        src_expand = self.src_item_json.get("expand",'{}')
+        if src_expand:
+            src_expand = json.loads(src_expand)
+            src_expand.update(expand)
+            expand = src_expand
+        item.expand = json.dumps(expand, indent=4, ensure_ascii=False)
 
         # 如果是私有应用，添加一些file_arr
         if not expand.get('isPublic', True):
@@ -601,10 +549,7 @@ AI:
 
         item.service_config = json.dumps(service_config, indent=4, ensure_ascii=False)
         item.expand = json.dumps(expand, indent=4, ensure_ascii=False)
-        try:
-            item.knowledge = json.dumps(knowledge, indent=4, ensure_ascii=False)
-        except Exception as e:
-            print(e)
+        item.knowledge = json.dumps(knowledge, indent=4, ensure_ascii=False)
 
     # @pysnooper.snoop()
     def pre_update(self, item):
@@ -616,23 +561,19 @@ AI:
 
     # @pysnooper.snoop(watch_explode=('item',))
     def post_add(self, item):
-        try:
-            if not self.src_item_json:
-                self.src_item_json = {}
+        if not self.src_item_json:
+            self.src_item_json = {}
 
-            src_file = json.loads(self.src_item_json.get('knowledge', '{}')).get("file", '')
-            last_time = json.loads(self.src_item_json.get('knowledge', '{}')).get("update_time",'')
-            if last_time:
-                last_time = datetime.datetime.strptime(last_time,'%Y-%m-%d %H:%M:%S')
+        src_file = json.loads(self.src_item_json.get('knowledge', '{}')).get("file", '')
+        last_time = json.loads(self.src_item_json.get('knowledge', '{}')).get("update_time",'')
+        if last_time:
+            last_time = datetime.datetime.strptime(last_time,'%Y-%m-%d %H:%M:%S')
 
-            knowledge_config = json.loads(item.knowledge) if item.knowledge else {}
-            exist_file = knowledge_config.get("file", '')
-            # 文件变了，或者更新时间过期了，都要重新更新
-            if exist_file and (src_file != exist_file or not last_time or (datetime.datetime.now()-last_time).total_seconds()>3600):
-                self.upload_knowledge(chat=item, knowledge_config=knowledge_config)
-
-        except Exception as e:
-            print(e)
+        knowledge_config = json.loads(item.knowledge) if item.knowledge else {}
+        exist_file = knowledge_config.get("file", '')
+        # 文件变了，或者更新时间过期了，都要重新更新
+        if exist_file and (src_file != exist_file or not last_time or (datetime.datetime.now()-last_time).total_seconds()>3600):
+            self.upload_knowledge(chat=item, knowledge_config=knowledge_config)
 
     def post_update(self, item):
         self.post_add(item)
@@ -658,9 +599,6 @@ AI:
                 db.session.commit()
         except InvalidRequestError:
             db.session.rollback()
-        except Exception as e:
-            print(e)
-            raise e
 
         return redirect(request.referrer)
 
@@ -836,13 +774,10 @@ AI:
         answer_status = 'making'
         err_msg = ''
         history = []
-        try:
-            if enable_history and int(chat.session_num):
-                history = cache.get('chat_' + session_id)  # 所有需要的上下文
-                if not history:
-                    history = []
-        except Exception as e:
-            print(e)
+        if enable_history and int(chat.session_num):
+            history = cache.get('chat_' + session_id)  # 所有需要的上下文
+            if not history:
+                history = []
 
         if chat.service_type.lower() == 'openai':
             model = json.loads(chat.service_config).get('llm_data', {}).get("model", '')
@@ -1072,10 +1007,7 @@ AI:
         if history != None and not return_status:
             history.append((search_text, canswar))
             history = history[0 - int(chat.session_num):]
-            try:
-                cache.set('chat_' + session_id, history, timeout=300)   # 人连续对话的时间跨度
-            except Exception as e:
-                print(e)
+            cache.set('chat_' + session_id, history, timeout=300)   # 人连续对话的时间跨度
 
         return {
             "status": return_status,
@@ -1209,61 +1141,56 @@ AI:
         @return: 获取召回的前3个文本
         """
         knowledge=[]
-        try:
-            service_config = json.loads(chat.service_config)
-            knowledge_config = json.loads(chat.knowledge)
+        service_config = json.loads(chat.service_config)
+        knowledge_config = json.loads(chat.knowledge)
 
-            # 时间过时就发过去重新更新知识库
-            update_time = knowledge_config.get("update_time",'')
-            if update_time:
-                update_time = datetime.datetime.strptime(update_time,'%Y-%m-%d %H:%M:%S')
-            if not update_time or (datetime.datetime.now()-update_time).total_seconds()>3600 or knowledge_config.get("status","")!='在线':
-                self.upload_knowledge(chat=chat,knowledge_config=knowledge_config)
+        # 时间过时就发过去重新更新知识库
+        update_time = knowledge_config.get("update_time",'')
+        if update_time:
+            update_time = datetime.datetime.strptime(update_time,'%Y-%m-%d %H:%M:%S')
+        if not update_time or (datetime.datetime.now()-update_time).total_seconds()>3600 or knowledge_config.get("status","")!='在线':
+            self.upload_knowledge(chat=chat,knowledge_config=knowledge_config)
 
 
-            # 进行召回
-            recall_url = knowledge_config.get("recall_url", '')
-            if recall_url:
-                data={
-                    "knowledge_base_id":chat.name,
-                    "question":search_text,
-                    "history":[]
-                }
-                headers={
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                }
-                res = requests.post(recall_url,json=data,headers=headers,timeout=5,verify=False)
-                if res.status_code==200:
-                    recall_result = res.json()
-                    # print('召回响应',json.dumps(recall_result,indent=4,ensure_ascii=False))
-                    if 'result' in recall_result:
-                        knowledge= recall_result['result']
-                        if not score:
-                            knowledge = [x['context'] for x in knowledge]
-                        knowledge = knowledge[0:3]
-                    else:
-                        source_documents = recall_result.get('source_documents',[])
-                        # source_documents = sorted(source_documents,key=lambda item:float(item.get('score',1)))  # 按分数值排序，应该走排序算法
-                        source_documents = source_documents[:3]  # 只去前面3个
-                        all_sources = []
-                        for index,item in enumerate(source_documents):
-                            if int(item.get('score', 1)) > float(knowledge_config.get("min_score",0)):   # 根据最小分数值确定
-                                source = item.get('source', '')
-                                if source:
-                                    all_sources.append(source)
+        # 进行召回
+        recall_url = knowledge_config.get("recall_url", '')
+        if recall_url:
+            data={
+                "knowledge_base_id":chat.name,
+                "question":search_text,
+                "history":[]
+            }
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            }
+            res = requests.post(recall_url,json=data,headers=headers,timeout=5,verify=False)
+            if res.status_code==200:
+                recall_result = res.json()
+                # print('召回响应',json.dumps(recall_result,indent=4,ensure_ascii=False))
+                if 'result' in recall_result:
+                    knowledge= recall_result['result']
+                    if not score:
+                        knowledge = [x['context'] for x in knowledge]
+                    knowledge = knowledge[0:3]
+                else:
+                    source_documents = recall_result.get('source_documents',[])
+                    # source_documents = sorted(source_documents,key=lambda item:float(item.get('score',1)))  # 按分数值排序，应该走排序算法
+                    source_documents = source_documents[:3]  # 只去前面3个
+                    all_sources = []
+                    for index,item in enumerate(source_documents):
+                        if int(item.get('score', 1)) > float(knowledge_config.get("min_score",0)):   # 根据最小分数值确定
+                            source = item.get('source', '')
+                            if source:
+                                all_sources.append(source)
 
-                                knowledge.append(item['context'])
-                        all_sources = [x.strip() for x in list(set(all_sources)) if x.strip()]
-                        after_message = ''
-                        if all_sources:
-                            for index,source in enumerate(all_sources):
-                                source_url = request.host_url.rstrip('/') + f"/aitalk_modelview/api/file/{chat.name}/" + source.lstrip('/')
-                                after_message += f'[文档{index}]({source_url}) '
-                            # g.after_message = g.after_message + f"\n\n{after_message}"
-
-        except Exception as e:
-            print(e)
+                            knowledge.append(item['context'])
+                    all_sources = [x.strip() for x in list(set(all_sources)) if x.strip()]
+                    after_message = ''
+                    if all_sources:
+                        for index,source in enumerate(all_sources):
+                            source_url = request.host_url.rstrip('/') + f"/aitalk_modelview/api/file/{chat.name}/" + source.lstrip('/')
+                            after_message += f'[文档{index}]({source_url}) '
 
         return knowledge
 
@@ -1336,13 +1263,11 @@ AI:
         if '{{knowledge}}' in chat.prompt:
             knowledge = chat.knowledge  # 直接使用原文作为知识库
             try:
-                knowledge_config = json.loads(chat.knowledge)
-                try:
-                    knowledge = self.get_remote_knowledge(chat, search_text)
-                except Exception as e1:
-                    print(e1)
-            except Exception as e:
-                print(e)
+                json.loads(chat.knowledge)
+            except (TypeError, ValueError):
+                pass  # 非 JSON 配置：直接使用原文作为知识库（业务降级）
+            else:
+                knowledge = self.get_remote_knowledge(chat, search_text)
 
             if type(knowledge) != list:
                 knowledge = [str(knowledge)]
@@ -1444,9 +1369,6 @@ AI:
 
 
     # 调用chatgpt接口
-    @pysnooper.snoop()
-    def chatgpt_dall_e(self, chat,search_text, stream=True):
-        pass
 
 
 
@@ -1521,10 +1443,7 @@ AI:
                                     if history != None:
                                         history.append((search_text, back_message))
                                         history = history[0 - int(chat.session_num):]
-                                        try:
-                                            cache.set('chat_' + session_id, history, timeout=300)  # 人连续对话的时间跨度
-                                        except Exception as e:
-                                            print(e)
+                                        cache.set('chat_' + session_id, history, timeout=300)  # 人连续对话的时间跨度
                                 else:
                                     back_message = back_message + message
 
@@ -1626,10 +1545,7 @@ AI:
                     if history != None:
                         history.append((search_text, mes))
                         history = history[0 - int(chat.session_num):]
-                        try:
-                            cache.set('chat_' + session_id, history, timeout=300)  # 人连续对话的时间跨度
-                        except Exception as e:
-                            print(e)
+                        cache.set('chat_' + session_id, history, timeout=300)  # 人连续对话的时间跨度
                     return 0, mes
                 else:
                     service_config = json.loads(chat.service_config)
@@ -1642,43 +1558,6 @@ AI:
 
 
     # @pysnooper.snoop()
-    def aigc4(self, chat, search_text):
-        try:
-            pic_num=4
-            # @pysnooper.snoop()
-            from myapp.utils.core import pic2html
-            def generate():
-                all_result_image = []
-                for i in range(pic_num):
-                    # 示例输入
-                    time.sleep(1)
-                    status, image = 0,f'https://cube-studio.oss-cn-hangzhou.aliyuncs.com/aihub/aigc/aigc{i+1}.jpeg'
-
-                    if not status:
-                        all_result_image.append(image)
-
-                    back_message = "未配置后端模型，为您生成4张示例图片：\n"+pic2html(all_result_image,pic_num)
-                    # print(back_message)
-
-                    back = "TQJXQKT0POF6P4D:" + json.dumps(
-                        {
-                            "message": "success",
-                            "status": 0,
-                            "finish": False,
-                            "result": [
-                                {"text": back_message},
-                            ]
-                        }, ensure_ascii=False
-                    ) + "\n\n"
-                    yield back
-
-            response = Response(stream_with_context(generate()),mimetype='text/event-stream')
-            response.headers["Cache-Control"] = "no-cache"
-            response.headers["Connection"] = 'keep-alive'
-            return 0,response
-
-        except Exception as e:
-            return 1, 'aigc报错：' + str(e)
 
 # 添加api
 class Chat_View(Chat_View_Base, MyappModelRestApi):
@@ -1702,20 +1581,20 @@ class Chat_View_Api(Chat_View_Base, MyappModelRestApi):
                 service_config = chat.get('service_config', '{}')
                 if service_config:
                     chat['service_config'] = json.loads(service_config)
-            except Exception as e:
-                print(e)
+            except (TypeError, ValueError) as e:
+                logging.error('chat %s service_config 解析失败: %s', chat.get('id'), e)
             try:
                 knowledge = chat.get('knowledge', '{}')
                 if knowledge:
                     chat['knowledge'] = json.loads(knowledge)
-            except Exception as e:
-                print(e)
+            except (TypeError, ValueError) as e:
+                logging.error('chat %s knowledge 解析失败: %s', chat.get('id'), e)
             try:
                 expand = chat.get('expand', '{}')
                 if expand:
                     chat['expand'] = json.loads(expand)
-            except Exception as e:
-                print(e)
+            except (TypeError, ValueError) as e:
+                logging.error('chat %s expand 解析失败: %s', chat.get('id'), e)
         return _response
 
 appbuilder.add_api(Chat_View)

@@ -124,7 +124,8 @@ class Sqllab_Query_View(BaseMyappView):
             #     for enginer in db_uri_demo:
             #         all_uri[enginer] = all_uri[enginer]+cache_uri[enginer]
         except Exception as e:
-            traceback.print_exc()
+            logging.exception('查询 sqllab 历史引擎失败: %s', e)
+            raise
 
         # print(all_uri)
         config = {

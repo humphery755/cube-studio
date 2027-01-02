@@ -328,11 +328,13 @@ def update_dataset(task,dataset_id):
                                 f.write(response.content)
                                 break
                     except Exception as e:
-                        print(e)
+                        logging.exception('数据集下载失败 %s: %s', download_url, e)
+                        raise
 
         except Exception as e:
             logging.error(e)
             push_admin(f'数据集备份失败，id:{dataset_id}')
+            raise
 
 
 
@@ -362,6 +364,7 @@ def get_k8s_resource(task,cluster_name,kubeconfig='',namespace='',ops_type='pods
                 cache.set(f'all_nodes_{cluster_name}', all_node)
                 cache.set(f'all_nodes_{cluster_name}_checking', 0)
     except Exception as e:
-        pass
+        logging.exception('获取 k8s 资源失败: %s', e)
+        raise
 if __name__ =='__main__':
     upgrade_service(task=None,service_id=21,namespace='service',name='serving-nginx-202303141')

@@ -311,8 +311,8 @@ class Service_ModelView_base():
         if SERVICE_EXTERNAL_IP:
             # 对于多网卡模式，或者单域名模式，代理需要配置内网ip，界面访问需要公网ip或域名
             SERVICE_EXTERNAL_IP = [ip.split('|')[0].strip().split(':')[0] for ip in SERVICE_EXTERNAL_IP]
-            port_str = conf.get('SERVICE_PORT', '30000+10*ID').replace('ID', str(service.id))
-            meet_ports = core.get_not_black_port(int(eval(port_str)))
+            meet_ports = core.get_not_black_port(
+                core.parse_port_formula(conf.get('SERVICE_PORT', '30000+10*ID'), service.id))
             if meet_ports[0]<40000:
                 service_ports = [[meet_ports[index], port] for index, port in enumerate(ports)]
                 service_external_name = (service.name + "-external").lower()[:60].strip('-')

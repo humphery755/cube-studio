@@ -357,10 +357,7 @@ def dag_to_pipeline(pipeline, dbsession, workflow_label=None, **kwargs):
         k8s_volume_mounts = []
         task.volume_mount = task.volume_mount.strip() if task.volume_mount else ''
         if task.volume_mount:
-            try:
-                k8s_volumes,k8s_volume_mounts = py_k8s.K8s.get_volume_mounts(task.volume_mount,pipeline.created_by.username)
-            except Exception as e:
-                print(e)
+            k8s_volumes,k8s_volume_mounts = py_k8s.K8s.get_volume_mounts(task.volume_mount,pipeline.created_by.username)
 
         # 添加node selector
         nodeSelector, nodeAffinity = core.get_node_selector(task.get_node_selector())
@@ -808,43 +805,40 @@ class Pipeline_ModelView_Base():
     related_views = [Task_ModelView_Api, ]
 
     def delete_task_run(self, task):
-        try:
-            from myapp.utils.py.py_k8s import K8s
-            k8s_client = K8s(task.pipeline.project.cluster.get('KUBECONFIG', ''))
-            namespace = task.namespace
-            # 删除运行时容器
-            pod_name = "run-" + task.pipeline.name.replace('_', '-') + "-" + task.name.replace('_', '-')
-            pod_name = pod_name.lower()[:60].strip('-')
-            pod = k8s_client.get_pods(namespace=namespace, pod_name=pod_name)
-            # print(pod)
-            if pod:
-                pod = pod[0]
-            # 有历史，直接删除
-            if pod:
-                k8s_client.delete_pods(namespace=namespace, pod_name=pod['name'])
-                run_id = pod['labels'].get('run-id', '')
-                if run_id:
-                    k8s_client.delete_workflow(all_crd_info=conf.get("CRD_INFO", {}), namespace=namespace, run_id=run_id)
-                    k8s_client.delete_pods(namespace=namespace, labels={"run-id": run_id})
-                    time.sleep(2)
+        from myapp.utils.py.py_k8s import K8s
+        k8s_client = K8s(task.pipeline.project.cluster.get('KUBECONFIG', ''))
+        namespace = task.namespace
+        # 删除运行时容器
+        pod_name = "run-" + task.pipeline.name.replace('_', '-') + "-" + task.name.replace('_', '-')
+        pod_name = pod_name.lower()[:60].strip('-')
+        pod = k8s_client.get_pods(namespace=namespace, pod_name=pod_name)
+        # print(pod)
+        if pod:
+            pod = pod[0]
+        # 有历史，直接删除
+        if pod:
+            k8s_client.delete_pods(namespace=namespace, pod_name=pod['name'])
+            run_id = pod['labels'].get('run-id', '')
+            if run_id:
+                k8s_client.delete_workflow(all_crd_info=conf.get("CRD_INFO", {}), namespace=namespace, run_id=run_id)
+                k8s_client.delete_pods(namespace=namespace, labels={"run-id": run_id})
+                time.sleep(2)
 
-            # 删除debug容器
-            pod_name = "debug-" + task.pipeline.name.replace('_', '-') + "-" + task.name.replace('_', '-')
-            pod_name = pod_name.lower()[:60].strip('-')
-            pod = k8s_client.get_pods(namespace=namespace, pod_name=pod_name)
-            # print(pod)
-            if pod:
-                pod = pod[0]
-            # 有历史，直接删除
-            if pod:
-                k8s_client.delete_pods(namespace=namespace, pod_name=pod['name'])
-                run_id = pod['labels'].get('run-id', '')
-                if run_id:
-                    k8s_client.delete_workflow(all_crd_info=conf.get("CRD_INFO", {}), namespace=namespace, run_id=run_id)
-                    k8s_client.delete_pods(namespace=namespace, labels={"run-id": run_id})
-                    time.sleep(2)
-        except Exception as e:
-            print(e)
+        # 删除debug容器
+        pod_name = "debug-" + task.pipeline.name.replace('_', '-') + "-" + task.name.replace('_', '-')
+        pod_name = pod_name.lower()[:60].strip('-')
+        pod = k8s_client.get_pods(namespace=namespace, pod_name=pod_name)
+        # print(pod)
+        if pod:
+            pod = pod[0]
+        # 有历史，直接删除
+        if pod:
+            k8s_client.delete_pods(namespace=namespace, pod_name=pod['name'])
+            run_id = pod['labels'].get('run-id', '')
+            if run_id:
+                k8s_client.delete_workflow(all_crd_info=conf.get("CRD_INFO", {}), namespace=namespace, run_id=run_id)
+                k8s_client.delete_pods(namespace=namespace, labels={"run-id": run_id})
+                time.sleep(2)
 
     # 检测是否具有编辑权限，只有creator和admin可以编辑
     def check_edit_permission(self, item):
@@ -1035,42 +1029,26 @@ class Pipeline_ModelView_Base():
         pipeline.expand = ""
         pipeline.dag_json = "{}"
         db.session.commit()
-        try:
-            # 删除所有相关的运行中workflow
-            back_crds = pipeline.get_workflow()
-            self.delete_bind_crd(back_crds)
-        except Exception as e:
-            print(e)
+        back_crds = pipeline.get_workflow()
+        self.delete_bind_crd(back_crds)
 
         # 删除所有的任务
-        try:
-            tasks = pipeline.get_tasks()
-            # 删除task启动的所有实例
-            for task in tasks:
-                self.delete_task_run(task)
-        except Exception as e:
-            print(e)
+        tasks = pipeline.get_tasks()
+        # 删除task启动的所有实例
+        for task in tasks:
+            self.delete_task_run(task)
 
 
         # 删除所有的workflow
         # 只是删除了数据库记录，但是实例并没有删除，会重新监听更新的。
-        try:
-            db.session.query(Task).filter_by(pipeline_id=pipeline.id).delete()
-            db.session.commit()
-        except Exception as e:
-            pass
-        try:
-            db.session.query(Workflow).filter_by(foreign_key=str(pipeline.id)).delete(synchronize_session=False)
-            db.session.commit()
-            db.session.query(Workflow).filter(Workflow.labels.contains(f'"pipeline-id": "{str(pipeline.id)}"')).delete(synchronize_session=False)
-            db.session.commit()
-        except Exception as e:
-            print(e)
-        try:
-            db.session.query(RunHistory).filter_by(pipeline_id=pipeline.id).delete()
-            db.session.commit()
-        except Exception as e:
-            pass
+        db.session.query(Task).filter_by(pipeline_id=pipeline.id).delete()
+        db.session.commit()
+        db.session.query(Workflow).filter_by(foreign_key=str(pipeline.id)).delete(synchronize_session=False)
+        db.session.commit()
+        db.session.query(Workflow).filter(Workflow.labels.contains(f'"pipeline-id": "{str(pipeline.id)}"')).delete(synchronize_session=False)
+        db.session.commit()
+        db.session.query(RunHistory).filter_by(pipeline_id=pipeline.id).delete()
+        db.session.commit()
     @expose_api(description="我的pipeline列表",url="/my/list/")
     def my(self):
         try:
@@ -1082,7 +1060,7 @@ class Pipeline_ModelView_Base():
                     back.append(pipeline.to_json())
                 return json_response(message='success', status=0, result=back)
         except Exception as e:
-            print(e)
+            logging.exception('pipeline 列表查询失败: %s', e)
             return json_response(message=str(e), status=-1, result={})
 
     @expose_api(description="示例pipeline列表",url="/demo/list/")
@@ -1094,7 +1072,7 @@ class Pipeline_ModelView_Base():
                 back.append(pipeline.to_json())
             return json_response(message='success', status=0, result=back)
         except Exception as e:
-            print(e)
+            logging.exception('pipeline 列表查询失败: %s', e)
             return json_response(message=str(e), status=-1, result={})
 
     # 删除手动发起的workflow，不删除定时任务发起的workflow
@@ -1126,8 +1104,8 @@ class Pipeline_ModelView_Base():
                         db_crd.change_time = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                         db.session.commit()
             except Exception as e:
-                pass
-                # print(e)
+                logging.exception('删除 workflow 失败: %s', e)
+                raise
 
     def check_pipeline_perms(user_fun):
         # @pysnooper.snoop()
@@ -1156,33 +1134,30 @@ class Pipeline_ModelView_Base():
     def save_workflow(self, back_crds):
         # 把消息加入到源数据库
         for crd in back_crds:
-            try:
-                workflow = db.session.query(Workflow).filter_by(name=crd['name']).first()
-                if not workflow:
-                    username = ''
-                    labels = json.loads(crd['labels'])
-                    if 'run-rtx' in labels:
-                        username = labels['run-rtx']
-                    elif 'pipeline-rtx' in labels:
-                        username = labels['pipeline-rtx']
-                    elif 'run-username' in labels:
-                        username = labels['run-username']
-                    elif 'pipeline-username' in labels:
-                        username = labels['pipeline-username']
+            workflow = db.session.query(Workflow).filter_by(name=crd['name']).first()
+            if not workflow:
+                username = ''
+                labels = json.loads(crd['labels'])
+                if 'run-rtx' in labels:
+                    username = labels['run-rtx']
+                elif 'pipeline-rtx' in labels:
+                    username = labels['pipeline-rtx']
+                elif 'run-username' in labels:
+                    username = labels['run-username']
+                elif 'pipeline-username' in labels:
+                    username = labels['pipeline-username']
 
-                    workflow = Workflow(name=crd['name'], namespace=crd['namespace'], create_time=crd['create_time'],
-                                        cluster=labels.get("cluster", ''),
-                                        status=crd['status'],
-                                        annotations=crd['annotations'],
-                                        labels=crd['labels'],
-                                        spec=crd['spec'],
-                                        status_more=crd['status_more'],
-                                        username=username
-                                        )
-                    db.session.add(workflow)
-                    db.session.commit()
-            except Exception as e:
-                print(e)
+                workflow = Workflow(name=crd['name'], namespace=crd['namespace'], create_time=crd['create_time'],
+                                    cluster=labels.get("cluster", ''),
+                                    status=crd['status'],
+                                    annotations=crd['annotations'],
+                                    labels=crd['labels'],
+                                    spec=crd['spec'],
+                                    status_more=crd['status_more'],
+                                    username=username
+                                    )
+                db.session.add(workflow)
+                db.session.commit()
 
     @event_logger.log_this
     @expose_api(description="运行指定pipeline",url="/run_pipeline/<pipeline_id>", methods=["GET", "POST"])

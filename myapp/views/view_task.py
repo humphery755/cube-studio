@@ -710,7 +710,8 @@ class Task_ModelView_Base():
                             # print(message, flush=True)
                             message += "<br><br>" + message
                     except Exception as e:
-                        print(e)
+                        logging.exception('解析 pod 事件失败: %s', e)
+                        raise
             try_num = try_num - 1
             time.sleep(2)
         if try_num == 0:

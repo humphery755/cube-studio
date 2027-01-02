@@ -70,8 +70,8 @@ def parse_manifest_json():
             # we only need entries in templates
             full_manifest = json.load(f)
             manifest = full_manifest.get("entrypoints", {})
-    except Exception:
-        pass
+    except (FileNotFoundError, ValueError) as e:
+        logging.info('未加载前端 manifest（%s）: %s', MANIFEST_FILE, e)
 
 # 获取依赖的js文件地址
 # @pysnooper.snoop()
@@ -115,12 +115,8 @@ def get_manifest():
 
 if conf.get("BLUEPRINTS"):
     for bp in conf.get("BLUEPRINTS"):
-        try:
-            print("Registering blueprint: '{}'".format(bp.name))
-            app.register_blueprint(bp)
-        except Exception as e:
-            print("blueprint registration failed")
-            logging.exception(e)
+        print("Registering blueprint: '{}'".format(bp.name))
+        app.register_blueprint(bp)
 
 if conf.get("SILENCE_FAB"):
     logging.getLogger("flask_appbuilder").setLevel(logging.ERROR)
@@ -268,18 +264,35 @@ if flask_app_mutator:
 import pysnooper
 import jwt
 
+# 匿名可达路径白名单：精确路径 + 以 '/' 结尾的前缀，禁止子串匹配（防止路径包含关键字绕过鉴权）
+_ANONYMOUS_EXACT_PATHS = {
+    '/health', '/healthcheck',
+    '/logout', '/logout/',
+    '/login', '/login/',
+    '/api/v1/security/login',                      # FAB JWT 登录
+    '/labelstudio_modelview/api/webhook',          # LabelStudio webhook 回调（端点自身校验 token）
+}
+_ANONYMOUS_PATH_PREFIXES = (
+    '/static/',                                   # 静态文件
+    '/login/',                                     # FAB 登录路由（含 /login/<provider>、/login/api/）
+    '/wechat/', '/wework/', '/dingtalk/',          # IM 机器人回调（端点自身验签）
+    '/proxy/',                                     # LabelStudio ML backend 代理（LabelStudio 调用）
+    '/message_modelview/api/',                     # 告警推送入口（读接口端点内显式鉴权）
+    '/oauth-authorized/',                          # OIDC 回调（AUTH_OAUTH 时用户尚未登录）
+    '/recharge_modelview/api/notify/',             # 微信/支付宝支付异步回调（端点自身验签）
+)
+
+
+def _is_anonymous_path(path):
+    return path in _ANONYMOUS_EXACT_PATHS or path.startswith(_ANONYMOUS_PATH_PREFIXES)
+
+
 # 先经历flask自己的用户识别，再经历这里的before_request，再进行sm里面的before_request，比如load_user_from_header函数
 @app.before_request
 # @pysnooper.snoop()
 def check_login():
-    # /static下面不少地方静态文件直接访问。所以不能加权限限制
-    # /oauth-authorized：OIDC 回调（AUTH_OAUTH 时用户此刻尚未登录，必须匿名可达）
-    # /labelstudio_modelview/api/webhook：LabelStudio webhook 回调（端点自身校验 token）
-    # /recharge_modelview/api/notify/：微信/支付宝支付异步回调（端点自身验签）
-    static_urls = ['/static/', '/logout', '/login','/register', '/health', '/wechat','/wework', '/dingtalk','/proxy','/message_modelview/api/','/oauth-authorized','/labelstudio_modelview/api/webhook','/recharge_modelview/api/notify/']
-    for url in static_urls:
-        if url in request.path:
-            return
+    if _is_anonymous_path(request.path):
+        return
 
     if request.method.lower()=='options':
         return
@@ -291,13 +304,11 @@ def check_login():
         if authorization_value:
             try:
                 user = security_manager.load_user_from_header(authorization_value)
-                if not user:
-                    abort(401)
-                else:
-                    g.user = user
-                    return
-            except Exception as e:
-                print(e)
+            except (jwt.exceptions.InvalidTokenError, KeyError):
+                abort(401)
+            if user:
+                g.user = user
+                return
 
         abort(401)
 
@@ -308,19 +319,11 @@ def check_login():
 # 添加每次请求后的操作函数，必须要返回res
 @app.after_request
 def myapp_after_request(resp):
-    try:
-        if g.user and hasattr(g.user,'username') and g.user.username:
-
-            resp.set_cookie('myapp_username', g.user.username,domain=conf.get('COOKIE_DOMAIN',None) if conf.get('COOKIE_DOMAIN',None) else None)  # 设置用户信息传递
-            # resp.set_cookie('myapp_username', g.user.username)  # 设置用户信息传递
-
-            if hasattr(g, 'id'):
-                resp.set_cookie('id', str(g.id), max_age=3)  # 设置有效期
-
-    except Exception as e:
-        print(e)
-        resp.set_cookie('myapp_username', 'myapp')
-        # resp.delete_cookie('id')
+    user = getattr(g, 'user', None)
+    if user and getattr(user, 'username', None):
+        resp.set_cookie('myapp_username', user.username, domain=conf.get('COOKIE_DOMAIN', None) if conf.get('COOKIE_DOMAIN', None) else None)  # 设置用户信息传递
+        if hasattr(g, 'id'):
+            resp.set_cookie('id', str(g.id), max_age=3)  # 设置有效期
     return resp
 
 

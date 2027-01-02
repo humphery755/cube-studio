@@ -9,7 +9,7 @@ from sqlalchemy import (
 )
 from myapp.models.base import MyappModelBase
 from myapp.models.model_team import Project
-from myapp.models.helpers import AuditMixinNullable
+from myapp.models.helpers import AuditMixinNullable, clone_model
 from flask import request, g
 from myapp import app
 from flask_babel import gettext as __
@@ -119,31 +119,11 @@ class NNI(Model,AuditMixinNullable,MyappModelBase):
 
 
     def clone(self):
-        return NNI(
-            name=self.name.replace('_','-'),
-            job_type = self.job_type,
-            describe=self.describe,
-            namespace=self.namespace,
-            project_id=self.project_id,
-            parallel_trial_count=self.parallel_trial_count,
-            max_trial_count=self.max_trial_count,
-            max_failed_trial_count=self.max_failed_trial_count,
-            objective_type=self.objective_type,
-            objective_goal=self.objective_goal,
-            objective_metric_name=self.objective_metric_name,
-            objective_additional_metric_names=self.objective_additional_metric_names,
-            algorithm_name=self.algorithm_name,
-            algorithm_setting=self.algorithm_setting,
-            parameters=self.parameters,
-            job_json = self.job_json,
-            trial_spec=self.trial_spec,
-            volume_mount=self.volume_mount,
-            node_selector=self.node_selector,
-            image_pull_policy=self.image_pull_policy,
-            resource_memory=self.resource_memory,
-            resource_cpu=self.resource_cpu,
-            experiment=self.experiment,
-            alert_status=self.alert_status
+        return clone_model(
+            self, NNI,
+            exclude=('parallel_trial_type', 'max_exec_duration', 'job_worker_image', 'job_worker_command',
+                     'working_dir', 'resource_gpu', 'expand'),
+            overrides={'name': self.name.replace('_', '-')},
         )
 
 

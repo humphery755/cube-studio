@@ -28,6 +28,19 @@ def json_to_dict(json_str):
         return {}
 
 
+def clone_model(instance, model_cls, exclude=(), overrides=None):
+    """按 SQLAlchemy 映射列克隆实例：跳过主键/审计列与 exclude 列，overrides 覆盖同名字段。"""
+    skip = {'id', 'created_on', 'changed_on', 'created_by_fk', 'changed_by_fk'} | set(exclude)
+    data = {
+        attr.key: getattr(instance, attr.key)
+        for attr in sa.inspect(instance).mapper.column_attrs
+        if attr.key not in skip
+    }
+    if overrides:
+        data.update(overrides)
+    return model_cls(**data)
+
+
 class ImportMixin(object):
     export_parent = None
     # The name of the attribute

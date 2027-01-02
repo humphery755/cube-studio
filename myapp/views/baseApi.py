@@ -6,7 +6,6 @@ import json
 import logging
 import re
 import traceback
-import urllib.parse
 import os
 import uuid
 
@@ -19,10 +18,8 @@ from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from flask_appbuilder.actions import ActionItem
 from flask.globals import session
-import jsonschema
 from marshmallow import ValidationError
 from marshmallow_sqlalchemy.fields import Related, RelatedList
-import prison
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 from sqlalchemy.orm.properties import ColumnProperty
@@ -53,23 +50,20 @@ from flask_appbuilder.const import (
     API_ORDER_COLUMN_RIS_KEY,
     API_ORDER_COLUMNS_RES_KEY,
     API_ORDER_COLUMNS_RIS_KEY,
-    API_ORDER_DIRECTION_RIS_KEY,
     API_PAGE_INDEX_RIS_KEY,
-    API_PAGE_SIZE_RIS_KEY,
     API_PERMISSIONS_RIS_KEY,
     API_SELECT_COLUMNS_RIS_KEY,
     API_SHOW_COLUMNS_RES_KEY,
     API_SHOW_COLUMNS_RIS_KEY,
     API_SHOW_TITLE_RES_KEY,
     API_SHOW_TITLE_RIS_KEY,
-    API_URI_RIS_KEY,
 )
 from flask import (
     abort,
 )
 from flask_appbuilder.exceptions import FABException, InvalidOrderByColumnFABException
 from flask_appbuilder.security.decorators import permission_name, protect
-from flask_appbuilder.api import BaseModelApi, BaseApi, ModelRestApi
+from flask_appbuilder.api import BaseModelApi, BaseApi, ModelRestApi, expose, merge_response_func
 from sqlalchemy.sql import sqltypes
 from myapp import app, appbuilder, db, event_logger, cache
 from myapp.forms import MySelectMultipleField
@@ -115,113 +109,11 @@ def safe(f):
     return functools.update_wrapper(wraps, f)
 
 
-def rison(schema=None):
-    """
-        Use this decorator to parse URI *Rison* arguments to
-        a python data structure, your method gets the data
-        structure on kwargs['rison']. Response is HTTP 400
-        if *Rison* is not correct::
-
-            class ExampleApi(BaseApi):
-                    @expose('/risonjson')
-                    @rison()
-                    def rison_json(self, **kwargs):
-                        return self.response(200, result=kwargs['rison'])
-
-        You can additionally pass a JSON schema to
-        validate Rison arguments::
-
-            schema = {
-                "type": "object",
-                "properties": {
-                    "arg1": {
-                        "type": "integer"
-                    }
-                }
-            }
-
-            class ExampleApi(BaseApi):
-                    @expose('/risonjson')
-                    @rison(schema)
-                    def rison_json(self, **kwargs):
-                        return self.response(200, result=kwargs['rison'])
-    """
-
-    def _rison(f):
-        def wraps(self, *args, **kwargs):
-            value = request.args.get(API_URI_RIS_KEY, None)
-            kwargs["rison"] = dict()
-            if value:
-                try:
-                    kwargs["rison"] = prison.loads(value)
-                except prison.decoder.ParserException:
-                    if current_app.config.get("FAB_API_ALLOW_JSON_QS", True):
-                        # Rison failed try json encoded content
-                        try:
-                            kwargs["rison"] = json.loads(
-                                urllib.parse.parse_qs(f"{API_URI_RIS_KEY}={value}").get(
-                                    API_URI_RIS_KEY
-                                )[0]
-                            )
-                        except Exception:
-                            return self.response_error(400, message="Not a valid rison/json argument")
-                    else:
-                        return self.response_error(400, message="Not a valid rison argument")
-            if schema:
-                try:
-                    jsonschema.validate(instance=kwargs["rison"], schema=schema)
-                except jsonschema.ValidationError as e:
-                    return self.response_error(400, message=f"Not a valid rison schema {e}")
-            return f(self, *args, **kwargs)
-
-        return functools.update_wrapper(wraps, f)
-
-    return _rison
 
 
-def expose(url="/", methods=("GET",)):
-    """
-        Use this decorator to expose API endpoints on your API classes.
-
-        :param url:
-            Relative URL for the endpoint
-        :param methods:
-            Allowed HTTP methods. By default only GET is allowed.
-    """
-
-    def wrap(f):
-        if not hasattr(f, "_urls"):
-            f._urls = []
-        f._urls.append((url, methods))
-        return f
-
-    return wrap
 
 
 # 在响应体重添加字段和数据
-def merge_response_func(func, key):
-    """
-        Use this decorator to set a new merging
-        response function to HTTP endpoints
-
-        candidate function must have the following signature
-        and be childs of BaseApi:
-        ```
-            def merge_some_function(self, response, rison_args):
-        ```
-
-    :param func: Name of the merge function where the key is allowed
-    :param key: The key name for rison selection
-    :return: None
-    """
-
-    def wrap(f):
-        if not hasattr(f, "_response_key_func_mappings"):
-            f._response_key_func_mappings = dict()
-        f._response_key_func_mappings[key] = func
-        return f
-
-    return wrap
 
 
 def json_response(message, status, result):
@@ -567,11 +459,8 @@ class MyappModelRestApi(ModelRestApi):
                 response_add_columns[column['name']] = column
             # 提供字段变换内容
             if self.set_columns_related:
-                try:
-                    self.set_columns_related(exist_add_args, response_add_columns)
-                    response[API_ADD_COLUMNS_RIS_KEY] = list(response_add_columns.values())
-                except Exception as e:
-                    print(e)
+                self.set_columns_related(exist_add_args, response_add_columns)
+                response[API_ADD_COLUMNS_RIS_KEY] = list(response_add_columns.values())
 
 
     # 根据columnsfields 转化为 info的json信息
@@ -696,14 +585,11 @@ class MyappModelRestApi(ModelRestApi):
         response[API_EDIT_COLUMNS_RES_KEY] = edit_columns
         # 提供字段变换内容
         if self.set_columns_related and 'data' in response:
-            try:
-                response_edit_columns = {}
-                for column in response[API_EDIT_COLUMNS_RES_KEY]:
-                    response_edit_columns[column['name']] = column
-                self.set_columns_related(response['data'], response_edit_columns)
-                response[API_EDIT_COLUMNS_RES_KEY] = list(response_edit_columns.values())
-            except Exception as e:
-                print(e)
+            response_edit_columns = {}
+            for column in response[API_EDIT_COLUMNS_RES_KEY]:
+                response_edit_columns[column['name']] = column
+            self.set_columns_related(response['data'], response_edit_columns)
+            response[API_EDIT_COLUMNS_RES_KEY] = list(response_edit_columns.values())
 
 
     # @pysnooper.snoop(watch_explode=('edit_columns'))
@@ -797,19 +683,12 @@ class MyappModelRestApi(ModelRestApi):
                 if hasattr(column_field_kwargs.get('widget', {}), 'conten2choices') and column_field_kwargs['widget'].conten2choices:
                     # 先从缓存中拿结果
                     field_contents = None
-                    try:
-                        field_contents = cache.get(self.datamodel.obj.__tablename__ + "_" + col)
-                    except Exception as e:
-                        print(e)
+                    field_contents = cache.get(self.datamodel.obj.__tablename__ + "_" + col)
                     # 缓存没有数据，再从数据库中读取
                     if not field_contents:
-                        try:
-                            field_contents = db.session.query(getattr(self.datamodel.obj, col)).group_by(getattr(self.datamodel.obj, col)).all()
-                            field_contents = list(set([item[0] for item in field_contents]))
-                            cache.set(self.datamodel.obj.__tablename__ + "_" + col, field_contents, timeout=60 * 60)
-
-                        except Exception as e:
-                            print(e)
+                        field_contents = db.session.query(getattr(self.datamodel.obj, col)).group_by(getattr(self.datamodel.obj, col)).all()
+                        field_contents = list(set([item[0] for item in field_contents]))
+                        cache.set(self.datamodel.obj.__tablename__ + "_" + col, field_contents, timeout=60 * 60)
 
                     if field_contents:
                         search_filters[col]['ui-type'] = 'select'
@@ -938,31 +817,27 @@ class MyappModelRestApi(ModelRestApi):
     # @pysnooper.snoop(watch_explode=())
     # 添加关联model的字段
     def merge_related_field_info(self, response, **kwargs):
-        try:
-            response['model_name'] = self.datamodel.obj.__tablename__
-            add_info = {}
-            if self.related_views:
-                for related_views_class in self.related_views:
-                    related_views = related_views_class()
-                    related_views._init_model_schemas()
-                    if related_views.add_form_query_rel_fields:
-                        related_views.add_query_rel_fields = related_views.add_form_query_rel_fields
+        response['model_name'] = self.datamodel.obj.__tablename__
+        add_info = {}
+        if self.related_views:
+            for related_views_class in self.related_views:
+                related_views = related_views_class()
+                related_views._init_model_schemas()
+                if related_views.add_form_query_rel_fields:
+                    related_views.add_query_rel_fields = related_views.add_form_query_rel_fields
 
-                    # print(related_views.add_columns)
-                    # print(related_views.add_model_schema)
-                    # print(related_views.add_query_rel_fields)
-                    add_columns = related_views._get_fields_info(
-                        cols=related_views.add_columns,
-                        model_schema=related_views.add_model_schema,
-                        filter_rel_fields=related_views.add_query_rel_fields,
-                        **kwargs,
-                    )
-                    add_info[str(related_views.datamodel.obj.__name__).lower()] = add_columns
-                    # add_info[related_views.__class__.__name__]=add_columns
-            response[API_RELATED_RIS_KEY] = add_info
-        except Exception as e:
-            print(e)
-        pass
+                # print(related_views.add_columns)
+                # print(related_views.add_model_schema)
+                # print(related_views.add_query_rel_fields)
+                add_columns = related_views._get_fields_info(
+                    cols=related_views.add_columns,
+                    model_schema=related_views.add_model_schema,
+                    filter_rel_fields=related_views.add_query_rel_fields,
+                    **kwargs,
+                )
+                add_info[str(related_views.datamodel.obj.__name__).lower()] = add_columns
+                # add_info[related_views.__class__.__name__]=add_columns
+        response[API_RELATED_RIS_KEY] = add_info
 
     def merge_list_title(self, response, **kwargs):
         self._init_titles()
@@ -975,10 +850,7 @@ class MyappModelRestApi(ModelRestApi):
     def merge_more_info(self, response, **kwargs):
         # 将 配置根据历史填写值作为选项的字段配置出来。
         if self.add_more_info:
-            try:
-                self.add_more_info(response, **kwargs)
-            except Exception as e:
-                print(e)
+            self.add_more_info(response, **kwargs)
 
     def response_error(self, code, message='error', status=1, result={}):
         back_data = {
@@ -1025,16 +897,10 @@ class MyappModelRestApi(ModelRestApi):
         if id:
             item = self.datamodel.get(id)
             if item and self.pre_update_web:
-                try:
-                    data = self.show_model_schema.dump(item, many=False)
-                    _response['data']=data
-                except Exception as e:
-                    print(e)
+                data = self.show_model_schema.dump(item, many=False)
+                _response['data']=data
 
-                try:
-                    self.pre_update_web(item)
-                except Exception as e:
-                    print(e)
+                self.pre_update_web(item)
             # # 似乎未生效
             # if item and self.check_item_permissions:
             #     try:
@@ -1049,10 +915,7 @@ class MyappModelRestApi(ModelRestApi):
                     return self.response_error(422, message='no permission to edit')
 
         elif self.pre_add_web:
-            try:
-                self.pre_add_web()
-            except Exception as e:
-                print(e)
+            self.pre_add_web()
 
         self.set_response_key_mappings(_response, self.api_info, _args, **_args)
         return self.response(200, **_response)
@@ -1155,11 +1018,7 @@ class MyappModelRestApi(ModelRestApi):
             return self.response_error(403, message='no permission to list')
         _response = dict()
 
-        try:
-            req_json = request.get_json(silent=True) or {}
-        except Exception as e:
-            print(e)
-            req_json = {}
+        req_json = request.get_json(silent=True) or {}
 
         _args = req_json or {}
         _args.update(request.args)
@@ -1253,10 +1112,7 @@ class MyappModelRestApi(ModelRestApi):
         for index in range(len(lst)):
             _response['data'][index][self.primary_key] = getattr(lst[index], self.primary_key)
         result = _response
-        try:
-            result = self.pre_list_res(_response)
-        except Exception as e:
-            print(e)
+        result = self.pre_list_res(_response)
 
         back_data = {
             'result': result,
@@ -1485,11 +1341,10 @@ class MyappModelRestApi(ModelRestApi):
                 **back_data,
             )
         except IntegrityError as e:
-            traceback.print_exc()
+            logging.exception('保存失败: %s', e)
             return self.response_error(422, message=str(e.orig))
         except Exception as e1:
-            print("An error occurred:", e1)
-            traceback.print_exc()  # 打印完整的错误堆栈跟踪
+            logging.exception('save failed: %s', e1)
             return self.response_error(500, message=str(e1))
 
     @event_logger.log_this
@@ -1552,7 +1407,7 @@ class MyappModelRestApi(ModelRestApi):
                 }
                 return self.response(200, **back)
         except Exception as e:
-            print(e)
+            logging.exception('single_action %s failed: %s', name, e)
             message =  str(e)
         back = {
             "status": -1,
@@ -1585,7 +1440,7 @@ class MyappModelRestApi(ModelRestApi):
             }
             return self.response(200, **back)
         except Exception as e:
-            print(e)
+            logging.exception('multi_action %s failed: %s', name, e)
             back = {
                 "status": -1,
                 "message": str(e),
@@ -1624,16 +1479,13 @@ class MyappModelRestApi(ModelRestApi):
             filters[flt.column_name] = [value] if flt.column_name not in filters else (filters[flt.column_name] + [value])
 
         if self.echart_option:
-            try:
-                option = self.echart_option(filters)
-                if option:
-                    return jsonify({
-                        "message": "success",
-                        "status": 0,
-                        "result": option
-                    })
-            except Exception as e:
-                print(e)
+            option = self.echart_option(filters)
+            if option:
+                return jsonify({
+                    "message": "success",
+                    "status": 0,
+                    "result": option
+                })
 
         return jsonify({})
 
@@ -1698,7 +1550,7 @@ class MyappModelRestApi(ModelRestApi):
                 result.append('success')
             except Exception as e:
                 db.session.rollback()
-                print(e)
+                logging.exception('upload row failed: %s', e)
                 result.append(str(e))
 
         if os.path.exists(i_path):
@@ -1839,7 +1691,7 @@ class MyappModelRestApi(ModelRestApi):
                         continue
 
             except Exception as e:
-                pass
+                logging.exception('批量删除 %s 失败: %s', getattr(item, 'id', ''), e)
                 # flash(str(e), "error")
 
             fail.append(item.to_json())
@@ -1873,66 +1725,22 @@ class MyappModelRestApi(ModelRestApi):
         if self.datamodel.is_pk_composite():
             try:
                 pk = json.loads(pk, object_hook=date_deserializer)
-            except Exception:
-                pass
+            except (TypeError, ValueError):
+                pass  # 非 JSON 复合主键字符串按原值返回（业务降级）
         return pk
 
-    def _handle_page_args(self, rison_args):
-        """
-            Helper function to handle rison page
-            arguments, sets defaults and impose
-            FAB_API_MAX_PAGE_SIZE
-
-        :param rison_args:
-        :return: (tuple) page, page_size
-        """
-        page = rison_args.get(API_PAGE_INDEX_RIS_KEY, 0)
-        page_size = rison_args.get(API_PAGE_SIZE_RIS_KEY, self.page_size)
-        return self._sanitize_page_args(page, page_size)
 
     # @pysnooper.snoop()
-    def _sanitize_page_args(self, page, page_size):
-        _page = page or 0
-        _page_size = page_size or self.page_size
-        max_page_size = self.max_page_size or current_app.config.get(
-            "FAB_API_MAX_PAGE_SIZE"
-        )
-        # Accept special -1 to uncap the page size
-        if max_page_size == -1:
-            if _page_size == -1:
-                return None, None
-            else:
-                return _page, _page_size
-        if _page_size > max_page_size or _page_size < 1:
-            _page_size = max_page_size
-        return _page, _page_size
 
     def _handle_order_args(self, rison_args):
-        """
-            Help function to handle rison order
-            arguments
-
-        :param rison_args:
-        :return:
-        """
+        # 与 FAB 差异：order_columns 为空时仍拒绝任意排序列（保持既有严格校验）
         order_column = rison_args.get(API_ORDER_COLUMN_RIS_KEY, "")
-        order_direction = rison_args.get(API_ORDER_DIRECTION_RIS_KEY, "")
-        if not order_column and self.base_order:
-            return self.base_order
-        if not order_column:
-            return "", ""
-        elif order_column not in self.order_columns:
-            raise InvalidOrderByColumnFABException(
-                f"Invalid order by column: {order_column}"
-            )
-        return order_column, order_direction
+        if order_column and not self.order_columns:
+            raise InvalidOrderByColumnFABException(f"Invalid order by column: {order_column}")
+        return super()._handle_order_args(rison_args)
 
     # 注意字符串类型的输入参数，需要把输入内容转为字符串
     # @pysnooper.snoop()
-    def _handle_filters_args(self, rison_args):
-        self._filters.clear_filters()
-        self._filters.rest_add_filters(rison_args.get(API_FILTERS_RIS_KEY, []))
-        return self._filters.get_joined_filters(self._base_filters)
 
     # @pysnooper.snoop(watch_explode=("column"))
     def _description_columns_json(self, cols=None):
@@ -2145,20 +1953,12 @@ class MyappModelRestApi(ModelRestApi):
             if hasattr(column_field_kwargs['widget'], 'conten2choices') and column_field_kwargs['widget'].conten2choices:
                 # 先从缓存中拿结果
                 field_contents = None
-                try:
-                    field_contents = cache.get(self.datamodel.obj.__tablename__ + "_" + column_name)
-                    # print('read from cache ' + self.datamodel.obj.__tablename__ + "_" + column_name)
-                except Exception as e:
-                    print(e)
+                field_contents = cache.get(self.datamodel.obj.__tablename__ + "_" + column_name)
                 # 缓存没有数据，再从数据库中读取
                 if not field_contents:
-                    try:
-                        field_contents = db.session.query(getattr(self.datamodel.obj, column_name)).group_by(getattr(self.datamodel.obj, column_name)).all()
-                        field_contents = list(set([item[0] for item in field_contents]))
-                        cache.set(self.datamodel.obj.__tablename__ + "_" + column_name, field_contents, timeout=60 * 60)
-
-                    except Exception as e:
-                        print(e)
+                    field_contents = db.session.query(getattr(self.datamodel.obj, column_name)).group_by(getattr(self.datamodel.obj, column_name)).all()
+                    field_contents = list(set([item[0] for item in field_contents]))
+                    cache.set(self.datamodel.obj.__tablename__ + "_" + column_name, field_contents, timeout=60 * 60)
 
                 if field_contents:
                     ret['choices'] = [[x, x] for x in list(set(field_contents))]
@@ -2256,66 +2056,17 @@ class MyappModelRestApi(ModelRestApi):
 
     # @pysnooper.snoop()
     def _get_fields_info(self, cols, model_schema, filter_rel_fields, **kwargs):
-        """
-            Returns a dict with fields detail
-            from a marshmallow schema
-
-        :param cols: list of columns to show info for
-        :param model_schema: Marshmallow model schema
-        :param filter_rel_fields: expects add_query_rel_fields or
-                                    edit_query_rel_fields
-        :param kwargs: Receives all rison arguments for pagination
-        :return: dict with all fields details
-        """
-        ret = list()
-        for col in cols:
-            page = page_size = None
-            col_args = kwargs.get(col, {})
-            if col_args:
-                page = col_args.get(API_PAGE_INDEX_RIS_KEY, None)
-                page_size = col_args.get(API_PAGE_SIZE_RIS_KEY, None)
-
-            page_size = 1000
-            ret.append(
-                self._get_field_info(
-                    model_schema.fields[col],
-                    filter_rel_fields.get(col, []),
-                    page=page,
-                    page_size=page_size,
-                )
+        # 前端关联字段下拉一次性取全量（FAB 默认按 page_size 截断）
+        return [
+            self._get_field_info(
+                model_schema.fields[col],
+                filter_rel_fields.get(col, []),
+                page=(kwargs.get(col) or {}).get(API_PAGE_INDEX_RIS_KEY),
+                page_size=1000,
             )
-        return ret
+            for col in cols
+        ]
 
-    def _get_list_related_field(
-            self, field, filter_rel_field, page=None, page_size=None
-    ):
-        """
-            Return a list of values for a related field
-
-        :param field: Marshmallow field
-        :param filter_rel_field: Filters for the related field
-        :param page: The page index
-        :param page_size: The page size
-        :return: (int, list) total record count and list of dict with id and value
-        """
-        ret = list()
-        if isinstance(field, Related) or isinstance(field, RelatedList):
-            datamodel = self.datamodel.get_related_interface(field.name)
-            filters = datamodel.get_filters(datamodel.get_search_columns_list())
-            page, page_size = self._sanitize_page_args(page, page_size)
-            order_field = self.order_rel_fields.get(field.name)
-            if order_field:
-                order_column, order_direction = order_field
-            else:
-                order_column, order_direction = "", ""
-            if filter_rel_field:
-                filters = filters.add_filter_list(filter_rel_field)
-            count, values = datamodel.query(
-                filters, order_column, order_direction, page=page, page_size=page_size
-            )
-            for value in values:
-                ret.append({"id": datamodel.get_pk_value(value), "value": str(value)})
-        return count, ret
 
     def _merge_update_item(self, model_item, data):
         """

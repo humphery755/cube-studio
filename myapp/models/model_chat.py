@@ -9,6 +9,7 @@ from sqlalchemy import Column, Integer, String
 
 from flask import Markup
 from myapp.models.base import MyappModelBase
+from myapp.models.helpers import clone_model
 metadata = Model.metadata
 conf = app.config
 
@@ -44,28 +45,7 @@ class Chat(Model,MyappModelBase):
 
 
     def clone(self):
-        return Chat(
-            name=self.name,
-            icon=self.icon,
-            label=self.label+__("(副本)"),
-            doc=self.doc,
-            session_num=self.session_num,
-            chat_type=self.chat_type,
-            hello=self.hello,
-            tips=self.tips,
-            knowledge=self.knowledge,
-            prompt=self.prompt,
-            service_type=self.service_type,
-            service_config=self.service_config,
-            owner=self.owner,
-            expand=self.expand,
-            enabled_upload_file=self.enabled_upload_file,
-            enabled_safety_detection=self.enabled_safety_detection,
-            enabled_ocr=self.enabled_ocr,
-            enabled_search=self.enabled_search,
-            enabled_thinking=self.enabled_thinking,
-            enable_asr=self.enable_asr
-        )
+        return clone_model(self, Chat, overrides={'label': self.label + __("(副本)")})
 
 class ChatLog(Model,MyappModelBase):
     __tablename__ = 'chat_log'

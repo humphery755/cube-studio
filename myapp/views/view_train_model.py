@@ -205,12 +205,9 @@ triton-server：框架:地址。onnx:模型文件地址model.onnx，pytorch:torc
             item.run_id = 'random_run_id_' + uuid.uuid4().hex[:32]
         if not item.pipeline_id:
             item.pipeline_id = 0
-        try:
-            if item.metrics:
-                metric = json.loads(item.metrics)
-                item.metrics = json.dumps(metric,indent=4,ensure_ascii=False)
-        except:
-            pass
+        if item.metrics:
+            metric = json.loads(item.metrics)
+            item.metrics = json.dumps(metric, indent=4, ensure_ascii=False)
         # 同名同版本必须唯一：已存在即拒绝（同名不同版本允许多版本登记）
         self._assert_model_unique(item.name, item.version, getattr(item, 'id', None))
 

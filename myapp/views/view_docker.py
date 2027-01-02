@@ -1,4 +1,5 @@
 from flask_appbuilder.baseviews import expose_api
+from kubernetes.client.rest import ApiException
 from wtforms.ext.sqlalchemy.fields import QuerySelectField
 
 from myapp.views.baseSQLA import MyappSQLAInterface as SQLAInterface
@@ -310,8 +311,9 @@ class Docker_ModelView_Base():
         pod = None
         try:
             pod = k8s_client.v1.read_namespaced_pod(name=pod_name, namespace=namespace)
-        except Exception as e:
-            pass
+        except ApiException as e:
+            if e.status != 404:
+                raise
         node_name = ''
         container_id = ''
         if pod:

@@ -260,7 +260,7 @@ class Service_Pipeline_ModelView_Base():
                     back.append(service_pipeline.to_json())
                 return json_response(message='success', status=0, result=back)
         except Exception as e:
-            print(e)
+            logging.exception('service pipeline 列表查询失败: %s', e)
             return json_response(message=str(e), status=-1, result={})
 
     def check_service_pipeline_perms(user_fun):

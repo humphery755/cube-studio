@@ -8,9 +8,6 @@
   写 Message 表失败态+ERROR 日志+上抛，禁止 WARN 后视为成功（审批单丢单=审批人无感知）。
   未命中任何渠道=业务降级：显式 WARN，不视为成功也不报错。
 """
-import base64
-import hashlib
-import hmac
 import json
 import logging
 import time
@@ -20,6 +17,7 @@ import requests
 
 from myapp.exceptions import MyappException
 from myapp import conf
+from myapp.utils.im_crypto import dingtalk_signature
 
 logger = logging.getLogger(__name__)
 
@@ -67,12 +65,9 @@ def send_wechat(url, content):
 
 
 def _dingtalk_sign(url, secret):
-    """钉钉机器人加签：timestamp + '\\n' + secret 的 HMAC-SHA256 再 base64 + urlencode。"""
+    """钉钉机器人加签：复用 dingtalk_signature（timestamp + '\\n' + secret 的 HMAC-SHA256），再 urlencode。"""
     timestamp = int(round(time.time() * 1000))
-    string_to_sign = '%s\n%s' % (timestamp, secret)
-    hmac_code = hmac.new(
-        secret.encode('utf-8'), string_to_sign.encode('utf-8'), digestmod=hashlib.sha256).digest()
-    sign = quote_plus(base64.b64encode(hmac_code))
+    sign = quote_plus(dingtalk_signature(timestamp, secret))
     sep = '&' if '?' in url else '?'
     return '%s%stimestamp=%s&sign=%s' % (url, sep, timestamp, sign)
 

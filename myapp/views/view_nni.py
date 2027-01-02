@@ -1,3 +1,4 @@
+import logging
 import math
 import re
 
@@ -420,7 +421,8 @@ class NNI_ModelView_Base():
             self.pre_delete(nni)
             time.sleep(2)
         except Exception as e:
-            pass
+            logging.exception('清理旧的 nni 资源失败: %s', e)
+            raise
 
         k8s_client = K8s(nni.project.cluster.get('KUBECONFIG', ''))
         namespace = nni.project.automl_namespace
@@ -432,7 +434,8 @@ class NNI_ModelView_Base():
             db.session.commit()
             k8s_client.v1.create_namespaced_pod(namespace=namespace,body=nnijob_json)
         except Exception as e:
-            print(e)
+            logging.exception('创建 nni pod 失败: %s', e)
+            raise
         print('create new nnijob %s' % nni.name, flush=True)
 
         # 创建service
@@ -514,13 +517,10 @@ class NNI_ModelView_Base():
 
         # 删除network NetworkPolicy
         try:
-            # time.sleep(2)
-            k8s_client.NetworkingV1Api.delete_namespaced_network_policy(namespace=namespace,name=nni.name)
+            k8s_client.NetworkingV1Api.delete_namespaced_network_policy(namespace=namespace, name=nni.name)
         except ApiException as api_e:
             if api_e.status != 404:
-                print(api_e)
-        except Exception as e:
-            pass
+                raise
 
     # 生成实验
     # @pysnooper.snoop()
@@ -653,13 +653,10 @@ trainingService:
         k8s_client = K8s(nni.project.cluster.get('KUBECONFIG', ''))
         namespace = nni.namespace
         try:
-            # time.sleep(2)
-            k8s_client.NetworkingV1Api.delete_namespaced_network_policy(namespace=namespace,name=nni.name)
+            k8s_client.NetworkingV1Api.delete_namespaced_network_policy(namespace=namespace, name=nni.name)
         except ApiException as api_e:
             if api_e.status != 404:
-                print(api_e)
-        except Exception as e:
-            pass
+                raise
 
         host = "//" + nni.project.cluster.get('HOST', request.host).split('|')[-1]
         return redirect(f'{host}/nni/{nni.name}/')
@@ -673,28 +670,16 @@ trainingService:
         k8s_client = K8s(conf.get('CLUSTERS').get(cluster).get('KUBECONFIG', ''))
 
         # 删除pod
-        try:
-            k8s_client.delete_pods(namespace=namespace,pod_name=nni.name)
-        except Exception as e:
-            print(e)
+        k8s_client.delete_pods(namespace=namespace,pod_name=nni.name)
 
         # 删除volcano
-        try:
-            k8s_client.delete_volcano(namespace=namespace,name=nni.name)
-        except Exception as e:
-            print(e)
+        k8s_client.delete_volcano(namespace=namespace,name=nni.name)
 
         # 删除service
-        try:
-            k8s_client.delete_service(namespace=namespace, name='nni-'+nni.name)
-        except Exception as e:
-            print(e)
+        k8s_client.delete_service(namespace=namespace, name='nni-'+nni.name)
 
         # 删除virtual
-        try:
-            k8s_client.delete_istio_ingress(namespace=namespace,name=nni.name)
-        except Exception as e:
-            print(e)
+        k8s_client.delete_istio_ingress(namespace=namespace,name=nni.name)
 
 
     def pre_update_req(self,req_json, *args, **kwargs):

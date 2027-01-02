@@ -16,6 +16,7 @@ from myapp.models.model_notebook import Notebook
 import uuid
 import os
 import importlib
+import logging
 import traceback
 conf = app.config
 import pysnooper
@@ -79,7 +80,8 @@ def init():
         security_manager.add_role('Admin')
         security_manager.sync_role_definitions()
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
 
     init_dir='myapp/init'
     # 初始化创建项目组
@@ -111,8 +113,9 @@ def init():
                     db.session.commit()
                     print('add project %s' % name)
                 except Exception as e:
-                    print(e)
                     db.session.rollback()
+                    logging.exception('seed 初始化失败: %s', e)
+                    raise
 
         # 添加一些默认的记录
         add_project('org', 'public', __('公共项目组'),expand={'cluster':'dev','org':'public'})
@@ -146,7 +149,8 @@ def init():
         add_project('job-template', __('大模型'), __('大模型相关模板'), {"index": 22})
 
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
 
 
     # @pysnooper.snoop()
@@ -173,8 +177,9 @@ def init():
                 db.session.commit()
                 print('add images %s' % image_name)
             except Exception as e:
-                print(e)
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
 
         job_template = db.session.query(Job_Template).filter_by(name=job_template_name).first()
         if not job_template:
@@ -210,8 +215,9 @@ def init():
                     db.session.commit()
                     print('add job_template %s' % job_template_name.replace('_', '-'))
                 except Exception as e:
-                    print(e)
                     db.session.rollback()
+                    logging.exception('seed 初始化失败: %s', e)
+                    raise
             else:
                 # 默认 add-only（保护用户对模板的手工修改）；种子显式声明 force_update 时
                 # 才把已有模板行刷新为种子值（用于把商业版占位升级为真实算子）
@@ -232,8 +238,9 @@ def init():
                         db.session.commit()
                         print('update job_template %s' % job_template_name.replace('_', '-'))
                     except Exception as e:
-                        print(e)
                         db.session.rollback()
+                        logging.exception('seed 初始化失败: %s', e)
+                        raise
 
     # 初始化创建仓库镜像模板任务流
     try:
@@ -253,8 +260,9 @@ def init():
                 db.session.commit()
                 print('add repository hubsecret')
             except Exception as e:
-                print(e)
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
 
         print('begin init job_templates')
         init_file = os.path.join(init_dir,'init-job-template.json')
@@ -267,10 +275,12 @@ def init():
                     job_template['repository_id'] = repository.id
                     create_template(**job_template)
                 except Exception as e1:
-                    print(e1)
+                    logging.exception('seed 初始化失败: %s', e1)
+                    raise
 
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
 
     # 初始化项目组与模板分组（种子类型 org / job-template，对应 view_team 的两个 Project 视图）
     init_file = os.path.join(init_dir, 'init-project.json')
@@ -317,8 +327,9 @@ def init():
                 db.session.commit()
                 print('add pipeline %s' % pipeline['name'])
             except Exception as e:
-                print(e)
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
         else:
             return
 
@@ -346,9 +357,9 @@ def init():
                     db.session.commit()
                     print('add task %s' % task['name'])
                 except Exception as e:
-                    print(e)
-                    # # traceback.print_exc()
                     db.session.rollback()
+                    logging.exception('seed 初始化失败: %s', e)
+                    raise
             else:
                 pass
 
@@ -371,7 +382,8 @@ def init():
                     pipeline_model.expand = json.dumps(expand, indent=4, ensure_ascii=False)
                     db.session.commit()
                 except Exception as e:
-                    print(e)
+                    logging.exception('seed 初始化失败: %s', e)
+                    raise
                     # traceback.print_exc()
         else:
             # 把expand中的任务名换成任务id
@@ -425,9 +437,11 @@ def init():
                     create_pipeline(pipeline=pipeline, tasks=tasks)
                     print('add pipeline %s' % pipeline_name)
                 except Exception as e1:
-                    print(e1)
+                    logging.exception('seed 初始化失败: %s', e1)
+                    raise
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     # 添加 demo 推理 服务
@@ -466,9 +480,9 @@ def init():
                 db.session.commit()
                 print('add dataset %s' % kwargs.get('name', ''))
             except Exception as e:
-                print(e)
-                # traceback.print_exc()
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
 
     try:
         print('begin init dataset')
@@ -487,7 +501,8 @@ def init():
                     create_dataset(**data)
 
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     # 添加 示例 模型
@@ -513,9 +528,9 @@ def init():
                 db.session.commit()
                 print('add train model %s' % name)
             except Exception as e:
-                print(e)
-                # traceback.print_exc()
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
 
     try:
         print('begin init train_models')
@@ -528,9 +543,11 @@ def init():
                     train_model = train_models[train_model_name]
                     create_train_model(**train_model)
                 except Exception as e1:
-                    print(e1)
+                    logging.exception('seed 初始化失败: %s', e1)
+                    raise
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     # 添加demo 服务
@@ -563,9 +580,9 @@ def init():
                 db.session.commit()
                 print('add service %s' % service_name)
             except Exception as e:
-                print(e)
-                # traceback.print_exc()
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
 
     try:
         print('begin init services')
@@ -578,9 +595,11 @@ def init():
                     service = services[service_name]
                     create_service(**service)
                 except Exception as e1:
-                    print(e1)
+                    logging.exception('seed 初始化失败: %s', e1)
+                    raise
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     # 添加 demo 推理 服务
@@ -633,9 +652,9 @@ def init():
                 db.session.commit()
                 print('add inference %s' % service_name)
             except Exception as e:
-                print(e)
-                # traceback.print_exc()
                 db.session.rollback()
+                logging.exception('seed 初始化失败: %s', e)
+                raise
 
     try:
         print('begin init inferences')
@@ -648,9 +667,11 @@ def init():
                     inference = inferences[inference_name]
                     create_inference(**inference)
                 except Exception as e1:
-                    print(e1)
+                    logging.exception('seed 初始化失败: %s', e1)
+                    raise
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     def add_aihub(info_path):
@@ -666,8 +687,9 @@ def init():
                 try:
                     upsert_aihub_card(data)
                 except Exception as e:
-                    print(e)
                     db.session.rollback()
+                    logging.exception('seed 初始化失败: %s', e)
+                    raise
 
     # 添加aihub
     try:
@@ -676,7 +698,8 @@ def init():
         if os.path.exists(init_file):
             add_aihub(init_file)
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     def add_chat(chat_path):
@@ -714,7 +737,8 @@ def init():
                         db.session.commit()
                         print(f'{"update" if update_existing else "add"} chat {name} success')
         except Exception as e:
-            print(e)
+            logging.exception('seed 初始化失败: %s', e)
+            raise
             # traceback.print_exc()
 
     # 添加chat
@@ -725,7 +749,8 @@ def init():
         if os.path.exists(init_file):
             add_chat(init_file)
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
             # traceback.print_exc()
     if conf.get('BABEL_DEFAULT_LOCALE','zh')=='zh':
         try:
@@ -773,7 +798,8 @@ def init():
                     print('添加离线表成功')
 
         except Exception as e:
-            print(e)
+            logging.exception('seed 初始化失败: %s', e)
+            raise
             # traceback.print_exc()
 
     # 添加ETL pipeline
@@ -797,8 +823,8 @@ def init():
                     db.session.commit()
                     print('添加etl pipeline成功')
     except Exception as e:
-        print(e)
-        traceback.print_exc()
+        logging.exception('seed 初始化失败: %s', e)
+        raise
 
 
     # 添加nni超参搜索
@@ -832,7 +858,8 @@ def init():
                     db.session.commit()
                     print('添加nni 超参搜索成功')
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
 
@@ -865,7 +892,8 @@ def init():
             db.session.commit()
             print('添加在线构建镜像成功')
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     # 初始化镜像管理
@@ -893,7 +921,8 @@ def init():
                     db.session.commit()
                     print('添加镜像管理成功')
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
 
     # 初始化notebook
@@ -921,7 +950,8 @@ def init():
             db.session.commit()
             print('添加notebook成功')
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise
         # traceback.print_exc()
     # 初始化示例所需要的测试数据
     try:
@@ -929,4 +959,5 @@ def init():
         process = subprocess.Popen('python /home/myapp/myapp/example/pipeline/ml/init.py', shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         stdout, stderr = process.communicate()
     except Exception as e:
-        print(e)
+        logging.exception('seed 初始化失败: %s', e)
+        raise

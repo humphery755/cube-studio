@@ -261,10 +261,7 @@ class MyappFormRestApi(BaseView):
         }
 
         if self.add_more_info:
-            try:
-                self.add_more_info(back, **kwargs)
-            except Exception as e:
-                print(e)
+            self.add_more_info(back, **kwargs)
 
         return jsonify(back)
 
@@ -301,16 +298,13 @@ class MyappFormRestApi(BaseView):
         _args.update(request.args)
 
         if self.echart_option:
-            try:
-                option = self.echart_option()
-                if option:
-                    return jsonify({
-                        "message": "success",
-                        "status": 0,
-                        "result": option
-                    })
-            except Exception as e:
-                print(e)
+            option = self.echart_option()
+            if option:
+                return jsonify({
+                    "message": "success",
+                    "status": 0,
+                    "result": option
+                })
 
         return jsonify({})
 
@@ -330,7 +324,7 @@ class MyappFormRestApi(BaseView):
             }
             return self.response(200, **back)
         except Exception as e:
-            print(e)
+            logging.exception('single_action %s failed: %s', name, e)
             back = {
                 "status": -1,
                 "message": str(e),
@@ -356,7 +350,7 @@ class MyappFormRestApi(BaseView):
             }
             return self.response(200, **back)
         except Exception as e:
-            print(e)
+            logging.exception('multi_action %s failed: %s', name, e)
             back = {
                 "status": -1,
                 "message": str(e),

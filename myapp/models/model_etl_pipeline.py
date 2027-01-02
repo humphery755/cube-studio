@@ -3,7 +3,7 @@ from flask_appbuilder import Model
 from sqlalchemy.orm import relationship
 from sqlalchemy import Text, DateTime
 
-from myapp.models.helpers import AuditMixinNullable
+from myapp.models.helpers import AuditMixinNullable, clone_model
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
 from myapp import app
@@ -43,15 +43,7 @@ class ETL_Pipeline(Model,AuditMixinNullable,MyappModelBase):
 
 
     def clone(self):
-        return ETL_Pipeline(
-            name=self.name.replace('_', '-'),
-            describe=self.describe,
-            project_id=self.project_id,
-            dag_json=self.dag_json,
-            config=self.config,
-            expand=self.expand,
-            workflow=self.workflow
-        )
+        return clone_model(self, ETL_Pipeline, overrides={'name': self.name.replace('_', '-')})
 
 
 class ETL_Task(Model,ImportMixin,AuditMixinNullable,MyappModelBase):

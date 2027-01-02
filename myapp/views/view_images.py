@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import traceback
@@ -127,10 +128,11 @@ class Repository_ModelView_Base():
                                             server=server
                                             )
                     except Exception as e1:
-                        traceback.print_exc()
-                        # print(e1)
+                        logging.exception('创建 imagePullSecret 失败: %s', e1)
+                        raise
             except Exception as e:
-                traceback.print_exc()
+                logging.exception('应用 imagePullSecret 失败: %s', e)
+                raise
 
     def post_add(self, item):
         self.apply_hubsecret(item)

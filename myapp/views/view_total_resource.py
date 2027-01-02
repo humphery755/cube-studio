@@ -154,7 +154,8 @@ def node_traffic():
                     # print(node_allocated_resources)
                     all_node_json[cluster_name][node['hostip']].update(node_allocated_resources)
             except Exception as e:
-                traceback.print_exc()
+                logging.exception('构建节点资源数据失败: %s', e)
+                raise
 
         cache.set("total_resource_node_traffic_data",all_node_json,timeout=10)
 
@@ -344,7 +345,8 @@ def pod_resource():
 
                     # print(all_tasks_json)
             except Exception as e:
-                traceback.print_exc()
+                logging.exception('构建 pod 资源数据失败: %s', e)
+                raise
 
         cache.set("total_resource_pod_resource_data",all_tasks_json,timeout=10)
 
@@ -496,72 +498,65 @@ def task_stats(scope_user=None):
 
 
 def task_stats_echart_parts(stats):
-    """任务统计区块的 echart 片段（JS 字面量串）：供整体资源页 echart_option 合并 / 独立区块装配。"""
+    """任务统计区块的 echart 配置片段（Python 结构）：供整体资源页 echart_option 合并 / 独立区块装配。"""
     histogram = stats['duration_histogram'] or []
-    labels = json.dumps([h['label'] for h in histogram])
-    counts = json.dumps([h['count'] for h in histogram])
+    title = {
+        "subtext": '任务统计',
+        "left": '50%',
+        "top": '45%',
+        "textAlign": 'center'
+    }
+    grid = {
+        "left": '8%',
+        "top": '58%',
+        "width": '38%',
+        "height": '26%'
+    }
+    xaxis = {
+        "type": 'category',
+        "gridIndex": 0,
+        "data": [h['label'] for h in histogram]
+    }
+    yaxis = {
+        "type": 'value',
+        "gridIndex": 0,
+        "name": '实例数'
+    }
     success_rate = stats['success_rate']
-    title = '''
-            {
-                "subtext": '任务统计',
-                "left": '50%',
-                "top": '45%',
-                "textAlign": 'center'
-            }'''
-    grid = '''
-        {
-            "left": '8%',
-            "top": '58%',
-            "width": '38%',
-            "height": '26%'
-        }'''
-    xaxis = '''
-        {
-            "type": 'category',
-            "gridIndex": 0,
-            "data": %s
-        }''' % labels
-    yaxis = '''
-        {
-            "type": 'value',
-            "gridIndex": 0,
-            "name": '实例数'
-        }'''
-    series = '''
+    series = [
         {
             "name": '耗时分布',
             "type": 'bar',
             "xAxisIndex": 0,
             "yAxisIndex": 0,
-            "data": %s,
-            "label": { "show": true, "position": "top" }
+            "data": [h['count'] for h in histogram],
+            "label": {"show": True, "position": "top"}
         },
         {
             "name": '成功率',
             "type": 'pie',
-            "radius": ['40%%', '66%%'],
-            "center": ['76%%', '72%%'],
-            "label": { "show": true, "formatter": '{b}: {c}%%' },
+            "radius": ['40%', '66%'],
+            "center": ['76%', '72%'],
+            "label": {"show": True, "formatter": '{b}: {c}%'},
             "data": [
-                { "name": "成功", "value": %s },
-                { "name": "失败", "value": %s }
+                {"name": "成功", "value": success_rate},
+                {"name": "失败", "value": round(100 - success_rate, 1)}
             ]
-        }''' % (counts, success_rate, round(100 - success_rate, 1))
+        }
+    ]
     return {"title": title, "grid": grid, "xaxis": xaxis, "yaxis": yaxis, "series": series}
 
 
 def task_stats_echart(stats):
-    """任务统计独立区块 option（/task_stats 端点返回；前端 eval 渲染需 JS 字面量）。"""
+    """任务统计独立区块 option（/task_stats 端点返回，JSON 字符串）。"""
     parts = task_stats_echart_parts(stats)
-    return '''
-{
-    "title": [%s],
-    "grid": [%s],
-    "xAxis": [%s],
-    "yAxis": [%s],
-    "series": [%s]
-}
-''' % (parts['title'], parts['grid'], parts['xaxis'], parts['yaxis'], parts['series'])
+    return json.dumps({
+        "title": [parts["title"]],
+        "grid": [parts["grid"]],
+        "xAxis": [parts["xaxis"]],
+        "yAxis": [parts["yaxis"]],
+        "series": parts["series"],
+    }, ensure_ascii=False)
 
 
 # 添加api
@@ -703,95 +698,73 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
 
         from myapp.utils.py.py_prometheus import Prometheus
         prometheus = Prometheus(conf.get('PROMETHEUS', 'prometheus-k8s.monitoring:9090'))
-        # prometheus = Prometheus('9.135.92.226:15046')
         pod_resource_metric = cache.get('total_resource_pod_resource_metric')
         if not pod_resource_metric:
             pod_resource_metric = prometheus.get_resource_metric()
-            cache.set('total_resource_pod_resource_metric', pod_resource_metric,timeout=60)
+            cache.set('total_resource_pod_resource_metric', pod_resource_metric, timeout=60)
 
-
-        all_resource={
-            "mem_all": sum([round(float(global_cluster_load[cluster_name]['mem_all'])) for cluster_name in global_cluster_load]),
-            "cpu_all": sum([round(float(global_cluster_load[cluster_name]['cpu_all'])) for cluster_name in global_cluster_load]),
-            "gpu_all": sum([round(float(global_cluster_load[cluster_name]['gpu_all'])) for cluster_name in global_cluster_load]),
+        all_resource = {
+            "mem_all": sum([round(float(global_cluster_load[name]['mem_all'])) for name in global_cluster_load]),
+            "cpu_all": sum([round(float(global_cluster_load[name]['cpu_all'])) for name in global_cluster_load]),
+            "gpu_all": sum([round(float(global_cluster_load[name]['gpu_all'])) for name in global_cluster_load]),
         }
         all_resource_req = {
-            "mem_req": sum([round(float(global_cluster_load[cluster_name]['mem_req'])) for cluster_name in global_cluster_load]),
-            "cpu_req": sum([round(float(global_cluster_load[cluster_name]['cpu_req'])) for cluster_name in global_cluster_load]),
-            "gpu_req": sum([round(float(global_cluster_load[cluster_name]['gpu_req'])) for cluster_name in global_cluster_load]),
+            "mem_req": sum([round(float(global_cluster_load[name]['mem_req'])) for name in global_cluster_load]),
+            "cpu_req": sum([round(float(global_cluster_load[name]['cpu_req'])) for name in global_cluster_load]),
+            "gpu_req": sum([round(float(global_cluster_load[name]['gpu_req'])) for name in global_cluster_load]),
         }
         all_resource_used = {
-            "mem_used": sum([pod_resource_metric[x].get('memory',0) for x in pod_resource_metric]),
-            "cpu_used": sum([pod_resource_metric[x].get('cpu',0) for x in pod_resource_metric]),
-            "gpu_used": sum([pod_resource_metric[x].get('gpu',0) for x in pod_resource_metric]),
+            "mem_used": sum([pod_resource_metric[x].get('memory', 0) for x in pod_resource_metric]),
+            "cpu_used": sum([pod_resource_metric[x].get('cpu', 0) for x in pod_resource_metric]),
+            "gpu_used": sum([pod_resource_metric[x].get('gpu', 0) for x in pod_resource_metric]),
         }
 
-        resource_options = open('myapp/utils/echart/resource.txt').read()
-        chat1 = copy.deepcopy(resource_options)
-        chat1 = chat1.replace('MEM_NAME', __('内存总量(G)')).replace('MEM_CENTER_X', '7%').replace('MEM_VALUE', str(round(float(all_resource['mem_all']))))
-        chat1 = chat1.replace('CPU_NAME', __('CPU总量(核)')).replace('CPU_CENTER_X', '17%').replace('CPU_VALUE', str(round(float(all_resource['cpu_all']))))
-        chat1 = chat1.replace('GPU_NAME', __('GPU总量(卡)')).replace('GPU_CENTER_X', '27%').replace('GPU_VALUE', str(round(float(all_resource['gpu_all']))))
-        chat1 = chat1.replace('MEM_MAX', str(round(all_resource['mem_all']*2))).replace('CPU_MAX', str(round(float(all_resource['cpu_all'])*2))).replace('GPU_MAX', str(round(float(all_resource['gpu_all'])*2)))
-        chat1 = chat1.strip('\n').strip(' ').strip(',')
+        gauge_templates = json.load(open('myapp/utils/echart/resource.json'))
 
-        chat2 = copy.deepcopy(resource_options)
-        chat2 = chat2.replace('MEM_NAME',__('内存占用率')).replace('MEM_CENTER_X','40%').replace('MEM_VALUE',str(round(100*all_resource_req['mem_req']/(0.001+all_resource['mem_all']))))
-        chat2 = chat2.replace('CPU_NAME',__('CPU占用率')).replace('CPU_CENTER_X','50%').replace('CPU_VALUE',str(round(100*all_resource_req['cpu_req']/(0.001+all_resource['cpu_all']))))
-        chat2 = chat2.replace('GPU_NAME',__('GPU占用率')).replace('GPU_CENTER_X','60%').replace('GPU_VALUE',str(round(100*all_resource_req['gpu_req']/(0.001+all_resource['gpu_all']))))
-        chat2 = chat2.replace('MEM_MAX', '100').replace('CPU_MAX', '100').replace('GPU_MAX', '100').replace('{a|{value}}','{a|{value}%}')
-        chat2 = chat2.strip('\n').strip(' ').strip(',')
+        def gauge_series(index, name, center_x, value, max_value, percent=False):
+            series = copy.deepcopy(gauge_templates[index])
+            series['name'] = name
+            series['max'] = max_value
+            series['center'][0] = center_x
+            series['data'][0]['name'] = name
+            series['data'][0]['value'] = value
+            if percent:
+                series['detail']['formatter'] = '{a|{value}%}'
+            return series
 
-        chat3 = copy.deepcopy(resource_options)
-        chat3 = chat3.replace('MEM_NAME',__('内存利用率')).replace('MEM_CENTER_X','73%').replace('MEM_VALUE',str(min(100,round(100*all_resource_used['mem_used']/(0.001+all_resource['mem_all'])))))
-        chat3 = chat3.replace('CPU_NAME',__('CPU利用率')).replace('CPU_CENTER_X','83%').replace('CPU_VALUE',str(min(100,round(100*all_resource_used['cpu_used']/(0.001+all_resource['cpu_all'])))))
-        chat3 = chat3.replace('GPU_NAME',__('GPU利用率')).replace('GPU_CENTER_X','93%').replace('GPU_VALUE',str(min(100,round(100*all_resource_used['gpu_used']/(0.001+all_resource['gpu_all'])))))
-        chat3 = chat3.replace('MEM_MAX', '100').replace('CPU_MAX', '100').replace('GPU_MAX', '100').replace('{a|{value}}','{a|{value}%}')
-        chat3 = chat3.strip('\n').strip(' ').strip(',')
-        DATA = ',\n'.join([chat1,chat2,chat3])
-        # G3-5 任务统计区块：成功率环形图 + 耗时分布柱状图，追加到整体资源页 echart canvas
-        task_parts = task_stats_echart_parts(task_stats())
-        option = '''
-        {
+        mem_all, cpu_all, gpu_all = all_resource['mem_all'], all_resource['cpu_all'], all_resource['gpu_all']
+        mem_req, cpu_req, gpu_req = all_resource_req['mem_req'], all_resource_req['cpu_req'], all_resource_req['gpu_req']
+        mem_used, cpu_used, gpu_used = all_resource_used['mem_used'], all_resource_used['cpu_used'], all_resource_used['gpu_used']
+
+        # 集群信息（总量，max 为 2 倍总量）/ 资源占用率（申请/总量）/ 资源利用率（已用/总量），各 3 个仪表盘
+        data = [
+            gauge_series(0, __('内存总量(G)'), '7%', round(float(mem_all)), round(mem_all * 2)),
+            gauge_series(1, __('CPU总量(核)'), '17%', round(float(cpu_all)), round(float(cpu_all) * 2)),
+            gauge_series(2, __('GPU总量(卡)'), '27%', round(float(gpu_all)), round(float(gpu_all) * 2)),
+            gauge_series(0, __('内存占用率'), '40%', round(100 * mem_req / (0.001 + mem_all)), 100, percent=True),
+            gauge_series(1, __('CPU占用率'), '50%', round(100 * cpu_req / (0.001 + cpu_all)), 100, percent=True),
+            gauge_series(2, __('GPU占用率'), '60%', round(100 * gpu_req / (0.001 + gpu_all)), 100, percent=True),
+            gauge_series(0, __('内存利用率'), '73%',
+                         min(100, round(100 * mem_used / (0.001 + mem_all))), 100, percent=True),
+            gauge_series(1, __('CPU利用率'), '83%',
+                         min(100, round(100 * cpu_used / (0.001 + cpu_all))), 100, percent=True),
+            gauge_series(2, __('GPU利用率'), '93%',
+                         min(100, round(100 * gpu_used / (0.001 + gpu_all))), 100, percent=True),
+        ]
+        parts = task_stats_echart_parts(task_stats())
+        option = {
             "title": [
-                {
-                    "subtext": '集群信息',
-                    "left": '17%',
-                    "top": '75%',
-                    "textAlign": 'center'
-                },
-                {
-                    "subtext": '资源占用率',
-                    "left": '50%',
-                    "top": '75%',
-                    "textAlign": 'center'
-                },
-                {
-                    "subtext": '资源利用率',
-                    "left": '83%',
-                    "top": '75%',
-                    "textAlign": 'center'
-                },
-                TASK_TITLE
+                {"subtext": __('集群信息'), "left": '17%', "top": '75%', "textAlign": 'center'},
+                {"subtext": __('资源占用率'), "left": '50%', "top": '75%', "textAlign": 'center'},
+                {"subtext": __('资源利用率'), "left": '83%', "top": '75%', "textAlign": 'center'},
+                parts['title'],
             ],
-            "grid": [TASK_GRID],
-            "xAxis": [TASK_XAXIS],
-            "yAxis": [TASK_YAXIS],
-            "series": [
-                DATA,
-                TASK_SERIES
-            ]
+            "grid": [parts['grid']],
+            "xAxis": [parts['xaxis']],
+            "yAxis": [parts['yaxis']],
+            "series": data + parts['series'],
         }
-
-        '''
-        option=option.replace('DATA',DATA)
-        option = option.replace('TASK_TITLE', task_parts['title'])
-        option = option.replace('TASK_GRID', task_parts['grid'])
-        option = option.replace('TASK_XAXIS', task_parts['xaxis'])
-        option = option.replace('TASK_YAXIS', task_parts['yaxis'])
-        option = option.replace('TASK_SERIES', task_parts['series'])
-        option = option.replace('集群信息',__('集群信息')).replace('资源占用率',__('资源占用率')).replace('资源利用率',__('资源利用率'))
-
-        return option
+        return json.dumps(option, ensure_ascii=False)
 
     message = '如果是pipeline命名空间，按照run-id进行删除。\n如果是jupyter命名空间，直接删除pod\n'
     @action("muldelete", "清理", "清理选中的pipeline，service，notebook的pod，但并不删除他们?", "fa-trash", single=False)
@@ -871,7 +844,8 @@ class Total_Resource_ModelView_Api(MyappFormRestApi):
                         nni.expand = json.dumps(expand)
                         db.session.commit()
             except Exception as e:
-                print(e)
+                logging.exception('清理资源 %s 失败: %s', item, e)
+                raise
 
         return json.dumps(
             {

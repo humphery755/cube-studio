@@ -1157,7 +1157,7 @@ CLUSTERS={
         "NAME":"dev",
         "KUBECONFIG":'/home/myapp/kubeconfig/dev-kubeconfig',
         "SERVICE_DOMAIN": 'service.local.com',
-        "HOST": "127.0.0.1"   # dev 纳管本机 k3s（127.0.0.1:6443），HOST 用于拼接 notebook/推理服务等 web 入口地址
+        "HOST": "127.0.0.1:30080"   # dev 纳管本机 k3d 集群（istio 网关 NodePort 30080 已映射到宿主机），HOST 为带端口的 web 入口地址
     }
 }
 

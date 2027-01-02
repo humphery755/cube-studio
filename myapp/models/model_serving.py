@@ -6,7 +6,7 @@ from myapp.utils import core
 from myapp.utils.url_scheme import url_prefix
 from flask_babel import gettext as __
 from flask_babel import lazy_gettext as _
-from myapp.models.helpers import AuditMixinNullable
+from myapp.models.helpers import AuditMixinNullable, clone_model
 from flask import request,g
 from .model_team import Project
 
@@ -85,8 +85,8 @@ class Service(Model,AuditMixinNullable,MyappModelBase,service_common):
     @property
     def ip(self):
         from myapp.utils import core
-        port_str = conf.get('SERVICE_PORT', '30000+10*ID').replace('ID', str(self.id))
-        meet_ports = core.get_not_black_port(int(eval(port_str)))
+        meet_ports = core.get_not_black_port(
+            core.parse_port_formula(conf.get('SERVICE_PORT', '30000+10*ID'), self.id))
         port = meet_ports[0]
         # 使用项目组配置的代理ip
         SERVICE_EXTERNAL_IP = json.loads(self.project.expand).get('SERVICE_EXTERNAL_IP',None) if self.project.expand else None
@@ -351,8 +351,8 @@ class InferenceService(Model,AuditMixinNullable,MyappModelBase,service_common):
     @property
     def ip(self):
         from myapp.utils import core
-        port_str = conf.get('INFERENCE_PORT', '20000+10*ID').replace('ID', str(self.id))
-        meet_ports = core.get_not_black_port(int(eval(port_str)))
+        meet_ports = core.get_not_black_port(
+            core.parse_port_formula(conf.get('INFERENCE_PORT', '20000+10*ID'), self.id))
         port = meet_ports[0]
 
         TKE_EXISTED_LBID = json.loads(self.project.expand).get('TKE_EXISTED_LBID', self.project.cluster.get("TKE_EXISTED_LBID",conf.get('TKE_EXISTED_LBID','')))
@@ -472,47 +472,18 @@ class InferenceService(Model,AuditMixinNullable,MyappModelBase,service_common):
 
 
     def clone(self):
-        return InferenceService(
-            project_id=self.project_id,
-            name = self.name+"-copy",
-            label = self.label,
-            service_type = self.service_type,
-            model_name = self.model_name,
-            model_version = self.model_version,
-            model_path = self.model_path,
-            model_type = self.model_type,
-            model_input = self.model_input,
-            model_output = self.model_output,
-            model_status = 'offline',
-
-            transformer = self.transformer,
-
-            images = self.images,
-            working_dir = self.working_dir,
-            command = self.command,
-            args = self.args,
-            env = self.env,
-            volume_mount =self.volume_mount,
-            node_selector = self.node_selector,
-            min_replicas = self.min_replicas,
-            max_replicas = self.max_replicas,
-            hpa = self.hpa,
-            metrics = self.metrics,
-            health = self.health,
-            sidecar = self.sidecar,
-            ports = self.ports,
-            resource_memory = self.resource_memory,
-            resource_cpu = self.resource_cpu,
-            resource_gpu = self.resource_gpu,
-            deploy_time = '',
-            host = self.host,
-            inference_config=self.inference_config,
-            expand = '{}',
-            canary = '',
-            shadow = '',
-
-            run_id = '',
-            run_time = '',
-            deploy_history = ''
-
+        return clone_model(
+            self, InferenceService,
+            exclude=('namespace', 'cronhpa', 'rate_limit', 'priority'),
+            overrides={
+                'name': self.name + '-copy',
+                'model_status': 'offline',
+                'deploy_time': '',
+                'expand': '{}',
+                'canary': '',
+                'shadow': '',
+                'run_id': '',
+                'run_time': '',
+                'deploy_history': '',
+            },
         )

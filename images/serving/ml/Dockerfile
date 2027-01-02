@@ -14,7 +14,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
-RUN pip config set global.index-url https://mirrors.aliyun.com/pypi/simple \
+RUN pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple \
     && pip install --no-cache-dir -r /app/requirements.txt \
     && rm -rf /root/.cache
 

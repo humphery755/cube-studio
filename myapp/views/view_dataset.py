@@ -1,4 +1,5 @@
 import datetime
+import logging
 import re
 import shutil
 import traceback
@@ -449,7 +450,7 @@ example：
                 "message": "success"
             })
         except Exception as e:
-            traceback.print_exc()
+            logging.exception('生成数据集下载地址失败: %s', e)
             return jsonify({
                 "status": 1,
                 "result": '',

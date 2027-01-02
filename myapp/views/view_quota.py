@@ -23,12 +23,15 @@ _QUOTA_LIMIT_FIELDS = (
 
 
 def validate_quota(item, exclude_id=None):
-    if item.project_id is None and item.user_id is None:
+    # REST 提交经 marshmallow load 后 project/user 是关系对象（外键列 flush 后才回填），统一取 id
+    project_id = item.project_id if item.project_id is not None else getattr(item.project, 'id', None)
+    user_id = item.user_id if item.user_id is not None else getattr(item.user, 'id', None)
+    if project_id is None and user_id is None:
         raise MyappException('配额必须关联项目组或用户（至少一项）')
     for field in _QUOTA_LIMIT_FIELDS:
         if int(getattr(item, field) or 0) < 0:
             raise MyappException('%s 不能为负数' % field)
-    query = db.session.query(Quota).filter_by(project_id=item.project_id, user_id=item.user_id)
+    query = db.session.query(Quota).filter_by(project_id=project_id, user_id=user_id)
     if exclude_id is not None:
         query = query.filter(Quota.id != exclude_id)
     if query.first():

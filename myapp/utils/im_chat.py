@@ -97,52 +97,39 @@ def build_reply_spec(result):
     return {'type': 'text', 'content': str(text)}
 
 
-def build_wechat_reply(message, spec):
-    """构造微信公众号被动回复对象（wechatpy.replies）。"""
-    from wechatpy import create_reply
-    from wechatpy.replies import ImageReply, TextReply, VideoReply, VoiceReply
-
+def _build_reply(message, spec, replies, create_reply, platform_label):
+    """构造 wechatpy 被动回复对象；公众号/企业微信仅 replies 模块与 create_reply 不同。"""
     reply_type = spec.get('type', 'text')
     if reply_type not in SUPPORTED_REPLY_TYPES:
-        raise IMBadRequest('不支持的公众号回复类型: %s' % reply_type)
+        raise IMBadRequest('不支持的%s回复类型: %s' % (platform_label, reply_type))
     if reply_type == 'text':
-        reply = TextReply(message=message, content=spec.get('content', ''))
+        reply = replies.TextReply(message=message, content=spec.get('content', ''))
     elif reply_type == 'image':
         _require_media_id(spec, 'image')
-        reply = ImageReply(message=message, media_id=spec['media_id'])
+        reply = replies.ImageReply(message=message, media_id=spec['media_id'])
     elif reply_type == 'voice':
         _require_media_id(spec, 'voice')
-        reply = VoiceReply(message=message, media_id=spec['media_id'])
+        reply = replies.VoiceReply(message=message, media_id=spec['media_id'])
     else:
         _require_media_id(spec, 'video')
-        reply = VideoReply(message=message, media_id=spec['media_id'])
+        reply = replies.VideoReply(message=message, media_id=spec['media_id'])
         reply.title = spec.get('title', '')
         reply.description = spec.get('description', '')
     return create_reply(reply, message)
+
+
+def build_wechat_reply(message, spec):
+    """构造微信公众号被动回复对象（wechatpy.replies）。"""
+    from wechatpy import create_reply, replies
+
+    return _build_reply(message, spec, replies, create_reply, '公众号')
 
 
 def build_enterprise_reply(message, spec):
     """构造企业微信被动回复对象（wechatpy.enterprise.replies，文本内容支持 markdown）。"""
-    from wechatpy.enterprise import create_reply
-    from wechatpy.enterprise.replies import ImageReply, TextReply, VideoReply, VoiceReply
+    from wechatpy.enterprise import create_reply, replies
 
-    reply_type = spec.get('type', 'text')
-    if reply_type not in SUPPORTED_REPLY_TYPES:
-        raise IMBadRequest('不支持的企业微信回复类型: %s' % reply_type)
-    if reply_type == 'text':
-        reply = TextReply(message=message, content=spec.get('content', ''))
-    elif reply_type == 'image':
-        _require_media_id(spec, 'image')
-        reply = ImageReply(message=message, media_id=spec['media_id'])
-    elif reply_type == 'voice':
-        _require_media_id(spec, 'voice')
-        reply = VoiceReply(message=message, media_id=spec['media_id'])
-    else:
-        _require_media_id(spec, 'video')
-        reply = VideoReply(message=message, media_id=spec['media_id'])
-        reply.title = spec.get('title', '')
-        reply.description = spec.get('description', '')
-    return create_reply(reply, message)
+    return _build_reply(message, spec, replies, create_reply, '企业微信')
 
 
 def _require_media_id(spec, reply_type):

@@ -269,25 +269,25 @@ class AihubActionsTest(unittest.TestCase):
 import re as _re  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-PATCH_PATH = os.path.join(REPO_ROOT, 'docs', 'superpowers', 'plans', 'patches', '2027-01-01-wp-e.json')
+JOB_TEMPLATE_PATH = os.path.join(REPO_ROOT, 'myapp', 'init', 'init-job-template.json')
+AIHUB_PATH = os.path.join(REPO_ROOT, 'myapp', 'init', 'init-aihub.json')
 
 
 class SeedPatchTest(unittest.TestCase):
-    """WP-E 种子补丁静态守卫：镜像 tag 与 build.sh 一致、参数与入口 argparse 对齐、去商业版/enterprise。"""
+    """WP-E 种子静态守卫（以合并后的 init 种子为真源）：镜像 tag 与 build.sh 一致、参数与入口 argparse 对齐、去商业版/enterprise。"""
 
     @classmethod
     def setUpClass(cls):
-        with open(PATCH_PATH, encoding='utf-8') as f:
-            cls.patch = json.load(f)
-        cls.templates = cls.patch['init-job-template']
-        cls.aihub_cards = cls.patch['init-aihub']
+        with open(JOB_TEMPLATE_PATH, encoding='utf-8') as f:
+            cls.templates = json.load(f)
+        with open(AIHUB_PATH, encoding='utf-8') as f:
+            cls.aihub_cards = json.load(f)
 
     def _flags(self, path):
         source = open(os.path.join(REPO_ROOT, path), encoding='utf-8').read()
         return set(_re.findall(r"add_argument\('(--[a-z0-9_]+)'", source))
 
-    def test_patch_top_level_keys(self):
-        self.assertEqual(set(self.patch.keys()), {'init-job-template', 'init-aihub'})
+    def test_seed_files_structure(self):
         self.assertIsInstance(self.templates, dict)
         self.assertIsInstance(self.aihub_cards, list)
 
@@ -322,7 +322,7 @@ class SeedPatchTest(unittest.TestCase):
                 declared.update(group.keys())
             self.assertEqual(declared, flags, name)
 
-    def test_aihub_patch_contains_app1_card(self):
+    def test_aihub_seed_contains_app1_card(self):
         cards = {card['name']: card for card in self.aihub_cards}
         self.assertIn('app1', cards)
         info_path = os.path.join(REPO_ROOT, 'aihub', 'deep-learning', 'app1', 'info.json')

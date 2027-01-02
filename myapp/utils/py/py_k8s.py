@@ -2,15 +2,11 @@ import time, datetime, os
 import re
 from kubernetes import client
 from kubernetes.client.models import v1_pod, v1_object_meta, v1_pod_spec, v1_deployment, v1_deployment_spec
-from kubernetes.client.models.v1_pod import V1Pod
-import yaml
 import json
 import multiprocessing
 import base64
-from kubernetes import config
 from kubernetes.client.rest import ApiException
 from kubernetes.stream import stream
-import pysnooper
 import traceback
 import threading
 import logging
@@ -71,15 +67,6 @@ class K8s():
 
     # 获取指定范围的pod
     # @pysnooper.snoop()
-    def get_running_pods(self, namespace=None):
-        all_pods=[]
-        all_endpoints = self.v1.list_namespaced_endpoints(namespace=namespace)  # 先查询入口点，
-        subsets = all_endpoints.subsets
-        addresses = subsets[0].addresses  # 只取第一个子网
-        for address in addresses:
-            pod_name_temp = address.target_ref.name
-            pod = self.v1.read_namespaced_pod(name=pod_name_temp, namespace=namespace,_request_timeout=5)
-            all_pods.append(pod)
 
     def exist_hold_resource(self,pod):
         hold_resource = False
@@ -305,18 +292,6 @@ class K8s():
             print(e)
 
     # 获取 指定服务，指定命名空间的下面的endpoint
-    def get_pod_ip(self, namespace, service_name):
-        try:
-            all_pods = self.get_pods(namespace=namespace, service_name=service_name)
-            all_pod_ip = []
-            if all_pods:
-                for pod in all_pods:
-                    all_pod_ip.append(pod['pod_ip'])
-                # print(all_pod_ip)
-            return all_pod_ip
-        except Exception as e:
-            print(e)
-            return None
 
     # 指定命名空间，指定服务名，指定pod名称，指定状态，删除重启pod。status为运行状态,True  或者False
     def delete_pods(self, namespace=None, service_name=None, pod_name=None, status=None, labels=None):
@@ -394,18 +369,6 @@ class K8s():
 
         return nodes_resource
 
-    def get_node_event(self, node_name):
-        node = self.get_node(name=node_name)
-        events = [item.to_dict() for item in (self.v1.list_event_for_all_namespaces().items or [])]   # field_selector=f'source.host={node["hostip"]}'
-        for event in events:
-            event['time'] = (event['first_timestamp'] + datetime.timedelta(hours=8)).strftime('%Y-%m-%d %H:%M:%S') if event.get('first_timestamp', None) else None
-            if not event['time']:
-                event['time'] = (event['event_time'] + datetime.timedelta(hours=8)).strftime('%Y-%m-%d %H:%M:%S') if event.get('event_time', None) else None
-        back_event = []
-        for event in events:
-            if event.get("source", {}).get("host", '') == node["hostip"]:
-                back_event.append(event)
-        return back_event
 
     # 获取指定label的nodeip列表
     # @pysnooper.snoop()
@@ -1370,26 +1333,6 @@ class K8s():
         return secret_objects
 
     # 创建secret
-    def apply_secret(self, namespace, name, data,type):
-        secret = client.V1Secret(
-            api_version="v1",
-            data=data,
-            kind="Secret",
-            metadata=dict(name=name, namespace=namespace),
-            type=type # "Opaque",
-        )
-
-        secret_objects = None
-        try:
-            secret_objects = self.v1.create_namespaced_secret(namespace=namespace, body=secret)
-        except client.exceptions.ApiException as e:
-            if e.status == 409:
-                # 如果 Secret 已经存在，更新它
-                secret_objects = self.v1.patch_namespaced_secret(name=name, namespace=namespace, body=secret)
-            else:
-                print(f"Exception when creating secret: {e}")
-
-        return secret_objects
 
     # 创建notebook
     def create_crd(self,group,version,plural,namespace,body):
@@ -1397,9 +1340,6 @@ class K8s():
         return crd_objects
 
     # 创建pod
-    def create_pod(self, namespace, body):
-        pod_object = self.v1.create_namespaced_pod(namespace=namespace, body=body)
-        return pod_object
 
 
     def get_deployment(self,name,namespace):
@@ -1557,37 +1497,6 @@ class K8s():
                 print(e)
 
     # @pysnooper.snoop(watch_explode=())
-    def create_statefulset(self, namespace, name, replicas, labels, command, args, volume_mount, working_dir,
-                          node_selector, resource_memory, resource_cpu, resource_gpu, image_pull_policy,
-                          image_pull_secrets, image, hostAliases, env, privileged, accounts, username, ports,
-                          scheduler_name='default-scheduler', health=None, annotations={},sidecar=[]):
-
-        pod,pod_spec = self.create_ReplicationController(
-            namespace=namespace, name=name, replicas=replicas, labels=labels, command=command, args=args,
-            volume_mount=volume_mount,
-            working_dir=working_dir, node_selector=node_selector, resource_memory=resource_memory,
-            resource_cpu=resource_cpu,
-            resource_gpu=resource_gpu, image_pull_policy=image_pull_policy, image_pull_secrets=image_pull_secrets,
-            image=image,
-            hostAliases=hostAliases, env=env, privileged=privileged, accounts=accounts, username=username, ports=ports,
-            scheduler_name=scheduler_name,
-            health=health, annotations=annotations, sidecar=sidecar
-        )
-        metadata = v1_object_meta.V1ObjectMeta(name=name, namespace=namespace, labels=labels)
-        selector = client.models.V1LabelSelector(match_labels=labels)
-        template_metadata = v1_object_meta.V1ObjectMeta(labels=labels)
-        template = client.models.V1PodTemplateSpec(metadata=template_metadata, spec=pod_spec)
-        sts_spec = client.models.V1StatefulSetSpec(pod_management_policy='OrderedReady',replicas=int(replicas), selector=selector,template=template,service_name=name)
-        sts = client.models.V1StatefulSet(api_version='apps/v1', kind='StatefulSet', metadata=metadata, spec=sts_spec)
-        # print(dp.to_str())
-
-        try:
-            self.AppsV1Api.read_namespaced_stateful_set(name=name, namespace=namespace)
-            # self.AppsV1Api.patch_namespaced_deployment(name=name, namespace=namespace, body=dp)
-            self.AppsV1Api.replace_namespaced_stateful_set(name=name, namespace=namespace, body=sts)
-        except ApiException as e:
-            if e.status == 404:
-                dp = self.AppsV1Api.create_namespaced_stateful_set(namespace, sts)
 
 
     # 创建pod
@@ -1627,23 +1536,6 @@ class K8s():
                 service = self.v1.create_namespaced_service(namespace, body=service)
 
     # @pysnooper.snoop()
-    def create_headless_service(self,namespace,name,username,run_id):
-        svc_metadata = v1_object_meta.V1ObjectMeta(name=name, namespace=namespace, labels={"app":name,'user':username,"run-id":run_id})
-        svc_spec = client.V1ServiceSpec(cluster_ip='None', selector={"app":name,'user':username},type='ClusterIP')
-        service = client.V1Service(api_version='v1', kind='Service', metadata=svc_metadata, spec=svc_spec)
-        # print(service.to_dict())
-        try:
-            self.v1.delete_namespaced_service(name, namespace)
-        except ApiException as api_e:
-            if api_e.status != 404:
-                print(api_e)
-        except Exception as e:
-            pass
-            print(e)
-        try:
-            service = self.v1.create_namespaced_service(namespace, service)
-        except Exception as e:
-            print(e)
     #
     def delete_istio_ingress(self, namespace, name):
         crd_info = {
@@ -2026,20 +1918,6 @@ class K8s():
         return round(float(cpu),2)
 
     # @pysnooper.snoop(watch_explode=('item'))
-    def get_node_metrics(self):
-        back_metrics = []
-        metrics = self.CustomObjectsApi.list_cluster_custom_object('metrics.k8s.io', 'v1beta1', 'nodes')  # All node metrics
-        items = metrics['items'] or []
-        for item in items:
-            back_metrics.append({
-                "name": item['metadata']['name'],
-                "time": item['timestamp'],
-                "cpu": self.to_cpu(item['usage']['cpu']),
-                "memory": self.to_memory_GB(item['usage']['memory']),
-                "window": item['window'],
-            })
-        # print(back_metrics)
-        return back_metrics
 
     # @pysnooper.snoop()
     def get_pod_metrics(self, namespace=None):
@@ -2230,156 +2108,14 @@ class K8s():
         return {}
 
     # 创建命名空间
-    def create_namespace(self,name):
-        try:
-            # 定义命名空间对象
-            namespace = client.V1Namespace(
-                metadata=client.V1ObjectMeta(name=name)
-            )
-            # 创建命名空间
-            self.v1.create_namespace(body=namespace)
-            print(f"Namespace '{name}' created successfully.")
-        except client.exceptions.ApiException as e:
-            if e.status == 409:
-                print(f"Namespace '{name}' already exists.")
-            else:
-                print(f"Exception when creating namespace: {e}")
 
     # 创建命名空间
-    def create_workspace_pv_pvc(self, namespace):
-
-        workspace_pv_json = {
-            "apiVersion": "v1",
-            "kind": "PersistentVolume",
-            "metadata": {
-                "name": f"{namespace}-kubeflow-user-workspace",
-                "labels": {
-                    f"{namespace}-pvname": f"{namespace}-kubeflow-user-workspace"
-                }
-            },
-            "spec": {
-                "capacity": {
-                    "storage": "500Gi"
-                },
-                "accessModes": [
-                    "ReadWriteMany"
-                ],
-                "hostPath": {
-                    "path": conf.get('WORKSPACE_HOST_PATH')
-                },
-                "persistentVolumeReclaimPolicy": "Retain",
-                "storageClassName": ""
-            }
-        }
-        workspace_pvc_json = {
-            "kind": "PersistentVolumeClaim",
-            "apiVersion": "v1",
-            "metadata": {
-                "name": f"kubeflow-user-workspace",
-                "namespace": namespace
-            },
-            "spec": {
-                "accessModes": [
-                    "ReadWriteMany"
-                ],
-                "resources": {
-                    "requests": {
-                        "storage": "500Gi"
-                    }
-                },
-                "storageClassName": "",
-                "volumeName": f"{namespace}-kubeflow-user-workspace"
-            }
-        }
-
-        # 创建pv
-        try:
-            self.v1.create_persistent_volume(body=workspace_pv_json)
-        except:
-            pass
-        # 创建pv
-        try:
-            self.v1.create_namespaced_persistent_volume_claim(namespace=namespace, body=workspace_pvc_json)
-        except:
-            pass
 
 
     # 删除空间下的账号
-    def delete_namespace_sa_rbac(self, name, namespace):
-        # 删除sa，rbac
-        try:
-            self.rbacvi.delete_namespaced_role_binding(namespace=namespace,name=name)
-        except Exception as e:
-            print(e)
-        try:
-            self.rbacvi.delete_namespaced_role(namespace=namespace,name=name)
-        except Exception as e:
-            print(e)
-        try:
-            self.v1.delete_namespaced_service_account(namespace=namespace,name=name)
-        except Exception as e:
-            print(e)
 
 
     # 创建nni
-    def create_namespace_sa_rbac(self,name,namespace,apiGroups,resources,verbs):
-        # 创建 nni账号
-        # 创建automl空间的 nni 账号和权限
-        sa_json = {
-            "apiVersion": "v1",
-            "kind": "ServiceAccount",
-            "metadata": {
-                "name": name,
-                "namespace": namespace
-            }
-        }
-        role_json = {
-            "kind": "Role",
-            "apiVersion": "rbac.authorization.k8s.io/v1",
-            "metadata": {
-                "name": name,
-                "namespace": namespace
-            },
-            "rules": [
-                {
-                    "apiGroups": apiGroups,
-                    "resources": resources,
-                    "verbs": verbs
-                }
-            ]
-        }
-        sa_role_json = {
-            "kind": "RoleBinding",
-            "apiVersion": "rbac.authorization.k8s.io/v1",
-            "metadata": {
-                "name": name,
-                "namespace": namespace
-            },
-            "subjects": [
-                {
-                    "kind": "ServiceAccount",
-                    "name": name,
-                    "namespace": namespace
-                }
-            ],
-            "roleRef": {
-                "kind": "Role",
-                "name": name,
-                "apiGroup": "rbac.authorization.k8s.io"
-            }
-        }
-        try:
-            self.v1.create_namespaced_service_account(namespace=namespace, body=sa_json)
-        except:
-            pass
-        try:
-            self.rbacvi.create_namespaced_role(namespace=namespace, body=role_json)
-        except:
-            pass
-        try:
-            self.rbacvi.create_namespaced_role_binding(namespace=namespace, body=sa_role_json)
-        except Exception as e:
-            print(e)
 
 
 class K8SStreamThread(threading.Thread):

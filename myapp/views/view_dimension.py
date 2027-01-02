@@ -148,7 +148,7 @@ with (ip='{ip}',port='{port}',db_name='{pg_db_name}',user_name='{user_name}',pwd
         logging.info(hive_sql)
         return hive_sql
     except Exception as e:
-        traceback.print_exc()
+        logging.exception('生成 hive sql 失败: %s', e)
         return str(e)
 
 
@@ -303,7 +303,7 @@ class Dimension_table_ModelView_Api(MyappModelRestApi):
                 item.sqllchemy_uri=''
                 db.session.commit()
         except Exception as e:
-            traceback.print_exc()
+            logging.exception('测试数据库连通性失败: %s', e)
             flash(__('测试数据库连通性失败，请重新配置数据库连接串'),'error')
             item.sqllchemy_uri = ''
             db.session.commit()
@@ -368,7 +368,7 @@ class Dimension_table_ModelView_Api(MyappModelRestApi):
                 dbsession.close()
                 flash(__('清空完成'), 'success')
         except Exception as e:
-            traceback.print_exc()
+            logging.exception('清空失败: %s', e)
             flash(__('清空失败：') + str(e), 'error')
 
         url_path = conf.get('MODEL_URLS', {}).get("dimension") + f'?targetId={dim_id}'
@@ -436,7 +436,7 @@ class Dimension_table_ModelView_Api(MyappModelRestApi):
                                     flash(__('增加新字段成功'), 'success')
                                 except Exception as e:
                                     dbsession.rollback()
-                                    print(e)
+                                    logging.exception('增加新字段失败: %s', e)
                                     flash(__('增加新字段失败：') + str(e), 'error')
 
                 dbsession.close()
@@ -477,7 +477,7 @@ class Dimension_table_ModelView_Api(MyappModelRestApi):
                                     flash(__('增加新字段成功'), 'success')
                                 except Exception as e:
                                     dbsession.rollback()
-                                    print(e)
+                                    logging.exception('增加新字段失败: %s', e)
                                     flash(__('增加新字段失败：') + str(e), 'error')
 
 
@@ -859,8 +859,8 @@ class Dimension_remote_table_ModelView_Api(MyappModelRestApi):
                                     data[key] = float(data[key]) if data[key] else None
                                 else:
                                     data[key] = str(data[key]).replace('\n', ' ')
-                            except Exception as e:
-                                print(e)
+                            except (TypeError, ValueError) as e:
+                                logging.warning('字段 %s 值转换失败，置空: %s', key, e)
                                 data[key] = None
 
                         model = self.datamodel.obj(**data)
@@ -873,7 +873,7 @@ class Dimension_remote_table_ModelView_Api(MyappModelRestApi):
                     #     db.session.rollback()
                     except Exception as e:
                         db.session.rollback()
-                        print(e)
+                        logging.exception('导入行写入失败: %s', e)
                         error_message.append(str(e))
                         result.append(str(e) + "-----------")
 
@@ -997,7 +997,7 @@ class Dimension_remote_table_ModelView_Api(MyappModelRestApi):
         try:
             return view_instance.get_list(**kwargs)
         except Exception as e:
-            print(e)
+            logging.exception('dimension api 列表查询失败: %s', e)
 
             # 更新以后表结构会变
             all_dimension = conf.get('all_dimension_instance', {})
@@ -1017,7 +1017,7 @@ class Dimension_remote_table_ModelView_Api(MyappModelRestApi):
         try:
             return view_instance.post()
         except Exception as e:
-            print(e)
+            logging.exception('dimension api 调用失败: %s', e)
             flash(Markup(str(e)), 'error')
             return jsonify({
                 "status": 1,

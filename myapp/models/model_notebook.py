@@ -75,8 +75,8 @@ class Notebook(Model,AuditMixinNullable,MyappModelBase):
         if SERVICE_EXTERNAL_IP and conf.get('ENABLE_EDGE_K8S',False):
             SERVICE_EXTERNAL_IP = SERVICE_EXTERNAL_IP.split('|')[-1].strip()
 
-            port_str = conf.get('NOTEBOOK_PORT', '10000+10*ID').replace('ID', str(self.id))
-            meet_ports = core.get_not_black_port(int(eval(port_str)))
+            meet_ports = core.get_not_black_port(
+                core.parse_port_formula(conf.get('NOTEBOOK_PORT', '10000+10*ID'), self.id))
             host = "//%s:%s"%(SERVICE_EXTERNAL_IP,str(meet_ports[0]))
             if self.ide_type=='theia':
                 url = "/" + "#/mnt/" + self.created_by.username

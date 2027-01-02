@@ -50,7 +50,7 @@ class TestComputeSshPort(unittest.TestCase):
         # 跳板 SSH_PORT 与平台 reset_theia 的 meet_ports[1] 同口径
         for nb_id in (1, 3, 12):
             expr = '10000+10*ID'
-            expected = get_not_black_port(int(eval(expr.replace('ID', str(nb_id)))))[1]
+            expected = get_not_black_port(10000 + 10 * nb_id)[1]
             self.assertEqual(router.compute_ssh_port(nb_id, port_expr=expr, black_ports=[10250]), expected)
 
 

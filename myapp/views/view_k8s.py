@@ -1,5 +1,6 @@
 import copy
 import json
+import logging
 import re
 import traceback
 
@@ -181,7 +182,7 @@ class K8s_View(BaseMyappView):
             response = make_response(send_file(pod_name, as_attachment=True, conditional=True))
             return response
         except Exception as e:
-            traceback.print_exc()
+            logging.exception('读取 pod 日志失败: %s', e)
             return str(e)
 
     # 返回获取pod日志
@@ -212,7 +213,7 @@ class K8s_View(BaseMyappView):
             logs = ansi_escape.sub('', logs)
             return logs
         except Exception as e:
-            traceback.print_exc()
+            logging.exception('读取 pod 日志失败: %s', e)
             return str(e)
 
     # 返回获取pod的信息
@@ -243,7 +244,7 @@ class K8s_View(BaseMyappView):
                 })
 
         except Exception as e:
-            print(e)
+            logging.exception('k8s 请求处理失败: %s', e)
             response = make_response(str(e))
             response.status_code = 500
             return response
@@ -290,14 +291,15 @@ class K8s_View(BaseMyappView):
                                         "label": pods_dict.get(pod_name, {}).get("label", '')
                                     }
                     except Exception as e:
-                        print(e)
+                        logging.exception('解析 terminating pod 事件失败: %s', e)
+                        raise
 
                 cache.set('terminating_pods', terminating_pods,timeout=300)
 
             return jsonify(terminating_pods)
 
         except Exception as e:
-            print(e)
+            logging.exception('k8s 请求处理失败: %s', e)
             response = make_response(str(e))
             response.status_code = 500
             return response
@@ -326,7 +328,7 @@ class K8s_View(BaseMyappView):
             })
 
         except Exception as e:
-            print(e)
+            logging.exception('删除 pod 失败: %s', e)
             if 'web' in request.path:
                 return redirect(request.referrer)
             response = make_response(str(e))
